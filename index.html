@@ -1375,6 +1375,15 @@
   </div>
 
   <script type="module">
+    window.addEventListener('error', (ev) => {
+      const st = document.getElementById('asset-status-text');
+      const dot = document.getElementById('asset-dot');
+      if (st && st.textContent.includes('Проверка')) {
+        if (dot) dot.classList.add('fallback');
+        st.textContent = '3D-модель: встроенный режим (ошибка загрузки)';
+      }
+    });
+
     import * as THREE from 'three';
     import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
     import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
@@ -1559,7 +1568,8 @@
         this.drawingPlayTimer = 0;
         this.drawingGain = 0;
 
-        this.preloadAllSounds();
+        // Defer MP3 preloading slightly so FBX models get priority on mobile connections
+        setTimeout(() => this.preloadAllSounds(), 900);
       }
 
       loadBuffer(path, onReady) {
@@ -2003,9 +2013,10 @@
     const loadedWorldTextures = { count: 0, total: 5 };
 
     function loadRepoTexture(path, repeatX, repeatY, onLoaded) {
-      worldTexLoader.load(
-        path,
-        (tex) => {
+      setTimeout(() => {
+        worldTexLoader.load(
+          path,
+          (tex) => {
           tex.wrapS = THREE.RepeatWrapping;
           tex.wrapT = THREE.RepeatWrapping;
           tex.repeat.set(repeatX, repeatY);
@@ -2018,10 +2029,11 @@
           onLoaded(tex);
         },
         undefined,
-        () => {
-          // Keep procedural fallback if ./textures/ is absent
-        }
-      );
+          () => {
+            // Keep procedural fallback if ./textures/ is absent
+          }
+        );
+      }, 500);
     }
 
     function updateWorldTexStatus() {
@@ -3772,32 +3784,63 @@
         const texLoader = new THREE.TextureLoader();
         const fbxLoader = new FBXLoader();
 
-        const loadTex = (path) => new Promise((resolve) => {
-          texLoader.load(
-            path,
-            (tex) => {
-              tex.colorSpace = THREE.SRGBColorSpace;
-              tex.generateMipmaps = true;
-              tex.minFilter = THREE.LinearMipmapLinearFilter;
-              resolve(tex);
-            },
-            undefined,
-            () => resolve(null)
-          );
-        });
+        const withTimeout = (promise, ms, label) => {
+          let timerId;
+          const timeoutPromise = new Promise((_, reject) => {
+            timerId = setTimeout(() => reject(new Error(`Timeout: ${label}`)), ms);
+          });
+          return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timerId));
+        };
 
-        const loadFBX = (path) => new Promise((resolve, reject) => {
-          fbxLoader.load(path, resolve, undefined, reject);
-        });
+        const loadTex = (path) => withTimeout(
+          new Promise((resolve) => {
+            texLoader.load(
+              path,
+              (tex) => {
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.generateMipmaps = true;
+                tex.minFilter = THREE.LinearMipmapLinearFilter;
+                resolve(tex);
+              },
+              undefined,
+              () => resolve(null)
+            );
+          }),
+          6000,
+          path
+        ).catch(() => null);
+
+        const loadFBX = (path, label) => withTimeout(
+          new Promise((resolve, reject) => {
+            fbxLoader.load(
+              path,
+              resolve,
+              (xhr) => {
+                if (statusText && xhr && xhr.lengthComputable && xhr.total > 0) {
+                  const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+                  statusText.textContent = `${label}: ${pct}%`;
+                }
+              },
+              reject
+            );
+          }),
+          9000,
+          path
+        );
 
         try {
-          // Load model + siren_walk.fbx (continuous walk without pauses!)
-          const [bodyTex, headTex, standModel, walkFBX] = await Promise.all([
+          if (statusText) statusText.textContent = 'Загрузка модели Сиреноголового...';
+
+          // 1) Load base FBX model + 2 textures first (fast status update in menu)
+          const [bodyTex, headTex, standModel] = await Promise.all([
             loadTex('./models/siren_head_body_d.png'),
             loadTex('./models/siren_head_d.png'),
-            loadFBX('./models/siren_stand.fbx'),
-            loadFBX('./models/siren_walk.fbx').catch(() => null)
+            loadFBX('./models/siren_stand.fbx', 'Загрузка модели')
           ]);
+
+          if (statusText) statusText.textContent = 'Обработка 3D-модели...';
+          // Yield 1 frame so UI updates smoothly before heavy FBX geometry setup
+          await new Promise((r) => setTimeout(r, 16));
 
           standModel.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(standModel);
@@ -3854,6 +3897,21 @@
             this.actions.stand = act;
           }
 
+          this.fbxModel = standModel;
+          this.root.remove(this.fallbackGroup);
+          this.root.add(standModel);
+          this.isFBX = true;
+
+          if (this.inTPose) {
+            this.enterFrozenTPose();
+          }
+
+          const texOk = (bodyTex ? 1 : 0) + (headTex ? 1 : 0);
+          if (statusDot) statusDot.classList.add('ok');
+          if (statusText) statusText.textContent = `Модель готова (12 м, ${texOk}/2 текст.) • Загрузка ходьбы...`;
+
+          // 2) Load siren_walk.fbx right after so menu is already unlocked and ready
+          const walkFBX = await loadFBX('./models/siren_walk.fbx', 'Загрузка ходьбы').catch(() => null);
           if (walkFBX && walkFBX.animations && walkFBX.animations.length > 0) {
             const walkClip = this.makeClipInPlace(walkFBX.animations[0]);
             const act = this.mixer.clipAction(walkClip);
@@ -3861,28 +3919,22 @@
             this.actions.walk = act;
           }
 
-          this.fbxModel = standModel;
-          this.root.remove(this.fallbackGroup);
-          this.root.add(standModel);
-          this.isFBX = true;
-
-          // Start frozen in T-pose if disguised as a pole
-          if (this.inTPose) {
-            this.enterFrozenTPose();
-          } else {
+          if (!this.inTPose) {
             this.playContinuousWalk(0.82);
           }
 
-          const texOk = (bodyTex ? 1 : 0) + (headTex ? 1 : 0);
-          statusDot.classList.add('ok');
-          statusText.textContent = `FBX загружен (12 м, непрерывный шаг, ${texOk}/2 текст.)`;
+          if (statusText) {
+            statusText.textContent = `FBX загружен (12 м, ${this.actions.walk ? 'ходьба ОК' : 'базовая аним.'}, ${texOk}/2 текст.)`;
+          }
         } catch (err) {
-          statusDot.classList.add('fallback');
-          statusText.textContent = '3D-модель: встроенный режим 12 м (положите index.html рядом с models/)';
+          if (statusDot) statusDot.classList.add('fallback');
+          if (statusText) {
+            statusText.textContent = '3D-модель: встроенный режим 12 м (можно играть)';
+          }
         }
       }
 
-      // Continuous uninterrupted walk using siren_walk.fbx ONLY!
+            // Continuous uninterrupted walk using siren_walk.fbx ONLY!
       playContinuousWalk(timeScale = 0.82) {
         this.inTPose = false;
         if (this.proceduralParts) {

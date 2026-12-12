@@ -2113,7 +2113,7 @@
       }
 
       // Smoothly crossfades Siren Head's PositionalAudio sources so they never overlap erroneously
-      updateMonsterAudio(dt, sirenState, ambushZone, jammerActive) {
+      updateMonsterAudio(dt, sirenState, ambushZone, jammerActive, waitingOutsideShelter = false) {
         if (!this.unlocked) return;
 
         let targetHum = 0;
@@ -2122,18 +2122,17 @@
         let allowRadioBurst = false;
 
         if (!jammerActive && sirenState !== 'day_dormant' && sirenState !== 'stunned') {
-          if (sirenState === 'pole_disguise' && ambushZone === 'house') {
-            // Standing motionless as a pole right in front of the player's house:
-            // broken_radio2.mp3 loops as background pole hum + broken_radio.mp3 crackles periodically on top
+          if (waitingOutsideShelter) {
+            // Waiting 5-7s outside player's starting house or Viktor's fortified house:
+            // eerie radio static hum + crackles before losing interest and retreating into the forest
+            targetHum = 0.88;
+            allowRadioBurst = true;
+          } else if (sirenState === 'pole_disguise' && ambushZone === 'house') {
             targetHum = 0.82;
             allowRadioBurst = true;
           } else if (sirenState === 'pole_disguise' && ambushZone === 'road') {
-            // Standing motionless as a pole along the road / village outside the house and outside the forest:
-            // usa_alarm.mp3 looped 3D sound
             targetUsa = 0.82;
           } else {
-            // Standing in the forest (ambushZone === 'forest') or active in the forest:
-            // sirenhead.mp3 looped 3D main siren wail
             targetSiren = sirenState === 'chase' ? 1.0 : 0.75;
           }
         }
@@ -2447,17 +2446,21 @@
     cameraPitchHolder.add(camera);
     scene.add(playerHolder);
 
-    // ==================== ATMOSPHERIC SKY DOME + DAY/NIGHT CELESTIAL BODIES ====================
+    // ==================== ATMOSPHERIC SKY DOME + REALISTIC FBM CLOUDS + CELESTIAL BODIES ====================
     const skyUniforms = {
       uTopColor: { value: new THREE.Color(0x04070e) },
       uHorizonColor: { value: new THREE.Color(0x0c1524) },
       uSunDir: { value: new THREE.Vector3(0.4, -0.5, -0.7).normalize() },
-      uSunGlow: { value: new THREE.Color(0xff9b4a) },
-      uGlowStrength: { value: 0.0 }
+      uSunGlow: { value: new THREE.Color(0xffb56b) },
+      uGlowStrength: { value: 0.0 },
+      uTime: { value: 0.0 },
+      uCloudColor: { value: new THREE.Color(0x1b2638) },
+      uCloudShadow: { value: new THREE.Color(0x0a101b) },
+      uCloudOpacity: { value: 0.45 }
     };
 
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(86, 18, 12),
+      new THREE.SphereGeometry(86, 22, 16),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,
@@ -2476,13 +2479,67 @@
           uniform vec3 uSunDir;
           uniform vec3 uSunGlow;
           uniform float uGlowStrength;
+          uniform float uTime;
+          uniform vec3 uCloudColor;
+          uniform vec3 uCloudShadow;
+          uniform float uCloudOpacity;
           varying vec3 vWorldDir;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
+          }
+
+          float vnoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            float a = hash21(i);
+            float b = hash21(i + vec2(1.0, 0.0));
+            float c = hash21(i + vec2(0.0, 1.0));
+            float d = hash21(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+          }
+
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.52;
+            mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+            for (int i = 0; i < 4; i++) {
+              v += a * vnoise(p);
+              p = rot * p * 2.04 + vec2(13.1, 7.7);
+              a *= 0.48;
+            }
+            return v;
+          }
+
           void main() {
             vec3 d = normalize(vWorldDir);
-            float h = clamp(d.y * 1.45, 0.0, 1.0);
-            vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.65));
-            float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
-            col += uSunGlow * pow(sunAmt, 6.0) * uGlowStrength;
+            float h = clamp(d.y * 1.4, 0.0, 1.0);
+            vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.62));
+            vec3 sDir = normalize(uSunDir);
+            float sunAmt = max(dot(d, sDir), 0.0);
+            col += uSunGlow * pow(sunAmt, 5.0) * uGlowStrength;
+
+            // Realistic layered drifting clouds projected onto upper sky hemisphere
+            if (d.y > 0.02) {
+              vec2 cloudUV = (d.xz / (d.y + 0.22)) * 1.35;
+              vec2 wind = vec2(uTime * 0.016, uTime * 0.007);
+              float n1 = fbm(cloudUV + wind);
+              float n2 = fbm(cloudUV * 2.1 - wind * 0.65 + vec2(4.2, 1.9));
+              float density = smoothstep(0.45, 0.78, n1 * 0.72 + n2 * 0.28);
+
+              // Directional sunlight rim & soft underside shading
+              float litSample = fbm(cloudUV + wind + sDir.xz * 0.14);
+              float lightGrad = clamp((n1 - litSample) * 2.6 + 0.58, 0.0, 1.0);
+              vec3 cCol = mix(uCloudShadow, uCloudColor, lightGrad);
+              cCol += uSunGlow * pow(sunAmt, 3.0) * (0.28 + uGlowStrength * 0.45);
+
+              float horizonFade = smoothstep(0.02, 0.22, d.y);
+              col = mix(col, cCol, density * horizonFade * uCloudOpacity);
+            }
+
             gl_FragColor = vec4(col, 1.0);
           }
         `
@@ -2765,49 +2822,59 @@
       });
     }
 
-    // ==================== DAY-NIGHT CYCLE ENGINE ====================
+    // ==================== DAY-NIGHT CYCLE ENGINE (BRIGHT MORNING + CLOUDS) ====================
     // 02:48 = 168 minutes from midnight
     const cNightTop = new THREE.Color(0x04070e);
     const cNightHor = new THREE.Color(0x0b1424);
     const cNightFog = new THREE.Color(0x060a12);
 
-    const cDawnTop = new THREE.Color(0x283659);
-    const cDawnHor = new THREE.Color(0xd97d54);
-    const cDawnFog = new THREE.Color(0x52454c);
+    const cDawnTop = new THREE.Color(0x5280bd);
+    const cDawnHor = new THREE.Color(0xffbe82);
+    const cDawnFog = new THREE.Color(0xd1b39e);
 
-    const cDayTop = new THREE.Color(0x5c84b8);
-    const cDayHor = new THREE.Color(0xa6bdd4);
-    const cDayFog = new THREE.Color(0x8ea3b8);
+    const cDayTop = new THREE.Color(0x4a92e0);
+    const cDayHor = new THREE.Color(0xd6ebfc);
+    const cDayFog = new THREE.Color(0xc2daed);
 
-    const cDuskTop = new THREE.Color(0x232a4a);
-    const cDuskHor = new THREE.Color(0xc95f3e);
-    const cDuskFog = new THREE.Color(0x47363d);
+    const cDuskTop = new THREE.Color(0x283254);
+    const cDuskHor = new THREE.Color(0xd66a42);
+    const cDuskFog = new THREE.Color(0x594246);
+
+    const cCloudNight = new THREE.Color(0x1f2d42);
+    const cCloudNightSh = new THREE.Color(0x0a101b);
+    const cCloudDawn = new THREE.Color(0xffe1c2);
+    const cCloudDawnSh = new THREE.Color(0x8c7785);
+    const cCloudDay = new THREE.Color(0xf7fbff);
+    const cCloudDaySh = new THREE.Color(0x9fb5cc);
 
     const cMoonLight = new THREE.Color(0x88a8e0);
-    const cSunLight = new THREE.Color(0xfff1d6);
-    const cDawnLight = new THREE.Color(0xffb078);
+    const cSunLight = new THREE.Color(0xfff7e6);
+    const cDawnLight = new THREE.Color(0xffc994);
 
     const tmpSkyTop = new THREE.Color();
     const tmpSkyHor = new THREE.Color();
     const tmpFogCol = new THREE.Color();
+    const tmpCloudCol = new THREE.Color();
+    const tmpCloudSh = new THREE.Color();
 
     let currentDayFactor = 0; // 0 = full night, 1 = full day
     let currentNightLevel = 1; // 1 = night, 0 = day
 
-    function updateDayNightCycle(minutesOfDay, px, pz) {
+    function updateDayNightCycle(minutesOfDay, px, pz, timeSec) {
       const hour = (minutesOfDay / 60) % 24;
       let dayFactor = 0;
       let twilightFactor = 0;
 
-      if (hour >= 5.0 && hour < 7.5) {
-        const k = (hour - 5.0) / 2.5;
+      if (hour >= 4.8 && hour < 7.2) {
+        const k = (hour - 4.8) / 2.4;
         dayFactor = k;
         twilightFactor = Math.sin(k * Math.PI);
-      } else if (hour >= 7.5 && hour < 18.0) {
+      } else if (hour >= 7.2 && hour < 18.2) {
         dayFactor = 1.0;
-        twilightFactor = 0.0;
-      } else if (hour >= 18.0 && hour < 21.0) {
-        const k = (hour - 18.0) / 3.0;
+        // Subtle warm golden morning glow between 07:20 and 09:00
+        twilightFactor = hour < 9.0 ? (1.0 - (hour - 7.2) / 1.8) * 0.35 : 0.0;
+      } else if (hour >= 18.2 && hour < 21.0) {
+        const k = (hour - 18.2) / 2.8;
         dayFactor = 1.0 - k;
         twilightFactor = Math.sin(k * Math.PI);
       } else {
@@ -2818,50 +2885,59 @@
       currentDayFactor = dayFactor;
       currentNightLevel = Math.max(0, 1.0 - dayFactor * 1.15);
 
-      // Sky & Fog colors
+      // Sky, Clouds & Fog colors
       tmpSkyTop.copy(cNightTop).lerp(cDayTop, dayFactor);
       tmpSkyHor.copy(cNightHor).lerp(cDayHor, dayFactor);
       tmpFogCol.copy(cNightFog).lerp(cDayFog, dayFactor);
+      tmpCloudCol.copy(cCloudNight).lerp(cCloudDay, dayFactor);
+      tmpCloudSh.copy(cCloudNightSh).lerp(cCloudDaySh, dayFactor);
 
       if (twilightFactor > 0.01) {
         const isMorning = hour < 12;
-        tmpSkyTop.lerp(isMorning ? cDawnTop : cDuskTop, twilightFactor * 0.65);
-        tmpSkyHor.lerp(isMorning ? cDawnHor : cDuskHor, twilightFactor * 0.85);
-        tmpFogCol.lerp(isMorning ? cDawnFog : cDuskFog, twilightFactor * 0.65);
+        tmpSkyTop.lerp(isMorning ? cDawnTop : cDuskTop, twilightFactor * 0.55);
+        tmpSkyHor.lerp(isMorning ? cDawnHor : cDuskHor, twilightFactor * 0.75);
+        tmpFogCol.lerp(isMorning ? cDawnFog : cDuskFog, twilightFactor * 0.55);
+        tmpCloudCol.lerp(cCloudDawn, twilightFactor * 0.65);
+        tmpCloudSh.lerp(cCloudDawnSh, twilightFactor * 0.55);
       }
 
       skyUniforms.uTopColor.value.copy(tmpSkyTop);
       skyUniforms.uHorizonColor.value.copy(tmpSkyHor);
-      skyUniforms.uGlowStrength.value = twilightFactor * 0.65;
+      skyUniforms.uGlowStrength.value = Math.max(0.22 * dayFactor, twilightFactor * 0.72);
+      skyUniforms.uTime.value = timeSec || 0;
+      skyUniforms.uCloudColor.value.copy(tmpCloudCol);
+      skyUniforms.uCloudShadow.value.copy(tmpCloudSh);
+      skyUniforms.uCloudOpacity.value = 0.42 + dayFactor * 0.48;
       scene.fog.color.copy(tmpFogCol);
 
-      // Thicker fog at night and in the deep forest!
+      // Lighter crisp morning haze vs thick night fog
       const inDeepForest = pz < -48 ? Math.min(1, (-48 - pz) / 35) : 0;
-      const baseDensity = 0.028 * (1 - dayFactor) + 0.014 * dayFactor;
-      scene.fog.density = baseDensity + inDeepForest * 0.009;
+      const baseDensity = 0.028 * (1 - dayFactor) + 0.0085 * dayFactor;
+      scene.fog.density = baseDensity + inDeepForest * (0.009 * (1 - dayFactor * 0.55));
 
-      // Ambient & Directional Celestial Light
-      hemiLight.intensity = 0.52 + dayFactor * 0.68;
-      hemiLight.color.setHex(dayFactor > 0.5 ? 0x9ec0eb : 0x466090);
-      hemiLight.groundColor.setHex(dayFactor > 0.5 ? 0x3b4d34 : 0x162115);
+      // Bright, vivid morning & daytime lighting (no more murky dark morning!)
+      hemiLight.intensity = 0.50 + dayFactor * 1.15;
+      hemiLight.color.setHex(dayFactor > 0.4 ? 0xd4ebff : 0x466090);
+      hemiLight.groundColor.setHex(dayFactor > 0.4 ? 0x6b7d52 : 0x162115);
+      renderer.toneMappingExposure = 1.08 + dayFactor * 0.28;
 
       const angle = ((hour - 6) / 24) * Math.PI * 2;
       const sunY = Math.sin(angle);
       const sunX = Math.cos(angle);
 
-      // Move sky dome & stars with player so horizon never clips
       skyDome.position.set(px, 0, pz);
       starField.position.set(px, 0, pz);
-      starMat.opacity = Math.max(0, 0.92 * (1 - dayFactor * 1.4));
+      starMat.opacity = Math.max(0, 0.92 * (1 - dayFactor * 1.5));
       starField.visible = starMat.opacity > 0.03;
 
-      if (dayFactor > 0.25) {
+      if (dayFactor > 0.2) {
         sunMesh.visible = true;
-        sunMesh.position.set(px + sunX * 64, Math.max(6, sunY * 62), pz - 42);
-        celestLight.position.set(sunX * 48, Math.max(18, sunY * 68), -28);
-        celestLight.color.copy(cSunLight).lerp(cDawnLight, twilightFactor);
-        celestLight.intensity = 0.75 + dayFactor * 0.85;
-        skyUniforms.uSunDir.value.set(sunX, Math.max(0.05, sunY), -0.65).normalize();
+        const elevY = Math.max(14, sunY * 62 + 12);
+        sunMesh.position.set(px + sunX * 64, elevY, pz - 42);
+        celestLight.position.set(sunX * 48, Math.max(26, sunY * 68 + 14), -28);
+        celestLight.color.copy(cSunLight).lerp(cDawnLight, twilightFactor * 0.6);
+        celestLight.intensity = 0.85 + dayFactor * 1.75;
+        skyUniforms.uSunDir.value.set(sunX, Math.max(0.18, sunY + 0.16), -0.65).normalize();
       } else {
         sunMesh.visible = false;
         celestLight.position.set(36, 60, -26);
@@ -2872,22 +2948,61 @@
       moonMesh.visible = currentNightLevel > 0.12;
       moonMesh.position.set(px + 42, 48 + currentNightLevel * 8, pz - 46);
 
-      // Toggle village windows & streetlamps at night vs day
       for (let i = 0; i < nightOnlyVisuals.length; i++) {
         const nv = nightOnlyVisuals[i];
         nv.mesh.material.color.setHex(currentNightLevel > 0.35 ? nv.onColor : nv.offColor);
-        if (nv.cone) nv.cone.visible = currentNightLevel > 0.35;
+      }
+      for (let i = 0; i < litWindowGlassMats.length; i++) {
+        litWindowGlassMats[i].emissiveIntensity = currentNightLevel > 0.3 ? (0.85 * currentNightLevel) : 0;
       }
     }
 
     // ==================== WORLD COLLIDERS & INTERACTABLES ====================
     const colliders = [];
+    const walkSurfaces = []; // Elevated floors & smooth staircase ramps for multi-story houses!
+    const monsterColliders = []; // Solid building/structure footprints so Siren Head NEVER clips through walls or roofs!
     const interactables = [];
     const bushes = [];
 
-    function addBoxCollider(minX, maxX, minZ, maxZ) {
-      const c = { type: 'box', minX, maxX, minZ, maxZ, enabled: true };
+    function addBoxCollider(minX, maxX, minZ, maxZ, minY = -10, maxY = 50) {
+      const c = { type: 'box', minX, maxX, minZ, maxZ, minY, maxY, enabled: true };
       colliders.push(c);
+      return c;
+    }
+
+    function addWalkFloor(minX, maxX, minZ, maxZ, y) {
+      walkSurfaces.push({ type: 'flat', minX, maxX, minZ, maxZ, y });
+    }
+
+    // axis: 'x' or 'z'; yStart at min(axis), yEnd at max(axis)
+    function addWalkRamp(minX, maxX, minZ, maxZ, axis, yStart, yEnd) {
+      walkSurfaces.push({ type: 'ramp', minX, maxX, minZ, maxZ, axis, yStart, yEnd });
+    }
+
+    function getWalkableFloorHeight(px, pz, currentY) {
+      let bestY = 0;
+      const maxStepUp = currentY + 0.72;
+      for (let i = 0; i < walkSurfaces.length; i++) {
+        const s = walkSurfaces[i];
+        if (px < s.minX || px > s.maxX || pz < s.minZ || pz > s.maxZ) continue;
+        let sy = s.y;
+        if (s.type === 'ramp') {
+          const span = s.axis === 'x' ? (s.maxX - s.minX) : (s.maxZ - s.minZ);
+          const t = span > 0.001
+            ? Math.max(0, Math.min(1, ((s.axis === 'x' ? px - s.minX : pz - s.minZ) / span)))
+            : 0;
+          sy = s.yStart + t * (s.yEnd - s.yStart);
+        }
+        if (sy <= maxStepUp && sy > bestY) {
+          bestY = sy;
+        }
+      }
+      return bestY;
+    }
+
+    function addMonsterBoxCollider(minX, maxX, minZ, maxZ) {
+      const c = { type: 'box', minX, maxX, minZ, maxZ };
+      monsterColliders.push(c);
       return c;
     }
 
@@ -3073,6 +3188,375 @@
     addRoad(-6, -84, 34, -90, 2.3);      // Forest Trail -> Radio Tower
     addRoad(-6, -84, -38, -74, 2.3);     // Forest Trail -> Watchtower
 
+    // ==================== REALISTIC ARCHITECTURE MATERIALS & BUILDERS (60-100 FPS) ====================
+    // Procedural dirty, dusty, cracked glass maps (roughness 0.12..0.85, dark moody color 0x10161c)
+    const texGlassRoughness = makeCanvasTex(256, (ctx, s) => {
+      // Base fairly clean dark glass (~0.14 roughness = rgb(36))
+      ctx.fillStyle = 'rgb(36,36,36)';
+      ctx.fillRect(0, 0, s, s);
+
+      // Heavy dust & grime accumulating along window corners and edges (roughness up to 0.85 = rgb(217))
+      const edgeGrad = ctx.createRadialGradient(s * 0.5, s * 0.5, s * 0.16, s * 0.5, s * 0.5, s * 0.68);
+      edgeGrad.addColorStop(0, 'rgba(32,32,32,0)');
+      edgeGrad.addColorStop(0.62, 'rgba(135,135,135,0.52)');
+      edgeGrad.addColorStop(1, 'rgba(216,216,216,0.92)');
+      ctx.fillStyle = edgeGrad;
+      ctx.fillRect(0, 0, s, s);
+
+      // Dirty streaks, rain residue & dust smudges (0.25..0.82 roughness)
+      for (let i = 0; i < 160; i++) {
+        const v = 55 + Math.floor(Math.random() * 155);
+        ctx.fillStyle = `rgba(${v},${v},${v},0.28)`;
+        const x = Math.random() * s;
+        const y = Math.random() * s;
+        ctx.fillRect(x, y, 2 + Math.random() * 14, 4 + Math.random() * 28);
+      }
+
+      // Clean wiped shiny streaks (~0.12 roughness = rgb(31)) for sharp flashlight glints
+      ctx.strokeStyle = 'rgba(31,31,31,0.75)';
+      ctx.lineWidth = 5;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(Math.random() * s, Math.random() * s);
+        ctx.quadraticCurveTo(s * 0.5, Math.random() * s, Math.random() * s, Math.random() * s);
+        ctx.stroke();
+      }
+
+      // Fine glass cracks (bright high-roughness hairline fractures ~0.85)
+      ctx.strokeStyle = 'rgba(217,217,217,0.9)';
+      ctx.lineWidth = 1.25;
+      for (let c = 0; c < 3; c++) {
+        let cx = (0.15 + Math.random() * 0.7) * s;
+        let cy = (0.15 + Math.random() * 0.7) * s;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        for (let seg = 0; seg < 6; seg++) {
+          cx += (Math.random() - 0.5) * 44;
+          cy += (Math.random() - 0.5) * 44;
+          ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+      }
+    }, 1, 1);
+    texGlassRoughness.colorSpace = THREE.NoColorSpace;
+
+    const texGlassDust = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = '#c8d0d8';
+      ctx.fillRect(0, 0, s, s);
+      // Subtle dusty clouds and streaks
+      for (let i = 0; i < 140; i++) {
+        const v = 135 + Math.floor(Math.random() * 90);
+        ctx.fillStyle = `rgba(${v},${v - 4},${v - 10},0.26)`;
+        ctx.fillRect(Math.random() * s, Math.random() * s, 3 + Math.random() * 16, 4 + Math.random() * 24);
+      }
+      // Subtle crack highlights
+      ctx.strokeStyle = 'rgba(235,240,245,0.65)';
+      ctx.lineWidth = 1.1;
+      for (let c = 0; c < 3; c++) {
+        let cx = (0.18 + Math.random() * 0.64) * s;
+        let cy = (0.18 + Math.random() * 0.64) * s;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        for (let seg = 0; seg < 5; seg++) {
+          cx += (Math.random() - 0.5) * 42;
+          cy += (Math.random() - 0.5) * 42;
+          ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+      }
+    }, 1, 1);
+
+    // Dark moody dirty glass (glints dirtily in flashlight beam!)
+    const dirtyGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x10161c,
+      map: texGlassDust,
+      roughnessMap: texGlassRoughness,
+      roughness: 1.0,
+      metalness: 0.36
+    });
+
+    // Translucent dirty glass for real see-through openings (player house, attic dormer, Viktor's house)
+    const dirtyClearGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x10161c,
+      map: texGlassDust,
+      roughnessMap: texGlassRoughness,
+      roughness: 1.0,
+      metalness: 0.36,
+      transparent: true,
+      opacity: 0.44,
+      side: THREE.DoubleSide
+    });
+
+    // Dim warm backlit dirty glass for inhabited village windows at night (same 0x10161c base + dirty roughness glints!)
+    const dirtyLitGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x10161c,
+      map: texGlassDust,
+      roughnessMap: texGlassRoughness,
+      roughness: 1.0,
+      metalness: 0.32,
+      emissive: 0x5c3614,
+      emissiveIntensity: 0.9
+    });
+    const litWindowGlassMats = [dirtyLitGlassMat];
+
+    const windowFrameMat = new THREE.MeshLambertMaterial({ color: 0x3b2c20 });
+    const windowTrimMat = new THREE.MeshLambertMaterial({ color: 0x73695b });
+    const boardPlankMat = new THREE.MeshLambertMaterial({ map: texWood, color: 0x8a7058 });
+    const recessWallMat = new THREE.MeshLambertMaterial({ color: 0x1c1916 });
+
+    // Helper: create a flat BoxGeometry pre-transformed for fast batch merging
+    function makeTransformedBox(w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
+      const g = new THREE.BoxGeometry(w, h, d);
+      if (rx) g.rotateX(rx);
+      if (ry) g.rotateY(ry);
+      if (rz) g.rotateZ(rz);
+      g.translate(x, y, z);
+      return g;
+    }
+
+    // Helper: create a triangular gable prism along X or Z
+    function makeGablePrismGeo(span, peakH, thickness) {
+      const shape = new THREE.Shape();
+      shape.moveTo(-span * 0.5, 0);
+      shape.lineTo(span * 0.5, 0);
+      shape.lineTo(0, peakH);
+      shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
+      geo.translate(0, 0, -thickness * 0.5);
+      return geo;
+    }
+
+    // Helper: append a realistic steep gable roof with overhanging eaves, fascia trim & gable ends
+    // spanAlongX = true -> ridge runs along Z, slopes face -X / +X (front/back have triangular gables!)
+    function addGableRoofToGroup(parent, w, d, baseY, peakH, roofMat, wallMat, spanAlongX = true, opts = {}) {
+      const eaveSide = opts.eaveSide || 0.44;
+      const eaveFront = opts.eaveFront || 0.48;
+      const roofThick = 0.14;
+
+      if (spanAlongX) {
+        const halfSpan = w * 0.5 + eaveSide;
+        const slopeAngle = Math.atan2(peakH, w * 0.5);
+        const slopeLen = Math.hypot(halfSpan, halfSpan * Math.tan(slopeAngle));
+        const roofDepth = d + eaveFront * 2;
+        const dropY = eaveSide * Math.tan(slopeAngle);
+        const midY = baseY + (peakH - dropY) * 0.5 + 0.08;
+        const midX = (w * 0.5 + eaveSide) * 0.5;
+
+        const leftSlope = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, roofThick, roofDepth), roofMat);
+        leftSlope.position.set(-midX, midY, 0);
+        leftSlope.rotation.z = slopeAngle;
+        parent.add(leftSlope);
+
+        const rightSlope = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, roofThick, roofDepth), roofMat);
+        rightSlope.position.set(midX, midY, 0);
+        rightSlope.rotation.z = -slopeAngle;
+        parent.add(rightSlope);
+
+        // Ridge cap beam & fascia eaves trim
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, roofDepth + 0.06), windowFrameMat);
+        ridge.position.set(0, baseY + peakH + 0.08, 0);
+        parent.add(ridge);
+
+        const eaveY = baseY - dropY + 0.02;
+        [-w * 0.5 - eaveSide, w * 0.5 + eaveSide].forEach((ex) => {
+          const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, roofDepth), windowFrameMat);
+          fascia.position.set(ex, eaveY, 0);
+          parent.add(fascia);
+        });
+
+        // Solid gable end walls (unless caller builds custom open gable walls like Player House attic!)
+        if (!opts.skipGables) {
+          const gGeo = makeGablePrismGeo(w + 0.04, peakH, 0.24);
+          const gFront = new THREE.Mesh(gGeo, wallMat);
+          gFront.position.set(0, baseY, -d * 0.5 + 0.12);
+          parent.add(gFront);
+          const gBack = new THREE.Mesh(gGeo, wallMat);
+          gBack.position.set(0, baseY, d * 0.5 - 0.12);
+          parent.add(gBack);
+        }
+      } else {
+        // Ridge runs along X, slopes face -Z / +Z
+        const halfSpan = d * 0.5 + eaveFront;
+        const slopeAngle = Math.atan2(peakH, d * 0.5);
+        const slopeLen = Math.hypot(halfSpan, halfSpan * Math.tan(slopeAngle));
+        const roofWidth = w + eaveSide * 2;
+        const dropY = eaveFront * Math.tan(slopeAngle);
+        const midY = baseY + (peakH - dropY) * 0.5 + 0.08;
+        const midZ = (d * 0.5 + eaveFront) * 0.5;
+
+        const frontSlope = new THREE.Mesh(new THREE.BoxGeometry(roofWidth, roofThick, slopeLen), roofMat);
+        frontSlope.position.set(0, midY, -midZ);
+        frontSlope.rotation.x = -slopeAngle;
+        parent.add(frontSlope);
+
+        const backSlope = new THREE.Mesh(new THREE.BoxGeometry(roofWidth, roofThick, slopeLen), roofMat);
+        backSlope.position.set(0, midY, midZ);
+        backSlope.rotation.x = slopeAngle;
+        parent.add(backSlope);
+
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(roofWidth + 0.06, 0.2, 0.24), windowFrameMat);
+        ridge.position.set(0, baseY + peakH + 0.08, 0);
+        parent.add(ridge);
+
+        if (!opts.skipGables) {
+          const gGeo = makeGablePrismGeo(d + 0.04, peakH, 0.24);
+          gGeo.rotateY(Math.PI / 2);
+          const gLeft = new THREE.Mesh(gGeo, wallMat);
+          gLeft.position.set(-w * 0.5 + 0.12, baseY, 0);
+          parent.add(gLeft);
+          const gRight = new THREE.Mesh(gGeo, wallMat);
+          gRight.position.set(w * 0.5 - 0.12, baseY, 0);
+          parent.add(gRight);
+        }
+      }
+    }
+
+    // Helper: create a realistic 3D volumetric recessed window (glass recessed 0.15m inside wall,
+    // 3D frame, cross-mullions, protruding windowsill, and optional crooked criss-cross wooden boards)
+    // Local +Z faces OUTWARD from the wall; place at outer wall surface!
+    function buildVolumetricWindow(w = 1.16, h = 1.32, opts = {}) {
+      const wg = new THREE.Group();
+      const recess = 0.15; // Exact 0.15m glass recess depth!
+      const frameT = 0.08;
+      const frameD = 0.20;
+      const fMat = opts.frameMat || windowFrameMat;
+
+      // Deep reveal surround / outer frame protruding slightly & reaching inward 0.16m
+      const frameGeoms = [
+        makeTransformedBox(w + frameT * 2, frameT, frameD, 0, h * 0.5 + frameT * 0.5, -recess * 0.45),     // top
+        makeTransformedBox(w + frameT * 2, frameT, frameD, 0, -h * 0.5 - frameT * 0.5, -recess * 0.45),    // bottom
+        makeTransformedBox(frameT, h, frameD, -w * 0.5 - frameT * 0.5, 0, -recess * 0.45),                 // left
+        makeTransformedBox(frameT, h, frameD,  w * 0.5 + frameT * 0.5, 0, -recess * 0.45),                 // right
+        // Protruding exterior windowsill!
+        makeTransformedBox(w + frameT * 3.2, 0.075, 0.26, 0, -h * 0.5 - frameT * 0.75, 0.06)
+      ];
+
+      // Interior cross-mullions (крестовина-переплет) recessed inside the opening
+      if (!opts.brokenMullions) {
+        frameGeoms.push(
+          makeTransformedBox(0.045, h, 0.045, 0, 0, -recess + 0.03),               // vertical muntin
+          makeTransformedBox(w, 0.045, 0.045, 0, h * 0.12, -recess + 0.03)         // horizontal muntin
+        );
+      } else {
+        // Snapped / crooked mullions for ruined windows
+        frameGeoms.push(
+          makeTransformedBox(0.045, h * 0.45, 0.045, 0.04, h * 0.26, -recess + 0.03, 0, 0, 0.14),
+          makeTransformedBox(w * 0.42, 0.045, 0.045, -w * 0.26, h * 0.12, -recess + 0.03, 0, 0, -0.18)
+        );
+      }
+
+      const mergedFrame = mergeGeometries(frameGeoms, false);
+      frameGeoms.forEach((g) => g.dispose());
+      if (mergedFrame) {
+        wg.add(new THREE.Mesh(mergedFrame, fMat));
+      }
+
+      // Recessed dirty/cracked glass pane (0.15m inward from outer wall face!)
+      if (!opts.noGlass) {
+        const gMat = opts.clearGlass
+          ? dirtyClearGlassMat
+          : (opts.lit ? dirtyLitGlassMat : dirtyGlassMat);
+        const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), gMat);
+        pane.position.set(0, 0, -recess);
+        wg.add(pane);
+      }
+
+      // Optional crooked wooden planks nailed criss-cross over the window (Viktor's house & abandoned house!)
+      if (opts.boarded) {
+        const boardGeoms = [
+          makeTransformedBox(w + 0.42, 0.17, 0.05, 0, 0.16, 0.045, 0, 0, 0.28),
+          makeTransformedBox(w + 0.42, 0.17, 0.05, 0, -0.12, 0.095, 0, 0, -0.32),
+          makeTransformedBox(w + 0.36, 0.15, 0.05, 0.04, -0.36, 0.06, 0, 0, 0.09)
+        ];
+        const mergedBoards = mergeGeometries(boardGeoms, false);
+        boardGeoms.forEach((g) => g.dispose());
+        if (mergedBoards) {
+          wg.add(new THREE.Mesh(mergedBoards, boardPlankMat));
+        }
+      }
+
+      return wg;
+    }
+
+    // Helper: build a merged wooden staircase mesh (treads + side stringers + handrail)
+    function buildStaircaseMesh(parent, xMin, xMax, zMin, zMax, axis, yStart, yEnd, stepsCount, mat) {
+      const geoms = [];
+      const w = xMax - xMin;
+      const d = zMax - zMin;
+      const totalH = yEnd - yStart;
+      const stepH = totalH / stepsCount;
+
+      for (let i = 0; i < stepsCount; i++) {
+        const t = (i + 0.5) / stepsCount;
+        const sy = yStart + (i + 1) * stepH - 0.035;
+        if (axis === 'z') {
+          const sz = zMin + t * d;
+          geoms.push(makeTransformedBox(w, 0.07, d / stepsCount + 0.04, (xMin + xMax) * 0.5, sy, sz));
+        } else {
+          const sx = xMin + t * w;
+          geoms.push(makeTransformedBox(w / stepsCount + 0.04, 0.07, d, sx, sy, (zMin + zMax) * 0.5));
+        }
+      }
+
+      // Two inclined side stringers + inner handrail
+      const horizLen = axis === 'z' ? d : w;
+      const diagLen = Math.hypot(horizLen, totalH);
+      const pitch = Math.atan2(totalH, horizLen);
+      const midY = (yStart + yEnd) * 0.5;
+      const midX = (xMin + xMax) * 0.5;
+      const midZ = (zMin + zMax) * 0.5;
+
+      if (axis === 'z') {
+        geoms.push(makeTransformedBox(0.08, 0.22, diagLen, xMin + 0.04, midY - 0.08, midZ, -pitch, 0, 0));
+        geoms.push(makeTransformedBox(0.08, 0.22, diagLen, xMax - 0.04, midY - 0.08, midZ, -pitch, 0, 0));
+        // Handrail on inner open side
+        geoms.push(makeTransformedBox(0.06, 0.07, diagLen, xMin + 0.05, midY + 0.85, midZ, -pitch, 0, 0));
+        geoms.push(makeTransformedBox(0.07, 0.92, 0.07, xMin + 0.05, yStart + 0.46, zMin + 0.08));
+        geoms.push(makeTransformedBox(0.07, 0.92, 0.07, xMin + 0.05, yEnd + 0.46, zMax - 0.08));
+      } else {
+        geoms.push(makeTransformedBox(diagLen, 0.22, 0.08, midX, midY - 0.08, zMin + 0.04, 0, 0, pitch));
+        geoms.push(makeTransformedBox(diagLen, 0.22, 0.08, midX, midY - 0.08, zMax - 0.04, 0, 0, pitch));
+        geoms.push(makeTransformedBox(diagLen, 0.07, 0.06, midX, midY + 0.85, zMin + 0.05, 0, 0, pitch));
+      }
+
+      const merged = mergeGeometries(geoms, false);
+      geoms.forEach((g) => g.dispose());
+      if (merged) {
+        const m = new THREE.Mesh(merged, mat || logDarkMat);
+        m.receiveShadow = true;
+        parent.add(m);
+      }
+    }
+
+    // Helper: realistic wooden rural porch with steps, posts, handrail & pitched canopy
+    function addWoodenPorch(parent, cx, frontWallZ, width, depth, deckY, roofMat) {
+      const geoms = [
+        makeTransformedBox(width, 0.16, depth, cx, deckY - 0.08, frontWallZ - depth * 0.5),
+        // Two wooden steps in front
+        makeTransformedBox(width * 0.62, 0.12, 0.34, cx, deckY * 0.52, frontWallZ - depth - 0.17),
+        makeTransformedBox(width * 0.62, 0.10, 0.34, cx, deckY * 0.18, frontWallZ - depth - 0.48),
+        // Porch posts
+        makeTransformedBox(0.13, 2.55, 0.13, cx - width * 0.46, deckY + 1.28, frontWallZ - depth + 0.12),
+        makeTransformedBox(0.13, 2.55, 0.13, cx + width * 0.46, deckY + 1.28, frontWallZ - depth + 0.12),
+        // Side railings
+        makeTransformedBox(0.08, 0.08, depth, cx - width * 0.46, deckY + 0.85, frontWallZ - depth * 0.5),
+        makeTransformedBox(0.08, 0.08, depth, cx + width * 0.46, deckY + 0.85, frontWallZ - depth * 0.5)
+      ];
+      const merged = mergeGeometries(geoms, false);
+      geoms.forEach((g) => g.dispose());
+      if (merged) {
+        const m = new THREE.Mesh(merged, logDarkMat);
+        m.receiveShadow = true;
+        parent.add(m);
+      }
+
+      // Sloped porch canopy roof
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(width + 0.36, 0.12, depth + 0.42), roofMat || roofSlateMat);
+      canopy.position.set(cx, deckY + 2.66, frontWallZ - depth * 0.5 - 0.08);
+      canopy.rotation.x = 0.24;
+      parent.add(canopy);
+    }
+
     // ==================== 1. PLAYER HOUSE (x=0, z=+6) ====================
     let frontDoorPivot = null;
     let frontDoorOpen = false;
@@ -3081,123 +3565,260 @@
     let bedInteractable = null;
 
     function buildPlayerHouse() {
+      const hx = 0, hz = 6;
+      const W = 5.2;  // ~5m compact rural house width (x: -2.6 .. +2.6)
+      const D = 5.8;  // ~5.8m depth (z: -2.9 .. +2.9)
+      const Y1 = 0.28; // Floor 1 top
+      const Y2 = 3.00; // Floor 2 top
+      const Y3 = 5.65; // Attic floor top
+      const PEAK_H = 2.75; // Steep gable roof peak at y = 8.40
+
       const g = new THREE.Group();
-      g.position.set(0, 0, 6);
+      g.position.set(hx, 0, hz);
       scene.add(g);
 
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.25, 7.4), woodMat);
-      floor.position.set(0, 0.125, 0);
-      floor.receiveShadow = true;
-      g.add(floor);
-
-      const makeWall = (w, h, d, x, y, z, mat = woodMat) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-        m.position.set(x, y, z);
-        m.castShadow = true;
-        m.receiveShadow = true;
-        g.add(m);
-        return m;
+      const wallGeoms = [];
+      const addWallPart = (w, h, d, x, y, z) => {
+        wallGeoms.push(makeTransformedBox(w, h, d, x, y, z));
       };
 
-      makeWall(8.4, 3.2, 0.28, 0, 1.7, 3.6, woodMat);
-      makeWall(0.28, 3.2, 7.4, -4.1, 1.7, 0, woodMat);
-      makeWall(0.28, 3.2, 7.4, 4.1, 1.7, 0, woodMat);
-      makeWall(3.2, 3.2, 0.28, -2.5, 1.7, -3.6, woodMat);
-      makeWall(3.2, 3.2, 0.28, 2.5, 1.7, -3.6, woodMat);
-      makeWall(1.8, 0.85, 0.28, 0, 2.88, -3.6, woodMat);
-      makeWall(8.8, 0.22, 8.2, 0, 3.35, -0.2, logDarkMat);
+      // Dirty concrete foundation plinth
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.26, Y1, D + 0.26), dirtyConcreteSlabMat);
+      plinth.position.set(0, Y1 * 0.5, 0);
+      plinth.receiveShadow = true;
+      g.add(plinth);
 
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(6.6, 2.6, 4), roofSlateMat);
-      roof.position.set(0, 4.65, 0);
-      roof.rotation.y = Math.PI / 4;
-      g.add(roof);
+      // Floor 1 deck
+      const floor1 = new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, 0.14, D - 0.1), woodMat);
+      floor1.position.set(0, Y1 - 0.05, 0);
+      floor1.receiveShadow = true;
+      g.add(floor1);
 
-      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.6, 0.75), new THREE.MeshLambertMaterial({ map: texBrick }));
-      chimney.position.set(2.1, 5.1, 1.2);
+      // ---- FLOOR 1 WALLS (y: 0.28 .. 3.00, h = 2.72) ----
+      // Back wall (z = +2.9): solid
+      addWallPart(W, 2.72, 0.26, 0, Y1 + 1.36, 2.9);
+      // Right wall (x = +2.6): solid (supports staircase 1 & wall clock)
+      addWallPart(0.26, 2.72, D, 2.6, Y1 + 1.36, 0);
+      // Left wall (x = -2.6): real recessed window opening at z = -0.35 (w=1.1, h=1.22, y=1.15..2.37)
+      addWallPart(0.26, 2.72, 2.0, -2.6, Y1 + 1.36, -1.9);
+      addWallPart(0.26, 2.72, 2.7, -2.6, Y1 + 1.36,  1.55);
+      addWallPart(0.26, 0.87, 1.1, -2.6, Y1 + 0.435, -0.35);
+      addWallPart(0.26, 0.63, 1.1, -2.6, Y1 + 2.405, -0.35);
+      // Front wall (z = -2.9): doorway x: -1.15..-0.05 (w=1.1, h=2.15) + real window x: +0.65..+1.85 (w=1.2, h=1.22, y=1.15..2.37)
+      addWallPart(1.45, 2.72, 0.26, -1.875, Y1 + 1.36, -2.9); // left of door
+      addWallPart(1.10, 0.57, 0.26, -0.60,  Y1 + 2.435, -2.9); // above door
+      addWallPart(0.70, 2.72, 0.26,  0.30,  Y1 + 1.36, -2.9); // pillar between door & window
+      addWallPart(0.75, 2.72, 0.26,  2.225, Y1 + 1.36, -2.9); // right of window
+      addWallPart(1.20, 0.87, 0.26,  1.25,  Y1 + 0.435, -2.9); // below front window
+      addWallPart(1.20, 0.63, 0.26,  1.25,  Y1 + 2.405, -2.9); // above front window
+
+      // ---- FLOOR 2 WALLS (y: 3.00 .. 5.65, h = 2.65) ----
+      // Front wall (z = -2.9): central recessed window x: -0.6..+0.6 (w=1.2, h=1.22, y=3.88..5.10)
+      addWallPart(2.0, 2.65, 0.26, -1.6, Y2 + 1.325, -2.9);
+      addWallPart(2.0, 2.65, 0.26,  1.6, Y2 + 1.325, -2.9);
+      addWallPart(1.2, 0.88, 0.26,  0.0, Y2 + 0.44,  -2.9);
+      addWallPart(1.2, 0.55, 0.26,  0.0, Y2 + 2.375, -2.9);
+      // Back wall (z = +2.9): recessed window x: -1.1..+0.1
+      addWallPart(1.5, 2.65, 0.26, -1.85, Y2 + 1.325, 2.9);
+      addWallPart(2.5, 2.65, 0.26,  1.35, Y2 + 1.325, 2.9);
+      addWallPart(1.2, 0.88, 0.26, -0.50, Y2 + 0.44,  2.9);
+      addWallPart(1.2, 0.55, 0.26, -0.50, Y2 + 2.375, 2.9);
+      // Side walls on Floor 2
+      addWallPart(0.26, 2.65, D, -2.6, Y2 + 1.325, 0);
+      addWallPart(0.26, 2.65, D,  2.6, Y2 + 1.325, 0);
+
+      // ---- ATTIC GABLE END WALLS (y: 5.65 .. 8.40) ----
+      // Back gable solid triangle
+      const backGable = new THREE.Mesh(makeGablePrismGeo(W + 0.04, PEAK_H, 0.24), woodMat);
+      backGable.position.set(0, Y3, 2.9 - 0.12);
+      g.add(backGable);
+
+      // Front gable with REAL ATTIC OBSERVATION WINDOW (слуховое окно, x: -0.52..+0.52, y: 6.42..7.48) facing street & radio tower!
+      const frontGableShape = new THREE.Shape();
+      frontGableShape.moveTo(-W * 0.5 - 0.02, 0);
+      frontGableShape.lineTo(W * 0.5 + 0.02, 0);
+      frontGableShape.lineTo(0, PEAK_H);
+      frontGableShape.closePath();
+      const atticHole = new THREE.Path();
+      atticHole.moveTo(-0.52, 0.77);
+      atticHole.lineTo(0.52, 0.77);
+      atticHole.lineTo(0.52, 1.83);
+      atticHole.lineTo(-0.52, 1.83);
+      atticHole.closePath();
+      frontGableShape.holes.push(atticHole);
+      const frontGableGeo = new THREE.ExtrudeGeometry(frontGableShape, { depth: 0.24, bevelEnabled: false });
+      frontGableGeo.translate(0, 0, -0.12);
+      const frontGableMesh = new THREE.Mesh(frontGableGeo, woodMat);
+      frontGableMesh.position.set(0, Y3, -2.9 + 0.12);
+      g.add(frontGableMesh);
+
+      const mergedWalls = mergeGeometries(wallGeoms, false);
+      wallGeoms.forEach((wg) => wg.dispose());
+      if (mergedWalls) {
+        const wallMesh = new THREE.Mesh(mergedWalls, woodMat);
+        wallMesh.castShadow = true;
+        wallMesh.receiveShadow = true;
+        g.add(wallMesh);
+      }
+
+      // ---- FLOOR 2 SLAB (with stairwell cutout on right: x: +1.50..+2.52, z: -0.25..+2.75) ----
+      const fl2Geoms = [
+        makeTransformedBox(4.06, 0.16, 5.62, -0.53, Y2 - 0.08, 0),          // Main left/center Floor 2
+        makeTransformedBox(1.12, 0.16, 2.65,  2.02, Y2 - 0.08, -1.52)       // Front-right strip ahead of stairs 1
+      ];
+      const mergedFl2 = mergeGeometries(fl2Geoms, false);
+      fl2Geoms.forEach((fg) => fg.dispose());
+      if (mergedFl2) {
+        const m = new THREE.Mesh(mergedFl2, logDarkMat);
+        m.receiveShadow = true;
+        g.add(m);
+      }
+
+      // Guardrail along Floor 1 stairwell opening on Floor 2
+      const rail1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 2.75), windowFrameMat);
+      rail1.position.set(1.46, Y2 + 0.45, 1.15);
+      g.add(rail1);
+
+      // ---- ATTIC FLOOR SLAB (with stairwell cutout on left: x: -2.52..-1.50, z: -0.55..+2.55) ----
+      const fl3Geoms = [
+        makeTransformedBox(4.06, 0.16, 5.62,  0.53, Y3 - 0.08, 0),          // Main center/right Attic floor
+        makeTransformedBox(1.12, 0.16, 2.30, -2.02, Y3 - 0.08, -1.70)       // Front-left strip ahead of stairs 2
+      ];
+      const mergedFl3 = mergeGeometries(fl3Geoms, false);
+      fl3Geoms.forEach((fg) => fg.dispose());
+      if (mergedFl3) {
+        const m = new THREE.Mesh(mergedFl3, logDarkMat);
+        m.receiveShadow = true;
+        g.add(m);
+      }
+
+      // Guardrail along Floor 2->Attic stairwell opening in Attic
+      const rail2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, 2.75), windowFrameMat);
+      rail2.position.set(-1.46, Y3 + 0.42, 0.95);
+      g.add(rail2);
+
+      // ---- STEEP GABLE ROOF WITH OVERHANGING EAVES + CHIMNEY + DORMER HOOD ----
+      addGableRoofToGroup(g, W, D, Y3, PEAK_H, roofSlateMat, woodMat, true, { skipGables: true, eaveSide: 0.45, eaveFront: 0.52 });
+
+      // Small protruding gable canopy hood above the attic dormer window
+      const dormerHood = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.12, 0.58), roofSlateMat);
+      dormerHood.position.set(0, Y3 + 1.98, -3.12);
+      dormerHood.rotation.x = 0.25;
+      g.add(dormerHood);
+
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.75, 0.68), new THREE.MeshLambertMaterial({ map: texBrick }));
+      chimney.position.set(1.45, Y3 + 2.3, 1.35);
       g.add(chimney);
 
-      const porch = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.22, 2.2), woodMat);
-      porch.position.set(0, 0.11, -4.8);
-      porch.receiveShadow = true;
-      g.add(porch);
+      // Wooden front porch with steps & canopy
+      addWoodenPorch(g, -0.60, -2.9, 2.4, 1.45, Y1, roofSlateMat);
 
-      registerWorldLight(-1.6, 2.6, 6 + 1.0, 0xffb86b, 1.5, 12);
-      registerWorldLight(0, 2.9, 6 - 4.3, 0xffcb80, 1.4, 14, { nightOnly: true });
+      // ---- VOLUMETRIC RECESSED WINDOWS WITH DIRTY CRACKED GLASS ----
+      const wF1Front = buildVolumetricWindow(1.18, 1.20, { clearGlass: true });
+      wF1Front.position.set(1.25, Y1 + 1.48, -3.02);
+      wF1Front.rotation.y = Math.PI;
+      g.add(wF1Front);
 
-      const porchBulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd28e }));
-      porchBulb.position.set(0, 2.95, -4.2);
+      const wF1Left = buildVolumetricWindow(1.08, 1.20, { clearGlass: true });
+      wF1Left.position.set(-2.72, Y1 + 1.48, -0.35);
+      wF1Left.rotation.y = -Math.PI / 2;
+      g.add(wF1Left);
+
+      const wF2Front = buildVolumetricWindow(1.18, 1.20, { clearGlass: true });
+      wF2Front.position.set(0.0, Y2 + 1.49, -3.02);
+      wF2Front.rotation.y = Math.PI;
+      g.add(wF2Front);
+
+      const wF2Back = buildVolumetricWindow(1.18, 1.20, { clearGlass: true });
+      wF2Back.position.set(-0.50, Y2 + 1.49, 3.02);
+      g.add(wF2Back);
+
+      // Attic observation window (слуховое окно — clear recessed view onto street, forest & radio tower!)
+      const wAttic = buildVolumetricWindow(1.02, 1.04, { clearGlass: true });
+      wAttic.position.set(0.0, Y3 + 1.30, -3.02);
+      wAttic.rotation.y = Math.PI;
+      g.add(wAttic);
+
+      // ---- FULL STAIRCASES INSIDE PLAYER HOUSE ----
+      // Staircase 1: Floor 1 (y=0.28) -> Floor 2 (y=3.00) along right wall (x: 1.54..2.44, z: -0.10 -> +2.65)
+      buildStaircaseMesh(g, 1.54, 2.44, -0.10, 2.65, 'z', Y1, Y2, 12, logDarkMat);
+      // Staircase 2: Floor 2 (y=3.00) -> Attic (y=5.65) along left wall (x: -2.44..-1.54, z: +2.45 -> -0.35)
+      buildStaircaseMesh(g, -2.44, -1.54, -0.35, 2.45, 'z', Y3, Y2, 12, logDarkMat);
+
+      // ---- WALKABLE FLOORS & SMOOTH RAMP SURFACES (world coordinates!) ----
+      // Porch ramp & deck
+      addWalkRamp(hx - 1.55, hx + 0.35, hz - 4.95, hz - 4.25, 'z', 0, Y1);
+      addWalkFloor(hx - 1.85, hx + 0.65, hz - 4.35, hz - 2.85, Y1);
+      // Floor 1 interior
+      addWalkFloor(hx - 2.55, hx + 2.55, hz - 2.85, hz + 2.85, Y1);
+      // Staircase 1 ramp (z: -0.15 -> +2.70 rises Y1 -> Y2)
+      addWalkRamp(hx + 1.48, hx + 2.48, hz - 0.15, hz + 2.70, 'z', Y1, Y2);
+      // Floor 2 walkable areas (avoiding stairwell 1 cutout)
+      addWalkFloor(hx - 2.55, hx + 1.48, hz - 2.85, hz + 2.85, Y2);
+      addWalkFloor(hx + 1.45, hx + 2.55, hz - 2.85, hz - 0.15, Y2);
+      addWalkFloor(hx + 1.45, hx + 2.55, hz + 2.55, hz + 2.85, Y2); // top landing of stairs 1
+      // Staircase 2 ramp (z: -0.40 -> +2.50 descends Y3 -> Y2 so walking from +2.50 to -0.40 climbs Y2 -> Y3!)
+      addWalkRamp(hx - 2.48, hx - 1.48, hz - 0.40, hz + 2.50, 'z', Y3, Y2);
+      // Attic walkable areas (avoiding stairwell 2 cutout)
+      addWalkFloor(hx - 1.48, hx + 2.55, hz - 2.85, hz + 2.85, Y3);
+      addWalkFloor(hx - 2.55, hx - 1.45, hz - 2.85, hz - 0.35, Y3); // front-left landing at top of stairs 2
+
+      // Warm interior lamps + porch bulb
+      registerWorldLight(hx - 0.6, Y1 + 2.25, hz + 0.5, 0xffb86b, 1.5, 11);
+      registerWorldLight(hx - 0.6, Y1 + 2.45, hz - 3.9, 0xffcb80, 1.4, 14, { nightOnly: true });
+
+      const porchBulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd28e }));
+      porchBulb.position.set(-0.6, Y1 + 2.35, -3.95);
       g.add(porchBulb);
       nightOnlyVisuals.push({ mesh: porchBulb, onColor: 0xffd28e, offColor: 0x555555 });
 
-      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 2.6), logDarkMat);
-      bedFrame.position.set(-2.4, 0.5, 1.6);
+      // ---- COMPACT FURNITURE INSIDE FLOOR 1 (ZERO CLIPPING, ZERO FLOATING) ----
+      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.48, 2.15), logDarkMat);
+      bedFrame.position.set(-1.62, Y1 + 0.24, 1.55);
       g.add(bedFrame);
 
       const mattress = new THREE.Mesh(
-        new THREE.BoxGeometry(1.9, 0.25, 2.4),
+        new THREE.BoxGeometry(1.42, 0.22, 2.02),
         new THREE.MeshLambertMaterial({ color: 0x3b4d63 })
       );
-      mattress.position.set(-2.4, 0.86, 1.6);
+      mattress.position.set(-1.62, Y1 + 0.56, 1.55);
       g.add(mattress);
 
       const pillow = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 0.16, 0.55),
+        new THREE.BoxGeometry(0.88, 0.14, 0.45),
         new THREE.MeshLambertMaterial({ color: 0xd9dce0 })
       );
-      pillow.position.set(-2.4, 1.04, 2.45);
+      pillow.position.set(-1.62, Y1 + 0.72, 2.24);
       g.add(pillow);
 
-      const nightstand = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.85), logDarkMat);
-      nightstand.position.set(-0.7, 0.6, 2.6);
+      const nightstand = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), logDarkMat);
+      nightstand.position.set(-0.42, Y1 + 0.31, 2.32);
       g.add(nightstand);
 
-      // Exterior & interior window glow on front-left and front-right walls
-      const win1 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshBasicMaterial({ color: 0xf0a848 }));
-      win1.position.set(-2.5, 1.85, -3.76);
-      win1.rotation.y = Math.PI;
-      g.add(win1);
-      nightOnlyVisuals.push({ mesh: win1, onColor: 0xf0a848, offColor: 0x2f4359 });
-
-      // Window right beside the dining table (front-right wall, x = +2.35, z = -3.45 inside & -3.76 outside)
-      const win2Out = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.12), new THREE.MeshBasicMaterial({ color: 0xf0a848 }));
-      win2Out.position.set(2.35, 1.85, -3.76);
-      win2Out.rotation.y = Math.PI;
-      g.add(win2Out);
-      nightOnlyVisuals.push({ mesh: win2Out, onColor: 0xf0a848, offColor: 0x2f4359 });
-
-      const win2InFrame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 1.28, 0.06), logDarkMat);
-      win2InFrame.position.set(2.35, 1.85, -3.45);
-      g.add(win2InFrame);
-      const win2InGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.08), new THREE.MeshBasicMaterial({ color: 0x1a2838 }));
-      win2InGlass.position.set(2.35, 1.85, -3.41);
-      g.add(win2InGlass);
-      nightOnlyVisuals.push({ mesh: win2InGlass, onColor: 0x1a2838, offColor: 0x7ea2c7 });
-
-      // Detailed Player House Interior Group (distance-culled when > 26m away for 60 FPS)
+      // Detailed Player House Interior Group (culled beyond 28m for 60-100 FPS)
       window.playerHouseInteriorGroup = new THREE.Group();
       g.add(window.playerHouseInteriorGroup);
 
-      // Local floor surface inside player house is y = 0.25
-      const houseFloorY = 0.25;
-      const tableLocalX = 2.35;
-      const tableLocalZ = -2.25; // Right beside the front-right window!
-      let exactTableTopY = houseFloorY + 0.78;
+      // Dining table neatly placed beside the front-right window (local x = +1.35, z = -1.92)
+      const houseFloorY = Y1;
+      const tableLocalX = 1.35;
+      const tableLocalZ = -1.92;
+      let exactTableTopY = houseFloorY + 0.76;
       const tableTopItems = [];
 
-      // Fallback wooden table until dining_table_1k.gltf loads
-      const fallbackTable = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.78, 0.95), logDarkMat);
-      fallbackTable.position.set(tableLocalX, houseFloorY + 0.39, tableLocalZ);
+      const fallbackTable = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.76, 0.78), logDarkMat);
+      fallbackTable.position.set(tableLocalX, houseFloorY + 0.38, tableLocalZ);
       window.playerHouseInteriorGroup.add(fallbackTable);
 
       function snapTableTopItems() {
         for (let i = 0; i < tableTopItems.length; i++) {
-          tableTopItems[i].position.y = exactTableTopY + 0.003;
+          tableTopItems[i].position.y = exactTableTopY + 0.004;
         }
       }
 
-      // 1) models/dining_table_1k.gltf — wooden dining table next to the window
+      // 1) models/dining_table_1k.gltf — fits neatly inside compact 5m house beside the front-right window
       loadMergedGltfBuckets('models/dining_table_1k.gltf', {
-        targetHeight: 0.78,
+        targetHeight: 0.76,
         maxTrisPerPart: 2200,
         texMaxDim: 512,
         fallbackColor: 0x6b4b32
@@ -3210,23 +3831,26 @@
           m.receiveShadow = true;
           tableGroup.add(m);
         });
-        // Rotate so longer side runs along X parallel to the window wall
         if (size.z > size.x) {
           tableGroup.rotation.y = Math.PI / 2;
         }
+        // Constrain footprint so table never touches right wall (+2.47) or front wall (-2.77)
+        const maxFootX = Math.max(size.x, size.z);
+        const maxFootZ = Math.min(size.x, size.z);
+        const fitSc = Math.min(1.0, 1.38 / Math.max(0.1, maxFootX), 0.90 / Math.max(0.1, maxFootZ));
+        tableGroup.scale.setScalar(fitSc);
         tableGroup.position.set(tableLocalX, houseFloorY, tableLocalZ);
         window.playerHouseInteriorGroup.add(tableGroup);
 
-        // Exact Box3 tabletop surface height so tabletop props never float or sink!
         tableGroup.updateMatrixWorld(true);
         const worldBox = new THREE.Box3().setFromObject(tableGroup);
         exactTableTopY = worldBox.max.y;
         snapTableTopItems();
       });
 
-      // 2) models/wall_clock_1k.gltf — hung flush on the right wooden wall inside the house
+      // 2) models/wall_clock_1k.gltf — hung flush on the right inner wall (x = +2.47)
       loadMergedGltfBuckets('models/wall_clock_1k.gltf', {
-        targetMaxDim: 0.42,
+        targetMaxDim: 0.40,
         maxTrisPerPart: 1600,
         texMaxDim: 512,
         fallbackColor: 0xd9d2c4
@@ -3238,21 +3862,19 @@
           m.receiveShadow = false;
           clockGroup.add(m);
         });
-        // Center clock vertically around its middle so hanging height is exact
         const cy = (box.min.y + box.max.y) * 0.5;
         clockGroup.children.forEach((c) => { c.position.y -= cy; });
-        // Orient thin face axis perpendicular to right wall (inner surface x = 3.96, facing -X into room)
         const thinDepth = Math.min(size.x, size.z);
         if (size.z <= size.x) {
           clockGroup.rotation.y = -Math.PI / 2;
         }
-        clockGroup.position.set(3.95 - thinDepth * 0.5, 2.15, 0.35);
+        clockGroup.position.set(2.46 - thinDepth * 0.5, Y1 + 1.85, -1.05);
         window.playerHouseInteriorGroup.add(clockGroup);
       });
 
-      // 3) models/portable_searchlight_1k.gltf — placed neatly on the right side of the dining table
+      // 3) models/portable_searchlight_1k.gltf — right side of dining table
       loadMergedGltfBuckets('models/portable_searchlight_1k.gltf', {
-        targetMaxDim: 0.28,
+        targetMaxDim: 0.25,
         maxTrisPerPart: 2000,
         texMaxDim: 512,
         fallbackColor: 0x3b4248
@@ -3263,16 +3885,16 @@
           m.castShadow = false;
           item.add(m);
         });
-        item.position.set(tableLocalX + 0.42, exactTableTopY + 0.003, tableLocalZ - 0.12);
+        item.position.set(tableLocalX + 0.34, exactTableTopY + 0.004, tableLocalZ - 0.10);
         item.rotation.y = -0.55;
         window.playerHouseInteriorGroup.add(item);
         tableTopItems.push(item);
         snapTableTopItems();
       });
 
-      // 4) models/vintage_binocular_1k.gltf — placed neatly in the center-left of the dining table
+      // 4) models/vintage_binocular_1k.gltf — left side of dining table
       loadMergedGltfBuckets('models/vintage_binocular_1k.gltf', {
-        targetMaxDim: 0.20,
+        targetMaxDim: 0.19,
         maxTrisPerPart: 1800,
         texMaxDim: 512,
         fallbackColor: 0x26292e
@@ -3283,16 +3905,16 @@
           m.castShadow = false;
           item.add(m);
         });
-        item.position.set(tableLocalX - 0.38, exactTableTopY + 0.003, tableLocalZ + 0.12);
+        item.position.set(tableLocalX - 0.32, exactTableTopY + 0.004, tableLocalZ + 0.08);
         item.rotation.y = 0.42;
         window.playerHouseInteriorGroup.add(item);
         tableTopItems.push(item);
         snapTableTopItems();
       });
 
-      // 5) models/service_pistol_1k.gltf — placed neatly on the dining table (realistic ~22cm size, resting on surface)
+      // 5) models/service_pistol_1k.gltf — center of dining table, laid flat via Box3
       loadMergedGltfBuckets('models/service_pistol_1k.gltf', {
-        targetMaxDim: 0.22,
+        targetMaxDim: 0.21,
         maxTrisPerPart: 1800,
         texMaxDim: 512,
         fallbackColor: 0x2b2e33
@@ -3303,49 +3925,59 @@
           m.castShadow = false;
           item.add(m);
         });
-        // If pistol was exported standing upright (height > thickness), lay it flat on its side on the table
         if (size.y > Math.min(size.x, size.z) * 1.6) {
-          if (size.z <= size.x) {
-            item.rotation.x = Math.PI / 2;
-          } else {
-            item.rotation.z = Math.PI / 2;
-          }
-          // Recompute Box3 after laying flat so lowest point sits flush at y = 0 inside wrapper!
+          if (size.z <= size.x) item.rotation.x = Math.PI / 2;
+          else item.rotation.z = Math.PI / 2;
           item.updateMatrixWorld(true);
           const laidBox = new THREE.Box3().setFromObject(item);
           item.position.y -= laidBox.min.y;
         }
         const wrapper = new THREE.Group();
         wrapper.add(item);
-        wrapper.position.set(tableLocalX + 0.02, exactTableTopY + 0.003, tableLocalZ + 0.18);
+        wrapper.position.set(tableLocalX + 0.02, exactTableTopY + 0.004, tableLocalZ + 0.14);
         wrapper.rotation.y = -0.35;
         window.playerHouseInteriorGroup.add(wrapper);
         tableTopItems.push(wrapper);
         snapTableTopItems();
       });
 
+      // Hinged front door (doorway x: -1.15 .. -0.05, z = -2.9)
       frontDoorPivot = new THREE.Group();
-      frontDoorPivot.position.set(-0.88, 0.25, -3.6);
-      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.74, 2.25, 0.12), logDarkMat);
-      doorMesh.position.set(0.87, 1.12, 0);
+      frontDoorPivot.position.set(-1.14, Y1, -2.9);
+      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.08, 2.14, 0.11), logDarkMat);
+      doorMesh.position.set(0.54, 1.07, 0);
       const knob = new THREE.Mesh(
-        new THREE.SphereGeometry(0.07, 6, 6),
+        new THREE.SphereGeometry(0.06, 6, 6),
         new THREE.MeshBasicMaterial({ color: 0xd4a44a })
       );
-      knob.position.set(1.54, 1.05, 0.1);
+      knob.position.set(0.92, 1.0, 0.09);
       doorMesh.add(knob);
       frontDoorPivot.add(doorMesh);
       g.add(frontDoorPivot);
 
-      // Colliders shifted to z=+6
-      addBoxCollider(-4.4, 4.4, 6 + 3.3, 6 + 3.9);
-      addBoxCollider(-4.4, -3.8, 6 - 3.9, 6 + 3.9);
-      addBoxCollider(3.8, 4.4, 6 - 3.9, 6 + 3.9);
-      addBoxCollider(-4.4, -0.95, 6 - 3.9, 6 - 3.3);
-      addBoxCollider(0.95, 4.4, 6 - 3.9, 6 - 3.3);
-      addBoxCollider(-3.55, -1.25, 6 + 0.25, 6 + 3.0);
-      addBoxCollider(1.50, 3.20, 6 - 2.85, 6 - 1.65);
-      frontDoorCollider = addBoxCollider(-0.95, 0.95, 6 - 3.85, 6 - 3.35);
+      // ---- 3D FLOOR-AWARE COLLIDERS ----
+      // Outer shell across all 3 stories (y: 0 .. 8.5)
+      addBoxCollider(hx - 2.82, hx + 2.82, hz + 2.75, hz + 3.12, 0, 8.6);   // back wall
+      addBoxCollider(hx - 2.82, hx - 2.45, hz - 3.05, hz + 3.05, 0, 8.6);   // left wall
+      addBoxCollider(hx + 2.45, hx + 2.82, hz - 3.05, hz + 3.05, 0, 8.6);   // right wall
+      // Front wall Floor 1 (with door opening x: -1.15..-0.05)
+      addBoxCollider(hx - 2.82, hx - 1.15, hz - 3.08, hz - 2.74, 0, Y2);
+      addBoxCollider(hx - 0.05, hx + 2.82, hz - 3.08, hz - 2.74, 0, Y2);
+      frontDoorCollider = addBoxCollider(hx - 1.16, hx - 0.04, hz - 3.06, hz - 2.74, 0, Y2);
+      // Front wall Floor 2 & Attic (solid across front)
+      addBoxCollider(hx - 2.82, hx + 2.82, hz - 3.08, hz - 2.74, Y2, 8.6);
+      // Attic sloped roof eaves keep player inside center corridor (x: -1.9..+1.9)
+      addBoxCollider(hx - 2.65, hx - 1.85, hz - 2.9, hz + 2.9, Y3 + 0.2, 8.6);
+      addBoxCollider(hx + 1.85, hx + 2.65, hz - 2.9, hz + 2.9, Y3 + 0.2, 8.6);
+      // Floor 1 furniture colliders ONLY on Floor 1 (y: 0..2.2)!
+      addBoxCollider(hx - 2.42, hx - 0.84, hz + 0.46, hz + 2.66, 0, 2.2);   // bed
+      addBoxCollider(hx + 0.62, hx + 2.08, hz - 2.42, hz - 1.42, 0, 2.2);   // dining table
+      // Stairwell guardrails on Floor 2 & Attic
+      addBoxCollider(hx + 1.38, hx + 1.54, hz - 0.15, hz + 2.45, Y2, Y3 - 0.2);
+      addBoxCollider(hx - 1.54, hx - 1.38, hz - 0.35, hz + 2.35, Y3, 8.6);
+
+      // Solid full footprint collider for Siren Head
+      addMonsterBoxCollider(hx - 3.0, hx + 3.0, hz - 3.3, hz + 3.3);
 
       frontDoorInteractable = addInteractable(doorMesh, 'Открыть дверь', 3.4, () => {
         frontDoorOpen = !frontDoorOpen;
@@ -3355,10 +3987,10 @@
         if (frontDoorOpen && !gameState.leftHouseOnce) {
           gameState.leftHouseOnce = true;
           setObjective('Загляни к Виктору (дом справа по улице) или иди к лесу за полем');
-          showSubtitle('Ты вышел на деревенскую улицу. Справа светится укреплённый дом соседа Виктора, а далеко за полем шумит ночной лес...');
+          showSubtitle('Ты вышел на деревенскую улицу. Справа укреплённый дом Виктора, слева большая двухэтажная заброшка, а впереди за полем — лес...');
           setTimeout(() => {
             if (!gameState.ended) {
-              pushSms('Виктор (Сосед)', 'Вижу, вышел всё-таки! Я у себя заколотился, окна укрепил — загляни ко мне на веранду, объясню, что к чему. К лесу без подготовки не суйся!');
+              pushSms('Виктор (Сосед)', 'Вижу, вышел всё-таки! Я у себя заколотился — заходи внутрь и закрывай дверь, объясню что к чему. Кстати, с твоего чердака хорошо видно улицу и вышку!');
             }
           }, 4200);
         }
@@ -3369,122 +4001,174 @@
       });
     }
 
-    // ==================== 2. VIKTOR'S FORTIFIED HOUSE (x=+21, z=+4) — SAVVY & ALWAYS SAFE ====================
+        // ==================== 2. VIKTOR'S FORTIFIED HOUSE (x=+21, z=+4) — ENTERABLE SAFE SHELTER ====================
     const viktorDialogues = [
-      'Виктор: «Здорово, сосед. Хорошо, что зашёл. Я тут уже третий год живу и сразу понял, что это за чертовщина — окна досками зашил, прожектор поставил, так что я в полной безопасности.»',
-      'Виктор: «Эта тварь имитирует старое радио и голоса людей, чтобы выманивать из деревни к лесу. Вон в старой заброшке через улицу слева уже жуткие рисунки и кости — без света туда не суйся.»',
-      'Виктор: «Чтобы прогнать эту тварь, нужно запустить радиоглушилку на старой вышке в северо-восточной части леса. Силовой предохранитель я оставил на охотничьей вышке на западе леса.»',
-      'Виктор: «Собери все три мои записки (у меня на крыльце, в лесном лагере и на вышке) и вруби глушилку на частоте 104.7 МГц! Днём оно не ходит, а ночью не смотри наверх на столбы.»'
+      'Виктор: «Заходи, закрывай за собой дверь! Я тут окна наглухо заколотил и крышу укрепил — внутрь эта тварь не пролезет. Постоит снаружи секунд шесть, погудит радиопомехами и уйдёт в лес.»',
+      'Виктор: «Запомни главное: в заброшку слева во время погони НЕ суйся — у неё нет крыши! Для 12-метровой твари это открытая коробка, она просто наклонится сверху и схватит тебя.»',
+      'Виктор: «Не стой у незаколоченных окон и открытых дверей — её длинные руки достают метров на пять. Отойди вглубь комнаты и погаси фонарь. Луч фонаря в её рупоры за пару секунд срывает её с места!»',
+      'Виктор: «Не бегай рядом ближе 35 метров и не подходи к "столбам" вплотную ближе 10–12 метров — почует вибрацию. Собери 3 записки и вруби глушилку на радиовышке (104.7 МГц)!»'
     ];
     let viktorTalkIndex = 0;
 
+    let viktorDoorPivot = null;
+    let viktorDoorOpen = false;
+    let viktorDoorCollider = null;
+    let viktorDoorInteractable = null;
+
     function buildViktorHouse() {
+      const vx = 21, vz = 4;
       const g = new THREE.Group();
-      g.position.set(21, 0, 4);
+      g.position.set(vx, 0, vz);
       scene.add(g);
 
-      const body = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.5, 6.6), logDarkMat);
-      body.position.set(0, 1.75, 0);
-      body.castShadow = true;
-      body.receiveShadow = true;
-      g.add(body);
+      const boardMat = new THREE.MeshLambertMaterial({ color: 0x694c33 });
 
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(5.9, 2.5, 4), roofGreenMat);
-      roof.position.set(0, 4.75, 0);
-      roof.rotation.y = Math.PI / 4;
-      g.add(roof);
+      const makeWall = (w, h, d, x, y, z, mat = logDarkMat) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+        return m;
+      };
+
+      // Floor & sturdy walls with enterable front doorway (local x: -0.9..+0.9, z = -3.3)
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.25, 6.6), woodMat);
+      floor.position.set(0, 0.125, 0);
+      floor.receiveShadow = true;
+      g.add(floor);
+
+      makeWall(7.6, 3.5, 0.28, 0, 1.75, 3.3);          // Back wall
+      makeWall(0.28, 3.5, 6.6, -3.8, 1.75, 0);         // Left wall
+      makeWall(0.28, 3.5, 6.6, 3.8, 1.75, 0);          // Right wall
+      makeWall(2.9, 3.5, 0.28, -2.35, 1.75, -3.3);     // Front-left wall
+      makeWall(2.9, 3.5, 0.28, 2.35, 1.75, -3.3);      // Front-right wall
+      makeWall(1.8, 1.15, 0.28, 0, 2.92, -3.3);        // Door transom
+      makeWall(8.0, 0.24, 7.2, 0, 3.52, -0.1);         // Solid fortified ceiling
+
+      // Concrete foundation plinth
+      const vPlinth = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.28, 6.9), dirtyConcreteSlabMat);
+      vPlinth.position.set(0, 0.14, 0);
+      vPlinth.receiveShadow = true;
+      g.add(vPlinth);
+
+      // Realistic steep gable roof with overhanging eaves
+      addGableRoofToGroup(g, 7.6, 6.6, 3.55, 2.35, roofGreenMat, logDarkMat, false, { eaveSide: 0.45, eaveFront: 0.48 });
 
       // Roof radio scanner antenna
       const antMast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 3.2, 5), new THREE.MeshLambertMaterial({ color: 0x8a949e }));
-      antMast.position.set(1.8, 6.2, -1.2);
+      antMast.position.set(1.8, 6.4, -0.6);
       g.add(antMast);
 
-      // Covered fortified porch
-      const porch = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.24, 2.5), woodMat);
-      porch.position.set(0, 0.12, -4.4);
-      g.add(porch);
+      // Realistic wooden fortified porch with steps, posts & canopy
+      addWoodenPorch(g, 0, -3.3, 3.8, 2.1, 0.25, roofGreenMat);
+      addWalkRamp(vx - 1.6, vx + 1.6, vz - 6.0, vz - 5.3, 'z', 0, 0.25);
+      addWalkFloor(vx - 3.8, vx + 3.8, vz - 5.4, vz + 3.2, 0.25);
 
-      const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 2.7), roofGreenMat);
-      porchRoof.position.set(0, 2.95, -4.4);
-      g.add(porchRoof);
-
-      // Boarded-up lower windows (showing Viktor is savvy & prepared)
-      const boardMat = new THREE.MeshLambertMaterial({ color: 0x694c33 });
-      [-2.3, 2.3].forEach(wx => {
-        const winBg = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1), new THREE.MeshBasicMaterial({ color: 0xd98a36 }));
-        winBg.position.set(wx, 1.85, -3.32);
-        winBg.rotation.y = Math.PI;
-        g.add(winBg);
-        nightOnlyVisuals.push({ mesh: winBg, onColor: 0xd98a36, offColor: 0x2a3642 });
-
-        for (let b = 0; b < 3; b++) {
-          const plank = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 0.08), boardMat);
-          plank.position.set(wx, 1.52 + b * 0.32, -3.36);
-          plank.rotation.z = (b % 2 === 0 ? 0.06 : -0.05);
-          g.add(plank);
-        }
+      // Volumetric recessed dirty-glass windows with crooked criss-cross wooden boards!
+      [-2.35, 2.35].forEach((wx) => {
+        const vw = buildVolumetricWindow(1.24, 1.26, { lit: true, boarded: true });
+        vw.position.set(wx, 1.88, -3.44);
+        vw.rotation.y = Math.PI;
+        g.add(vw);
       });
+      // Boarded side windows on Viktor's house
+      const vSideL = buildVolumetricWindow(1.18, 1.20, { lit: false, boarded: true });
+      vSideL.position.set(-3.94, 1.88, 0.2);
+      vSideL.rotation.y = -Math.PI / 2;
+      g.add(vSideL);
+      const vSideR = buildVolumetricWindow(1.18, 1.20, { lit: true, boarded: true });
+      vSideR.position.set(3.94, 1.88, 0.2);
+      vSideR.rotation.y = Math.PI / 2;
+      g.add(vSideR);
 
-      // Viktor's reinforced viewing window & Viktor NPC standing safely inside!
-      const talkWinFrame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 0.2), boardMat);
-      talkWinFrame.position.set(0, 1.85, -3.32);
-      g.add(talkWinFrame);
+      // Heavy closable fortified door at Viktor's entrance (local x = -0.88, z = -3.3)
+      viktorDoorPivot = new THREE.Group();
+      viktorDoorPivot.position.set(-0.88, 0.25, -3.3);
+      const vDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.74, 2.25, 0.14), boardMat);
+      vDoorMesh.position.set(0.87, 1.12, 0);
+      const vKnob = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xd4a44a })
+      );
+      vKnob.position.set(1.54, 1.05, -0.1);
+      vDoorMesh.add(vKnob);
+      viktorDoorPivot.add(vDoorMesh);
+      g.add(viktorDoorPivot);
 
-      const warmInterior = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.05), new THREE.MeshBasicMaterial({ color: 0xffb454 }));
-      warmInterior.position.set(0, 1.85, -3.34);
-      warmInterior.rotation.y = Math.PI;
-      g.add(warmInterior);
+      // Viktor's radio desk & Viktor NPC standing safely INSIDE his fortified house!
+      const vDesk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.85, 0.9), boardMat);
+      vDesk.position.set(-1.6, 0.65, 1.6);
+      g.add(vDesk);
 
-      // Viktor 3D Character Model (safe behind fortified slats!)
+      const vScanner = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.32, 0.34),
+        new THREE.MeshLambertMaterial({ color: 0x222a30, emissive: 0x164a28 })
+      );
+      vScanner.position.set(-1.6, 1.24, 1.6);
+      g.add(vScanner);
+
       const viktorGroup = new THREE.Group();
-      viktorGroup.position.set(0, 1.25, -3.44);
-      const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.72, 8), new THREE.MeshLambertMaterial({ color: 0x2c4738 }));
-      jacket.position.y = 0.36;
+      viktorGroup.position.set(-1.6, 0.25, 0.55);
+      const vLegs = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.88, 8), new THREE.MeshLambertMaterial({ color: 0x262b30 }));
+      vLegs.position.y = 0.44;
+      viktorGroup.add(vLegs);
+      const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.74, 8), new THREE.MeshLambertMaterial({ color: 0x2c4738 }));
+      jacket.position.y = 1.22;
       viktorGroup.add(jacket);
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 8), new THREE.MeshLambertMaterial({ color: 0xd9a886 }));
-      head.position.y = 0.88;
+      head.position.y = 1.74;
       viktorGroup.add(head);
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.1, 8), new THREE.MeshLambertMaterial({ color: 0x1e262c }));
-      cap.position.y = 0.99;
+      cap.position.y = 1.85;
       viktorGroup.add(cap);
       g.add(viktorGroup);
 
-      // Protective horizontal bars across Viktor's window
-      for (let s = 0; s < 3; s++) {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.07, 0.06), boardMat);
-        bar.position.set(0, 1.52 + s * 0.32, -3.43);
-        g.add(bar);
-      }
-
-      // Bright floodlight over Viktor's porch
+      // Interior warm lamp + porch floodlight
       const floodBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe09e }));
-      floodBulb.position.set(0, 2.75, -5.4);
+      floodBulb.position.set(0, 2.75, -5.5);
       g.add(floodBulb);
-      registerWorldLight(21, 2.7, -1.3, 0xffb35c, 1.8, 17);
+      registerWorldLight(vx, 2.6, vz + 0.5, 0xffbe70, 1.55, 13);
+      registerWorldLight(vx, 2.7, vz - 5.3, 0xffb35c, 1.75, 17, { nightOnly: true });
 
-      addBoxCollider(21 - 4.1, 21 + 4.1, 4 - 3.6, 4 + 3.6);
+      // Walkable room colliders leaving Viktor's doorway open when viktorDoorOpen = true
+      addBoxCollider(vx - 4.05, vx + 4.05, vz + 3.05, vz + 3.55);   // back
+      addBoxCollider(vx - 4.05, vx - 3.55, vz - 3.55, vz + 3.55);   // left
+      addBoxCollider(vx + 3.55, vx + 4.05, vz - 3.55, vz + 3.55);   // right
+      addBoxCollider(vx - 4.05, vx - 0.95, vz - 3.55, vz - 3.05);   // front left
+      addBoxCollider(vx + 0.95, vx + 4.05, vz - 3.55, vz - 3.05);   // front right
+      addBoxCollider(vx - 2.6,  vx - 0.6,  vz + 1.0,  vz + 2.2);    // Viktor's radio desk
+      viktorDoorCollider = addBoxCollider(vx - 0.95, vx + 0.95, vz - 3.55, vz - 3.05);
+      addMonsterBoxCollider(vx - 4.3, vx + 4.3, vz - 4.0, vz + 3.8); // Solid fortified house for monster
 
-      // Interact with Viktor directly!
-      addInteractable(talkWinFrame, 'Поговорить с Виктором', 3.8, () => {
+      viktorDoorInteractable = addInteractable(vDoorMesh, 'Открыть дверь Виктора', 3.4, () => {
+        viktorDoorOpen = !viktorDoorOpen;
+        viktorDoorInteractable.label = viktorDoorOpen ? 'Закрыть дверь Виктора' : 'Открыть дверь Виктора';
+        viktorDoorCollider.enabled = !viktorDoorOpen;
+        audio.playDoorCreak();
+      }, true);
+
+      // Interact with Viktor directly inside his fortified room!
+      addInteractable(jacket, 'Поговорить с Виктором', 3.8, () => {
         audio.playSelect();
         const line = viktorDialogues[viktorTalkIndex % viktorDialogues.length];
         viktorTalkIndex++;
-        showSubtitle(line, 6800);
+        showSubtitle(line, 7200);
         if (!gameState.talkedToViktor) {
           gameState.talkedToViktor = true;
-          pushSms('Виктор (Сосед)', 'Держись подальше от леса ночью без укрытий. Мои заметки лежат на крыльце, в лесном лагере и на вышке. Если что — пиши, я на связи.');
+          pushSms('Виктор (Сосед)', 'Мой дом и твой — надёжные укрытия, если закрыть дверь и не светить у окон. В заброшку без крыши во время погони не беги!');
         }
       });
 
       // Note #1 on Viktor's porch crate
       const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.85), boardMat);
-      crate.position.set(1.35, 0.5, -4.3);
+      crate.position.set(1.35, 0.5, -4.4);
       g.add(crate);
 
-      const note1Mesh = createNoteMesh(22.35, 0.92, -0.3);
+      const note1Mesh = createNoteMesh(22.35, 0.92, -0.4);
       addInteractable(note1Mesh, 'Взять записку Виктора #1', 3.4, () => {
         collectNote(1, 'Записка #1 — Дом Виктора',
-          '«Сосед, раз уж решил разобраться: тварь не заходит в закрытые дома и боится мощного радиоподавления. Осмотри старую заброшку в деревне, затем иди в лес за полем — на охотничьей вышке лежит силовой предохранитель для радиоглушилки.»',
+          '«Сосед, раз уж решил разобраться: тварь не заходит в крепкие закрытые дома (мой и твой) — постоит снаружи 5–7 секунд и уйдёт. А вот заброшка напротив без крыши — смертельная ловушка! Найди предохранитель на охотничьей вышке и запусти глушилку на радиовышке.»',
           note1Mesh);
         setObjective('Осмотри заброшку в деревне и найди предохранитель на вышке в лесу');
       });
@@ -3746,10 +4430,15 @@
             part.geo.computeBoundingBox();
 
             const srcMat = part.srcMat;
-            let mapTex = (srcMat && srcMat.map)
-              ? downscaleTexture(srcMat.map, opts.texMaxDim || 512, true)
-              : null;
-            if (mapTex) mapTex.colorSpace = THREE.SRGBColorSpace;
+            let mapTex = null;
+            if (srcMat && srcMat.map) {
+              srcMat.map.colorSpace = THREE.SRGBColorSpace;
+              // Keep foliage alpha textures untouched (never re-encode ImageBitmap onto 2D canvas)
+              mapTex = opts.isFoliage
+                ? srcMat.map
+                : downscaleTexture(srcMat.map, opts.texMaxDim || 512, true);
+              mapTex.colorSpace = THREE.SRGBColorSpace;
+            }
 
             const matParams = {
               map: mapTex,
@@ -3757,11 +4446,21 @@
             };
 
             if (opts.isFoliage) {
-              // Strict fog-safe foliage/grass settings (no white squares in fog!)
+              // Strict fog-safe foliage/grass settings + gentle upward normal lift so foliage never turns black!
               matParams.alphaTest = 0.5;
               matParams.transparent = false;
               matParams.depthWrite = true;
               matParams.side = THREE.DoubleSide;
+              matParams.emissive = 0x0a1a0a;
+              if (part.geo.attributes.normal) {
+                const na = part.geo.attributes.normal;
+                for (let ni = 0; ni < na.count; ni++) {
+                  let nx = na.getX(ni), ny = na.getY(ni) + 0.4, nz = na.getZ(ni);
+                  const nl = Math.hypot(nx, ny, nz) || 1;
+                  na.setXYZ(ni, nx / nl, ny / nl, nz / nl);
+                }
+                na.needsUpdate = true;
+              }
             }
 
             const finalMat = new THREE.MeshLambertMaterial(matParams);
@@ -3835,7 +4534,7 @@
       });
     }
     let abandonedInteriorGroup = null;
-    const ABANDONED_POS = new THREE.Vector3(-21, 0, 4);
+    const ABANDONED_POS = new THREE.Vector3(-22, 0, 4);
 
     // THE SINGLE ABANDONED BUILDING IN THE VILLAGE (x=-21, z=+4):
     // - Uses damaged_plaster_diff_1k.jpg ONLY here
@@ -3960,77 +4659,284 @@
     function buildAbandonedHouse() {
       const ax = ABANDONED_POS.x;
       const az = ABANDONED_POS.z;
+      const W = 11.6; // Massive 2-story abandoned building (~2.2x wider than player house!)
+      const D = 6.8;  // 6.8m deep (local z: -3.4 .. +3.4)
+      const Y1 = 0.36; // Concrete foundation & Floor 1 surface
+      const Y2 = 3.56; // Floor 2 concrete slab surface
+      const Y3 = 6.76; // Roof eave / ceiling level
+      const PEAK_H = 2.45;
+
       const g = new THREE.Group();
       g.position.set(ax, 0, az);
       scene.add(g);
 
-      const makePlasterPart = (w, h, d, x, y, z) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), damagedPlasterMat);
-        m.position.set(x, y, z);
-        m.receiveShadow = true;
-        g.add(m);
-        return m;
+      // 1) Heavy dirty concrete foundation plinth + Floor 1 concrete floor (dirty_concrete_diff + rough)
+      const foundation = new THREE.Mesh(new THREE.BoxGeometry(W + 0.42, Y1, D + 0.42), abandonedConcreteFloorMat);
+      foundation.position.set(0, Y1 * 0.5, 0);
+      foundation.receiveShadow = true;
+      g.add(foundation);
+
+      // Concrete porch steps leading up to the open doorway
+      const porchGeoms = [
+        makeTransformedBox(3.4, Y1, 1.85, 0, Y1 * 0.5, -D * 0.5 - 0.92),
+        makeTransformedBox(2.8, 0.18, 0.45, 0, 0.09, -D * 0.5 - 2.02)
+      ];
+      const mergedPorch = mergeGeometries(porchGeoms, false);
+      porchGeoms.forEach((pg) => pg.dispose());
+      if (mergedPorch) {
+        const pm = new THREE.Mesh(mergedPorch, dirtyConcreteSlabMat);
+        pm.receiveShadow = true;
+        g.add(pm);
+      }
+
+      // 2) Plaster exterior + interior partition walls (merged into 1 mesh using damaged_plaster_diff_1k.jpg ONLY here!)
+      const pGeoms = [];
+      const addPlaster = (w, h, d, x, y, z) => {
+        pGeoms.push(makeTransformedBox(w, h, d, x, y, z));
       };
 
-      // Dirty concrete foundation & interior floor (dirty_concrete_diff_1k + dirty_concrete_rough_1k)
-      const floorSlab = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.24, 6.9), abandonedConcreteFloorMat);
-      floorSlab.position.set(0, 0.12, 0);
-      floorSlab.receiveShadow = true;
-      g.add(floorSlab);
+      const H1 = Y2 - Y1; // 3.20m
+      const H2 = Y3 - Y2; // 3.20m
+      const totalWallH = Y3 - Y1; // 6.40m
 
-      // Broken concrete entry slab outside the open doorway
-      const porchSlab = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.2, 1.9), dirtyConcreteSlabMat);
-      porchSlab.position.set(0, 0.1, -4.15);
-      porchSlab.receiveShadow = true;
-      g.add(porchSlab);
+      // Back wall (z = +3.4): solid across both floors (holds Siren Head drawing on Floor 1!)
+      addPlaster(W, totalWallH, 0.30, 0, Y1 + totalWallH * 0.5, 3.4);
 
-      // Back solid wall (z = +3.3) — canvas for Siren Head drawing inside
-      makePlasterPart(7.6, 3.3, 0.28, 0, 1.85, 3.3);
+      // Left wall (x = -5.8): solid both floors with recessed windows added outside
+      addPlaster(0.30, totalWallH, D, -5.8, Y1 + totalWallH * 0.5, 0);
 
-      // Front wall (z = -3.3) with OPEN DOORWAY (no door, x: -0.95..+0.95) & TWO KNOCKED-OUT WINDOWS (no glass!)
-      // Door lintel above open doorway
-      makePlasterPart(1.9, 0.95, 0.28, 0, 3.02, -3.3);
-      // Left front side (x: -3.8..-0.95): window hole at x: -3.05..-1.65, y: 1.25..2.45
-      makePlasterPart(0.75, 3.3, 0.28, -3.425, 1.85, -3.3);
-      makePlasterPart(0.7,  3.3, 0.28, -1.3,   1.85, -3.3);
-      makePlasterPart(1.4,  1.05, 0.28, -2.35, 0.725, -3.3);
-      makePlasterPart(1.4,  1.05, 0.28, -2.35, 2.975, -3.3);
-      // Right front side (x: +0.95..+3.8): window hole at x: +1.65..+3.05, y: 1.25..2.45
-      makePlasterPart(0.7,  3.3, 0.28, 1.3,    1.85, -3.3);
-      makePlasterPart(0.75, 3.3, 0.28, 3.425,  1.85, -3.3);
-      makePlasterPart(1.4,  1.05, 0.28, 2.35,  0.725, -3.3);
-      makePlasterPart(1.4,  1.05, 0.28, 2.35,  2.975, -3.3);
+      // Right wall (x = +5.8): solid both floors (holds Notice Board outside + stairwell inside)
+      addPlaster(0.30, totalWallH, D, 5.8, Y1 + totalWallH * 0.5, 0);
 
-      // Left wall (x = -3.8) with KNOCKED-OUT WINDOW opening (z: -0.9..+0.9, y: 1.25..2.45)
-      makePlasterPart(0.28, 3.3, 2.4, -3.8, 1.85, -2.1);
-      makePlasterPart(0.28, 3.3, 2.4, -3.8, 1.85,  2.1);
-      makePlasterPart(0.28, 1.05, 1.8, -3.8, 0.725, 0);
-      makePlasterPart(0.28, 1.05, 1.8, -3.8, 2.975, 0);
+      // Front wall Floor 1 (z = -3.4): wide open doorway (x: -1.0..+1.0, no door!) + 2 real knocked-out window openings at x = -3.4 and x = +3.4
+      addPlaster(2.0, 0.95, 0.30, 0, Y1 + 2.725, -3.4); // lintel over open doorway
+      // Left front section (x: -5.8 .. -1.0): opening at x: -4.1 .. -2.7 (w=1.4, y: 1.25..2.55)
+      addPlaster(1.7, H1, 0.30, -4.95, Y1 + H1 * 0.5, -3.4);
+      addPlaster(1.7, H1, 0.30, -1.85, Y1 + H1 * 0.5, -3.4);
+      addPlaster(1.4, 0.89, 0.30, -3.4, Y1 + 0.445, -3.4);
+      addPlaster(1.4, 1.01, 0.30, -3.4, Y1 + 2.695, -3.4);
+      // Right front section (x: +1.0 .. +5.8): opening at x: +2.7 .. +4.1 (w=1.4, y: 1.25..2.55)
+      addPlaster(1.7, H1, 0.30,  1.85, Y1 + H1 * 0.5, -3.4);
+      addPlaster(1.7, H1, 0.30,  4.95, Y1 + H1 * 0.5, -3.4);
+      addPlaster(1.4, 0.89, 0.30,  3.4, Y1 + 0.445, -3.4);
+      addPlaster(1.4, 1.01, 0.30,  3.4, Y1 + 2.695, -3.4);
 
-      // Right wall (x = +3.8) with KNOCKED-OUT WINDOW opening (z: -0.9..+0.9, y: 1.25..2.45)
-      makePlasterPart(0.28, 3.3, 2.4, 3.8, 1.85, -2.1);
-      makePlasterPart(0.28, 3.3, 2.4, 3.8, 1.85,  2.1);
-      makePlasterPart(0.28, 1.05, 1.8, 3.8, 0.725, 0);
-      makePlasterPart(0.28, 1.05, 1.8, 3.8, 2.975, 0);
+      // Front wall Floor 2 (z = -3.4): 3 real recessed window openings at x = -3.4, 0, +3.4 (w=1.4, y: 4.55..5.85)
+      addPlaster(1.7, H2, 0.30, -4.95, Y2 + H2 * 0.5, -3.4);
+      addPlaster(2.0, H2, 0.30, -1.70, Y2 + H2 * 0.5, -3.4);
+      addPlaster(2.0, H2, 0.30,  1.70, Y2 + H2 * 0.5, -3.4);
+      addPlaster(1.7, H2, 0.30,  4.95, Y2 + H2 * 0.5, -3.4);
+      [-3.4, 0.0, 3.4].forEach((wx) => {
+        addPlaster(1.4, 0.99, 0.30, wx, Y2 + 0.495, -3.4);
+        addPlaster(1.4, 0.91, 0.30, wx, Y2 + 2.745, -3.4);
+      });
 
-      // Ceiling & corrugated iron roof
-      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.2, 7.0), logDarkMat);
-      ceiling.position.set(0, 3.52, 0);
-      g.add(ceiling);
+      // ---- DARK INTERIOR CORRIDOR PARTITION WALLS (FLOOR 1 & FLOOR 2) ----
+      // Floor 1: East partition (x = +2.4) separating central hall from stairwell hall (doorway gap z: -2.4 .. -0.8)
+      addPlaster(0.24, H1, 1.0,  2.4, Y1 + H1 * 0.5, -2.9);
+      addPlaster(0.24, H1, 4.2,  2.4, Y1 + H1 * 0.5,  1.3);
+      addPlaster(0.24, 0.95, 1.6, 2.4, Y1 + 2.725, -1.6);
 
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(6.1, 2.45, 4), roofRustMat);
-      roof.position.set(0, 4.82, 0);
-      roof.rotation.y = Math.PI / 4;
-      g.add(roof);
+      // Floor 1: West wing divider (x = -2.6, doorway gap z: -1.8 .. -0.2)
+      addPlaster(0.24, H1, 1.6, -2.6, Y1 + H1 * 0.5, -2.6);
+      addPlaster(0.24, H1, 3.6, -2.6, Y1 + H1 * 0.5,  1.6);
+      addPlaster(0.24, 0.95, 1.6, -2.6, Y1 + 2.725, -1.0);
 
-      // Walkable wall colliders leaving the front doorway (x: -0.95..+0.95) wide open!
-      addBoxCollider(ax - 4.05, ax + 4.05, az + 3.05, az + 3.55);   // back wall
-      addBoxCollider(ax - 4.05, ax - 3.55, az - 3.5,  az + 3.5);    // left wall
-      addBoxCollider(ax + 3.55, ax + 4.05, az - 3.5,  az + 3.5);    // right wall
-      addBoxCollider(ax - 4.05, ax - 0.95, az - 3.55, az - 3.05);   // front left
-      addBoxCollider(ax + 0.95, ax + 4.05, az - 3.55, az - 3.05);   // front right
+      // Floor 2: Long dark corridor partition wall running along z = +0.25 with two open doorways into back rooms
+      addPlaster(3.2, H2, 0.24, -4.2, Y2 + H2 * 0.5, 0.25); // west corridor wall
+      addPlaster(3.0, H2, 0.24,  0.3, Y2 + H2 * 0.5, 0.25); // center corridor wall
+      addPlaster(1.4, 0.95, 0.24, -1.9, Y2 + 2.725, 0.25);  // lintel west room
+      addPlaster(1.4, 0.95, 0.24,  2.5, Y2 + 2.725, 0.25);  // lintel east room
+      addPlaster(0.24, H2, 3.1, -0.4, Y2 + H2 * 0.5, 1.82); // divider between 2nd-floor back rooms
 
-      // ==================== INTERIOR GROUP (CULLED BEYOND 30m FOR MAX FPS!) ====================
+      const mergedPlaster = mergeGeometries(pGeoms, false);
+      pGeoms.forEach((pg) => pg.dispose());
+      if (mergedPlaster) {
+        const pm = new THREE.Mesh(mergedPlaster, damagedPlasterMat);
+        pm.receiveShadow = true;
+        g.add(pm);
+      }
+
+      // 3) Floor 2 Concrete Slab (leaves stairwell cutout on east side: x: +3.65..+5.65, z: -1.65..+2.65)
+      const f2Geoms = [
+        makeTransformedBox(9.35, 0.22, 6.6, -1.02, Y2 - 0.11, 0),    // Main Floor 2 slab (west & center)
+        makeTransformedBox(2.25, 0.22, 1.85, 4.60, Y2 - 0.11, -2.42), // Front-east landing ahead of stairs
+        makeTransformedBox(2.25, 0.22, 0.95, 4.60, Y2 - 0.11,  2.92)  // Back-east landing at top of stairs
+      ];
+      const mergedF2 = mergeGeometries(f2Geoms, false);
+      f2Geoms.forEach((fg) => fg.dispose());
+      if (mergedF2) {
+        const m = new THREE.Mesh(mergedF2, dirtyConcreteSlabMat);
+        m.receiveShadow = true;
+        g.add(m);
+      }
+
+      // Guardrail along Floor 2 stairwell edge
+      const stairRail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.92, 4.1), windowFrameMat);
+      stairRail.position.set(3.60, Y2 + 0.46, 0.50);
+      g.add(stairRail);
+
+      // 4) Stairwell Flight (Floor 1 -> Floor 2 along east wall: x: +3.80..+5.50, z: -1.55 -> +2.45)
+      buildStaircaseMesh(g, 3.80, 5.50, -1.55, 2.45, 'z', Y1, Y2, 15, dirtyConcreteSlabMat);
+
+      // 5) PARTIAL ROOF WITH MASSIVE COLLAPSED BREACH ON THE WEST HALF!
+      //    - Intact EAST roof half (x: +0.3 .. +5.8): solid ceiling + sloped corrugated iron roof -> SAFE under intact roof!
+      //    - Breached WEST roof half (x: -5.8 .. +0.3): open to the sky with broken charred rafters -> SIREN HEAD REACHES IN FROM ABOVE!
+      const intactW = 5.95; // covers local x: +0.3 .. +6.25 (with east eave)
+      const roofSlopeAng = Math.atan2(PEAK_H, D * 0.5);
+      const halfSpanZ = D * 0.5 + 0.48;
+      const slopeLen = Math.hypot(halfSpanZ, halfSpanZ * Math.tan(roofSlopeAng));
+      const dropY = 0.48 * Math.tan(roofSlopeAng);
+      const midY = Y3 + (PEAK_H - dropY) * 0.5 + 0.08;
+      const midZ = halfSpanZ * 0.5;
+
+      // Intact east ceiling & two corrugated roof slopes
+      const intactCeil = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.2, D - 0.1), logDarkMat);
+      intactCeil.position.set(3.05, Y3 - 0.1, 0);
+      g.add(intactCeil);
+
+      const eastFrontSlope = new THREE.Mesh(new THREE.BoxGeometry(intactW, 0.14, slopeLen), roofRustMat);
+      eastFrontSlope.position.set(3.28, midY, -midZ);
+      eastFrontSlope.rotation.x = -roofSlopeAng;
+      g.add(eastFrontSlope);
+
+      const eastBackSlope = new THREE.Mesh(new THREE.BoxGeometry(intactW, 0.14, slopeLen), roofRustMat);
+      eastBackSlope.position.set(3.28, midY, midZ);
+      eastBackSlope.rotation.x = roofSlopeAng;
+      g.add(eastBackSlope);
+
+      // East gable end triangle
+      const eastGableGeo = makeGablePrismGeo(D + 0.04, PEAK_H, 0.26);
+      eastGableGeo.rotateY(Math.PI / 2);
+      const eastGable = new THREE.Mesh(eastGableGeo, damagedPlasterMat);
+      eastGable.position.set(5.8 - 0.13, Y3, 0);
+      g.add(eastGable);
+
+      // Broken west gable remnant & jagged charred rafters spanning the open roof breach (x: -5.8 .. +0.3)
+      const breachBeamGeoms = [
+        makeTransformedBox(6.4, 0.18, 0.20, -2.7, Y3 + PEAK_H + 0.05, 0, 0, 0, -0.05),  // sagging ridge beam
+        makeTransformedBox(0.16, 0.18, 3.6, -4.8, Y3 + 0.9, -1.6, -roofSlopeAng, 0, 0),
+        makeTransformedBox(0.16, 0.18, 2.4, -3.1, Y3 + 1.4,  1.5,  roofSlopeAng, 0, 0.08),
+        makeTransformedBox(0.16, 0.18, 3.2, -1.2, Y3 + 1.1, -1.5, -roofSlopeAng, 0, -0.06),
+        makeTransformedBox(5.8, 0.18, 0.22, -2.9, Y3 + 0.04, -3.35),
+        makeTransformedBox(5.8, 0.18, 0.22, -2.9, Y3 + 0.04,  3.35)
+      ];
+      const mergedBeams = mergeGeometries(breachBeamGeoms, false);
+      breachBeamGeoms.forEach((bg) => bg.dispose());
+      if (mergedBeams) {
+        g.add(new THREE.Mesh(mergedBeams, logDarkMat));
+      }
+
+      // 6) VOLUMETRIC RECESSED WINDOWS (BROKEN, DIRTY GLASS & CROOKED CRISS-CROSS BOARDS!)
+      // Floor 1 Front: left broken & boarded, right open/broken mullions
+      const aw1L = buildVolumetricWindow(1.38, 1.28, { noGlass: true, brokenMullions: true, boarded: true });
+      aw1L.position.set(-3.4, Y1 + 1.54, -3.52);
+      aw1L.rotation.y = Math.PI;
+      g.add(aw1L);
+
+      const aw1R = buildVolumetricWindow(1.38, 1.28, { noGlass: true, brokenMullions: true });
+      aw1R.position.set(3.4, Y1 + 1.54, -3.52);
+      aw1R.rotation.y = Math.PI;
+      g.add(aw1R);
+
+      // Floor 2 Front: dirty cracked glass + broken mullions + boarded right window
+      const aw2L = buildVolumetricWindow(1.38, 1.28, { noGlass: true, brokenMullions: true });
+      aw2L.position.set(-3.4, Y2 + 1.64, -3.52);
+      aw2L.rotation.y = Math.PI;
+      g.add(aw2L);
+
+      const aw2C = buildVolumetricWindow(1.38, 1.28, { clearGlass: true, brokenMullions: false });
+      aw2C.position.set(0.0, Y2 + 1.64, -3.52);
+      aw2C.rotation.y = Math.PI;
+      g.add(aw2C);
+
+      const aw2R = buildVolumetricWindow(1.38, 1.28, { clearGlass: true, boarded: true });
+      aw2R.position.set(3.4, Y2 + 1.64, -3.52);
+      aw2R.rotation.y = Math.PI;
+      g.add(aw2R);
+
+      // Side & back recessed dirty/boarded windows on exterior
+      [Y1 + 1.54, Y2 + 1.64].forEach((wy, idx) => {
+        const wSideL = buildVolumetricWindow(1.26, 1.24, { lit: false, boarded: idx === 0 });
+        wSideL.position.set(-5.94, wy, 0.2);
+        wSideL.rotation.y = -Math.PI / 2;
+        g.add(wSideL);
+      });
+
+      // 7) WALKABLE SURFACES (Porch, Floor 1, Stairwell Ramp, Floor 2!)
+      addWalkRamp(ax - 1.6, ax + 1.6, az - 5.65, az - 4.9, 'z', 0, Y1);
+      addWalkFloor(ax - 1.8, ax + 1.8, az - 5.1, az - 3.3, Y1);
+      addWalkFloor(ax - 5.75, ax + 5.75, az - 3.35, az + 3.35, Y1);
+      addWalkRamp(ax + 3.72, ax + 5.58, az - 1.65, az + 2.55, 'z', Y1, Y2);
+      addWalkFloor(ax - 5.75, ax + 3.68, az - 3.35, az + 3.35, Y2);
+      addWalkFloor(ax + 3.65, ax + 5.75, az - 3.35, az - 1.55, Y2);
+      addWalkFloor(ax + 3.65, ax + 5.75, az + 2.40, az + 3.35, Y2);
+
+      // 8) 3D FLOOR-AWARE COLLIDERS
+      // Outer shell (both floors y: 0..7.2)
+      addBoxCollider(ax - 6.0, ax + 6.0, az + 3.22, az + 3.62, 0, 7.2);   // back
+      addBoxCollider(ax - 6.0, ax - 5.62, az - 3.55, az + 3.55, 0, 7.2);  // left
+      addBoxCollider(ax + 5.62, ax + 6.0, az - 3.55, az + 3.55, 0, 7.2);  // right
+      // Front wall Floor 1 (open doorway x: -1.0..+1.0)
+      addBoxCollider(ax - 6.0, ax - 1.0, az - 3.60, az - 3.22, 0, Y2);
+      addBoxCollider(ax + 1.0, ax + 6.0, az - 3.60, az - 3.22, 0, Y2);
+      // Front wall Floor 2 (solid across front)
+      addBoxCollider(ax - 6.0, ax + 6.0, az - 3.60, az - 3.22, Y2, 7.2);
+
+      // Floor 1 interior partition colliders (y: 0..Y2)
+      addBoxCollider(ax + 2.26, ax + 2.54, az - 3.4, az - 2.38, 0, Y2);
+      addBoxCollider(ax + 2.26, ax + 2.54, az - 0.82, az + 3.4, 0, Y2);
+      addBoxCollider(ax - 2.74, ax - 2.46, az - 3.4, az - 1.82, 0, Y2);
+      addBoxCollider(ax - 2.74, ax - 2.46, az - 0.22, az + 3.4, 0, Y2);
+
+      // Floor 2 corridor partition & stairwell rail colliders (y: Y2..7.2)
+      addBoxCollider(ax - 5.8, ax - 2.6, az + 0.12, az + 0.38, Y2, 7.2);
+      addBoxCollider(ax - 1.2, ax + 1.8, az + 0.12, az + 0.38, Y2, 7.2);
+      addBoxCollider(ax - 0.54, ax - 0.26, az + 0.25, az + 3.4, Y2, 7.2);
+      addBoxCollider(ax + 3.50, ax + 3.70, az - 1.55, az + 2.45, Y2, 7.2);
+
+      // Solid monster collider for entire massive abandoned building
+      addMonsterBoxCollider(ax - 6.1, ax + 6.1, az - 3.7, az + 3.7);
+
+      // 9) Notice board mounted flush on the right exterior side wall of the abandoned building (facing street +X)
+      const texNoticeFlyer = makeCanvasTex(256, (ctx, s) => {
+        ctx.fillStyle = '#ddd3be';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 350; i++) {
+          ctx.fillStyle = 'rgba(70,58,42,0.12)';
+          ctx.fillRect(Math.random() * s, Math.random() * s, 4, 4);
+        }
+        ctx.fillStyle = '#7a1616';
+        ctx.fillRect(24, 22, s - 48, 28);
+        ctx.fillStyle = '#ece6d8';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ПРОПАЛ ЧЕЛОВЕК', s * 0.5, 43);
+        ctx.fillStyle = '#24201b';
+        for (let y = 76; y < s - 32; y += 18) {
+          const w = (y % 36 === 0) ? s - 78 : s - 56;
+          ctx.fillRect(28, y, w, 6);
+        }
+      }, 1, 1);
+
+      const sideBoardFrame = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.32, 1.18), logDarkMat);
+      sideBoardFrame.position.set(5.98, Y1 + 1.48, -1.9);
+      g.add(sideBoardFrame);
+
+      const sideBoardFlyer = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.92, 1.04),
+        new THREE.MeshLambertMaterial({ map: texNoticeFlyer })
+      );
+      sideBoardFlyer.position.set(6.04, Y1 + 1.48, -1.9);
+      sideBoardFlyer.rotation.y = Math.PI / 2;
+      g.add(sideBoardFlyer);
+
+      addInteractable(sideBoardFrame, 'Прочитать объявление на стенде', 3.6, () => {
+        audio.playSelect();
+        showSubtitle('Объявление на стене заброшки: «ВНИМАНИЕ! Пропал житель соседней д. Сосновка Алексей Ковалёв. Ночью ушёл на звук радио в лесной массив. При обнаружении звонить в МЧС.»', 6800);
+      });
+
+      // ==================== INTERIOR HORROR PROPS GROUP (CULLED BEYOND 32m FOR MAX FPS!) ====================
       abandonedInteriorGroup = new THREE.Group();
       g.add(abandonedInteriorGroup);
 
@@ -4051,14 +4957,13 @@
       });
 
       const drawingPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.35), drawingMaterial);
-      drawingPlane.position.set(0, 1.82, 3.12);
-      drawingPlane.rotation.y = Math.PI; // Facing -Z straight toward the open doorway
+      drawingPlane.position.set(0, Y1 + 1.56, 3.22);
+      drawingPlane.rotation.y = Math.PI;
       abandonedInteriorGroup.add(drawingPlane);
 
-      // World position of the wall drawing for the 2.5s quiet broken_radio.mp3 flashlight trigger
-      window.sirenDrawingWorldPos = new THREE.Vector3(ax, 1.82, az + 3.12);
+      window.sirenDrawingWorldPos = new THREE.Vector3(ax, Y1 + 1.56, az + 3.22);
 
-      // 2) Wet glistening blood pool & droplets on the concrete floor right under the drawing
+      // 2) Wet glistening blood pool & droplets on Floor 1 concrete right below the drawing
       const bloodTexture = makeCanvasTex(256, (ctx, s) => {
         ctx.clearRect(0, 0, s, s);
         const cx = s * 0.5;
@@ -4106,10 +5011,10 @@
       const bloodPoolMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.75), bloodPoolMat);
       bloodPoolMesh.rotation.x = -Math.PI / 2;
       bloodPoolMesh.rotation.z = 0.4;
-      bloodPoolMesh.position.set(0.25, 0.252, 1.95);
+      bloodPoolMesh.position.set(0.25, Y1 + 0.012, 2.05);
       abandonedInteriorGroup.add(bloodPoolMesh);
 
-      // 3) Human ribcage (models/ribcage.glb) scaled to ~48 cm, decimated to <= 1800 tris for 60 FPS!
+      // 3) Lying human ribcage (models/ribcage.glb) in the blood pool
       sharedGltfLoader.load(
         'models/ribcage.glb',
         (gltf) => {
@@ -4140,25 +5045,22 @@
           const rawRibGeo = boneGeoms.length > 0 ? mergeGeometries(boneGeoms, false) : null;
           if (!rawRibGeo) return;
 
-          // Aggressive mobile decimation if ribcage.glb is high-poly
           const optimizedRibGeo = decimateGeometry(rawRibGeo, 1800);
           if (optimizedRibGeo !== rawRibGeo) rawRibGeo.dispose();
 
-          // Lay the upright human ribcage flat on its back on the floor!
           optimizedRibGeo.computeBoundingBox();
           let bb = optimizedRibGeo.boundingBox;
           const rx = bb.max.x - bb.min.x;
           const ry = bb.max.y - bb.min.y;
           const rz = bb.max.z - bb.min.z;
           if (ry >= Math.min(rx, rz)) {
-            // Rotate -90 deg around X so the spine lies flat on the ground & ribs arch upward
             optimizedRibGeo.rotateX(-Math.PI / 2);
             optimizedRibGeo.computeBoundingBox();
             bb = optimizedRibGeo.boundingBox;
           }
 
           const maxDim = Math.max(0.001, bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
-          const ribScale = 0.50 / maxDim; // ~50 cm human ribcage lying flat
+          const ribScale = 0.50 / maxDim;
           const cx = (bb.min.x + bb.max.x) * 0.5;
           const cz = (bb.min.z + bb.max.z) * 0.5;
           optimizedRibGeo.translate(-cx, -bb.min.y, -cz);
@@ -4170,7 +5072,7 @@
           });
 
           const ribMesh = new THREE.Mesh(optimizedRibGeo, ribMaterial);
-          ribMesh.position.set(0.25, 0.252, 1.95);
+          ribMesh.position.set(0.25, Y1 + 0.012, 2.05);
           ribMesh.rotation.set(0.03, 0.72, -0.04);
           ribMesh.castShadow = false;
           ribMesh.receiveShadow = false;
@@ -4180,17 +5082,17 @@
         () => {}
       );
 
-      // 4) Smoldering coals pit inside the abandoned house (left corner on concrete floor)
+      // 4) Smoldering coals pit in the west room on Floor 1
       createSmolderingCoals(
         abandonedInteriorGroup,
-        -1.95, 0.24, 1.35,
-        ax - 1.95, 0.24, az + 1.35,
-        0.78,
-        1.25,
-        10
+        -4.1, Y1, 1.55,
+        ax - 4.1, Y1, az + 1.55,
+        0.82,
+        1.35,
+        11
       );
 
-      // 5) Dropped abandoned flashlight (models/portable_searchlight_1k.gltf) resting on the floor near the coals
+      // 5) Dropped flashlight on the Floor 1 concrete near the coals
       loadMergedGltfBuckets('models/portable_searchlight_1k.gltf', {
         targetMaxDim: 0.28,
         maxTrisPerPart: 1600,
@@ -4204,7 +5106,6 @@
           m.receiveShadow = false;
           droppedLight.add(m);
         });
-        // Small faintly glowing bulb lens on the dropped flashlight
         const lens = new THREE.Mesh(
           new THREE.CircleGeometry(0.055, 8),
           new THREE.MeshBasicMaterial({ color: 0xffe2a3 })
@@ -4212,13 +5113,13 @@
         lens.position.set(0, (fBox.max.y - fBox.min.y) * 0.55, fBox.max.z + 0.01);
         droppedLight.add(lens);
 
-        droppedLight.position.set(-1.15, 0.245, 0.45);
+        droppedLight.position.set(-3.35, Y1 + 0.005, 0.55);
         droppedLight.rotation.set(0, 0.65, 0.14);
         abandonedInteriorGroup.add(droppedLight);
       });
     }
 
-    function buildVillageHousesAndProps() {
+        function buildVillageHousesAndProps() {
       buildAbandonedHouse();
 
       const trimMat = new THREE.MeshLambertMaterial({ color: 0xd9d4c7 });
@@ -4246,108 +5147,101 @@
           woodenWallMaterials.push(wallMat);
         }
 
+        const baseH = 0.34;
         const foundation = new THREE.Mesh(
-          new THREE.BoxGeometry(cfg.w + 0.35, 0.34, cfg.d + 0.35),
+          new THREE.BoxGeometry(cfg.w + 0.34, baseH, cfg.d + 0.34),
           dirtyConcreteSlabMat
         );
-        foundation.position.y = 0.17;
+        foundation.position.y = baseH * 0.5;
         g.add(foundation);
 
         const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), wallMat);
-        body.position.y = cfg.h * 0.5 + 0.28;
+        body.position.y = baseH + cfg.h * 0.5;
         body.castShadow = false;
         body.receiveShadow = true;
         g.add(body);
 
-        const roofR = Math.max(cfg.w, cfg.d) * 0.78;
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(roofR, 2.3, 4), cfg.roof);
-        roof.position.y = cfg.h + 1.43;
-        roof.rotation.y = Math.PI / 4;
-        g.add(roof);
+        // Steep realistic gable roof with overhanging eaves & ridge cap (replaces cartoon cone!)
+        addGableRoofToGroup(g, cfg.w, cfg.d, baseH + cfg.h, 2.25, cfg.roof, wallMat, false, { eaveSide: 0.42, eaveFront: 0.46 });
 
-        const porch = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.5), woodMat);
-        porch.position.set(0, 0.11, -cfg.d * 0.5 - 0.7);
-        g.add(porch);
+        // Brick chimney rising out of roof
+        const chim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.45, 0.62), new THREE.MeshLambertMaterial({ map: texBrick }));
+        chim.position.set(cfg.w * 0.24, baseH + cfg.h + 1.85, 0.55);
+        g.add(chim);
 
-        const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.05, 0.12), shedMat);
-        door.position.set(0, 1.28, -cfg.d * 0.5 - 0.04);
+        // Realistic wooden porch with steps, posts & pitched canopy
+        addWoodenPorch(g, 0, -cfg.d * 0.5, 2.55, 1.4, baseH, cfg.roof);
+
+        // Recessed front door with trim frame
+        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.26, 2.18, 0.14), windowFrameMat);
+        doorFrame.position.set(0, baseH + 1.09, -cfg.d * 0.5 - 0.02);
+        g.add(doorFrame);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.04, 0.10), shedMat);
+        door.position.set(0, baseH + 1.04, -cfg.d * 0.5 - 0.05);
         g.add(door);
 
-        const winOffsets = [-cfg.w * 0.28, cfg.w * 0.28];
-        winOffsets.forEach((wx, wi) => {
-          const frame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 0.1), trimMat);
-          frame.position.set(wx, cfg.h * 0.55 + 0.25, -cfg.d * 0.5 - 0.03);
-          g.add(frame);
-
+        // Volumetric recessed dirty-glass windows on front + both sides!
+        const winY = baseH + cfg.h * 0.54;
+        [-cfg.w * 0.30, cfg.w * 0.30].forEach((wx, wi) => {
           const lit = (idx + wi) % 2 === 0;
-          const glass = new THREE.Mesh(
-            new THREE.PlaneGeometry(0.95, 0.85),
-            new THREE.MeshBasicMaterial({ color: lit ? 0xe0983c : 0x263442 })
-          );
-          glass.position.set(wx, cfg.h * 0.55 + 0.25, -cfg.d * 0.5 - 0.09);
-          glass.rotation.y = Math.PI;
-          g.add(glass);
-          if (lit) {
-            nightOnlyVisuals.push({ mesh: glass, onColor: 0xe0983c, offColor: 0x2b3e52 });
-          }
+          const win = buildVolumetricWindow(1.16, 1.24, { lit });
+          win.position.set(wx, winY, -cfg.d * 0.5 - 0.02);
+          win.rotation.y = Math.PI;
+          g.add(win);
         });
 
+        // Side volumetric windows
+        const sideW1 = buildVolumetricWindow(1.12, 1.20, { lit: idx % 3 === 0 });
+        sideW1.position.set(-cfg.w * 0.5 - 0.02, winY, 0.25);
+        sideW1.rotation.y = -Math.PI / 2;
+        g.add(sideW1);
+
+        const sideW2 = buildVolumetricWindow(1.12, 1.20, { lit: idx % 2 === 1 });
+        sideW2.position.set(cfg.w * 0.5 + 0.02, winY, -0.35);
+        sideW2.rotation.y = Math.PI / 2;
+        g.add(sideW2);
+
+        // Optional barn / shed with pitched metal roof
         if (cfg.shed) {
-          const shed = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 3.6), shedMat);
-          shed.position.set(cfg.w * 0.5 + 2.3, 1.2, 0.6);
+          const shed = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.35, 3.6), shedMat);
+          shed.position.set(cfg.w * 0.5 + 2.3, 1.18, 0.6);
           g.add(shed);
-          const sRoof = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.2, 3.9), roofRustMat);
+          const sRoof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 4.1), roofRustMat);
           sRoof.position.set(cfg.w * 0.5 + 2.3, 2.48, 0.6);
-          sRoof.rotation.z = -0.14;
+          sRoof.rotation.z = -0.18;
           g.add(sRoof);
         }
 
         if (cfg.isStore) {
           const signBoard = new THREE.Mesh(
-            new THREE.BoxGeometry(3.6, 0.65, 0.14),
+            new THREE.BoxGeometry(3.8, 0.65, 0.14),
             new THREE.MeshLambertMaterial({ color: 0x1e3852 })
           );
-          signBoard.position.set(0, cfg.h - 0.1, -cfg.d * 0.5 - 0.1);
+          signBoard.position.set(0, baseH + cfg.h - 0.22, -cfg.d * 0.5 - 0.12);
           g.add(signBoard);
-
-          const boardStand = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.5, 0.15), shedMat);
-          boardStand.position.set(-2.9, 1.15, -cfg.d * 0.5 - 1.1);
-          g.add(boardStand);
-
-          const flyer = new THREE.Mesh(
-            new THREE.PlaneGeometry(0.85, 0.95),
-            new THREE.MeshBasicMaterial({ color: 0xf2e8cf })
-          );
-          flyer.position.set(-2.9, 1.25, -cfg.d * 0.5 - 1.19);
-          flyer.rotation.y = Math.PI;
-          g.add(flyer);
-
-          addInteractable(boardStand, 'Прочитать объявление на стенде', 3.6, () => {
-            audio.playSelect();
-            showSubtitle('Объявление: «ВНИМАНИЕ! Пропал житель соседней д. Сосновка Алексей Ковалёв. Ночью ушёл на звук радио в лесной массив. При обнаружении звонить в МЧС.»', 6800);
-          });
         }
 
         const swap = Math.abs(Math.sin(cfg.rotY)) > 0.5;
         const hw = (swap ? cfg.d : cfg.w) * 0.5 + 0.35;
         const hd = (swap ? cfg.w : cfg.d) * 0.5 + 0.35;
         addBoxCollider(cfg.x - hw, cfg.x + hw, cfg.z - hd, cfg.z + hd);
+        addMonsterBoxCollider(cfg.x - hw, cfg.x + hw, cfg.z - hd, cfg.z + hd);
+
+        if (cfg.shed) {
+          const lx = cfg.w * 0.5 + 2.3;
+          const lz = 0.6;
+          const cR = Math.cos(cfg.rotY);
+          const sR = Math.sin(cfg.rotY);
+          const sx = cfg.x + lx * cR + lz * sR;
+          const sz = cfg.z - lx * sR + lz * cR;
+          const shw = swap ? 1.9 : 1.7;
+          const shd = swap ? 1.7 : 1.9;
+          addBoxCollider(sx - shw, sx + shw, sz - shd, sz + shd);
+          addMonsterBoxCollider(sx - shw, sx + shw, sz - shd, sz + shd);
+        }
       });
 
-      // Village Well (x=+10, z=+16)
-      const wellG = new THREE.Group();
-      wellG.position.set(10, 0, 16);
-      scene.add(wellG);
-      const wellBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 1.0, 8), new THREE.MeshLambertMaterial({ map: texBrick }));
-      wellBase.position.y = 0.5;
-      wellG.add(wellBase);
-      const wellRoof = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.1, 4), roofBrownMat);
-      wellRoof.position.y = 2.45;
-      wellRoof.rotation.y = Math.PI / 4;
-      wellG.add(wellRoof);
-      addCircleCollider(10, 16, 1.15);
-
-      // Street Utility Poles + Overhead Wires + Automatic Night Streetlamps
+            // Street Utility Poles + Overhead Wires + Automatic Night Streetlamps
       const poleCoords = [
         [-46, -15], [-24, -15], [-4, -15], [16, -15], [38, -15],
         [-3.2, 6], [-3.2, 26]
@@ -4420,9 +5314,9 @@
       // ==================== VILLAGE & RADIO TOWER 3D PROPS (STRICT MANUAL COORDINATES + BOX3 COLLIDERS) ====================
       // Every prop sits strictly on flat ground (y = 0) with >= 0.93m–1.26m clearance from all walls, porches, doors & slabs!
 
-      // 1) models/wooden_crate_01_1k.gltf — строго ОДИН ящик возле заброшки (+ невидимый Box3 коллайдер)
+      // 1) models/wooden_crate_01_1k.gltf — строго ОДИН ящик возле крыльца большой заброшки (+ невидимый Box3 коллайдер)
       const CRATE_PLACEMENTS = [
-        { x: -17.85, y: 0.0, z: -1.15, ry: 0.35, s: 0.96 } // единственный ящик у заброшки (отступ > 1.1 м от крыльца и стены)
+        { x: -18.45, y: 0.0, z: -1.10, ry: 0.35, s: 0.96 } // единственный ящик у заброшки (отступ > 1.2 м от крыльца и стены)
       ];
       spawnInstancedProp('models/wooden_crate_01_1k.gltf', CRATE_PLACEMENTS, {
         targetHeight: 0.78,
@@ -4437,8 +5331,8 @@
       // 2) models/barrel_03_1k.gltf — strict fixed positions + invisible THREE.Box3 colliders
       const BARREL_PLACEMENTS = [
         { x: 38.25,  y: 0.0, z: -86.80, ry: 0.65, s: 1.0 }, // 1. у входа на радиовышку (справа от плиты)
-        { x: -26.45, y: 0.0, z: 2.15,   ry: 1.25, s: 1.0 }, // 2. сбоку от заброшки (отступ > 1.15 м от стены)
-        { x: -32.70, y: 0.0, z: -18.80, ry: 0.25, s: 1.0 }  // 3. сбоку от северного дома (отступ > 1.15 м от стены)
+        { x: -29.45, y: 0.0, z: 2.25,   ry: 1.25, s: 1.0 }, // 2. сбоку от западной стены заброшки (отступ > 1.25 м)
+        { x: -32.70, y: 0.0, z: -18.80, ry: 0.25, s: 1.0 }  // 3. сбоку от северного дома (отступ > 1.15 м)
       ];
       spawnInstancedProp('models/barrel_03_1k.gltf', BARREL_PLACEMENTS, {
         targetHeight: 0.92,
@@ -4450,10 +5344,10 @@
         colliderHalfD: 0.34
       });
 
-      // 3) models/metal_jerrycan_1k.gltf — beside electrical box at radio tower + corner inside player house
+      // 3) models/metal_jerrycan_1k.gltf — beside electrical box at radio tower + corner inside compact player house
       const JERRYCAN_PLACEMENTS = [
         { x: 35.15, y: 0.26, z: -87.85, ry: -0.45, s: 1.0 }, // на плите рядом с электрощитком радиовышки
-        { x: 3.35,  y: 0.25, z: 8.85,   ry: 0.65,  s: 1.0 }  // в углу внутри дома игрока
+        { x: 1.95,  y: 0.28, z: 8.20,   ry: 0.65,  s: 1.0 }  // в заднем правом углу дома игрока (под лестницей)
       ];
       spawnInstancedProp('models/metal_jerrycan_1k.gltf', JERRYCAN_PLACEMENTS, {
         targetHeight: 0.46,
@@ -4464,10 +5358,10 @@
 
       // 4) models/old_tyre_1k.gltf — strict fixed positions flat on the ground (y = 0, no tilt/sinking)
       const TYRE_PLACEMENTS = [
-        { x: -11.50, y: 0.0, z: -3.55, ry: 0.55, s: 1.0  }, // 1. у забора вдоль деревенской улицы
-        { x: -10.25, y: 0.0, z: -3.85, ry: 1.80, s: 0.96 }, // 2. вторая покрышка рядом с первой у забора
-        { x: 10.80,  y: 0.0, z: -3.55, ry: 0.35, s: 1.0  }, // 3. у забора рядом с домом Виктора
-        { x: -24.10, y: 0.0, z: -2.50, ry: 0.90, s: 1.0  }  // 4. на земле перед участком заброшки (отступ от крыльца > 1.6 м)
+        { x: -11.50, y: 0.0, z: -3.55, ry: 0.55, s: 1.0  }, // 1. вдоль деревенской улицы
+        { x: -10.25, y: 0.0, z: -3.85, ry: 1.80, s: 0.96 }, // 2. вторая покрышка рядом
+        { x: 10.80,  y: 0.0, z: -3.55, ry: 0.35, s: 1.0  }, // 3. возле участка Виктора
+        { x: -26.20, y: 0.0, z: -1.85, ry: 0.90, s: 1.0  }  // 4. на земле перед участком заброшки
       ];
       spawnInstancedProp('models/old_tyre_1k.gltf', TYRE_PLACEMENTS, {
         targetMaxDim: 0.72,
@@ -4517,7 +5411,7 @@
       const note2Mesh = createNoteMesh(-6 - 1.4, 0.22, -84 - 1.8);
       addInteractable(note2Mesh, 'Взять записку #2', 3.4, () => {
         collectNote(2, 'Записка #2 — Лесной лагерь',
-          '«Мы пытались найти источник передачи, но радио оказалось пустышкой. Сигнал исходит от 12-метрового существа: днём оно замирает в глухой чаще, а ночью стоит у дорог в Т-позе, притворяясь деревянным столбом. Пока не посмотришь наверх — оно не трогает.»',
+          '«Сигнал исходит от 12-метрового существа. Правила выживания: 1) Не держи луч фонаря на его рупорах дольше секунды. 2) Не беги ближе 35 м и не подходи вплотную ближе 11 м — почует вибрацию. 3) Прячься только в целом доме с крышей (закрой дверь и отойди от окон). Руины без крыши — ловушка!»',
           note2Mesh);
       });
     }
@@ -4712,8 +5606,7 @@
     // Dynamic culling state for InstancedMesh fir trees (huge mobile FPS boost!)
     const firCulling = {
       trees: [],
-      trunkInst: null,
-      leavesInst: null,
+      glbMeshes: [],
       fbTrunkInst: null,
       fbCrownInst: null,
       usingGLB: false,
@@ -4748,15 +5641,13 @@
       let visCount = 0;
 
       if (firCulling.usingGLB) {
-        const ti = firCulling.trunkInst;
-        const li = firCulling.leavesInst;
+        const meshes = firCulling.glbMeshes;
         for (let i = 0; i < trees.length; i++) {
           const td = trees[i];
           const dx = td.x - px;
           const dz = td.z - pz;
           const distSq = dx * dx + dz * dz;
           if (distSq > maxDistSq) continue;
-          // Frustum half-space cull (keep trees within 14m behind/side so shadows/edges never pop)
           if (distSq > 196) {
             const invD = 1 / Math.sqrt(distSq);
             if ((dx * fwdX + dz * fwdZ) * invD < -0.15) continue;
@@ -4765,17 +5656,14 @@
           d.rotation.set(0, td.rotY, 0);
           d.scale.setScalar(td.scale);
           d.updateMatrix();
-          if (ti) ti.setMatrixAt(visCount, d.matrix);
-          if (li) li.setMatrixAt(visCount, d.matrix);
+          for (let mi = 0; mi < meshes.length; mi++) {
+            meshes[mi].setMatrixAt(visCount, d.matrix);
+          }
           visCount++;
         }
-        if (ti) {
-          ti.count = visCount;
-          ti.instanceMatrix.needsUpdate = true;
-        }
-        if (li) {
-          li.count = visCount;
-          li.instanceMatrix.needsUpdate = true;
+        for (let mi = 0; mi < meshes.length; mi++) {
+          meshes[mi].count = visCount;
+          meshes[mi].instanceMatrix.needsUpdate = true;
         }
       } else {
         const ti = firCulling.fbTrunkInst;
@@ -4931,58 +5819,65 @@
       firCulling.fbTrunkInst = fbTrunkInst;
       firCulling.fbCrownInst = fbCrownInst;
 
-      // Load models/fir_tree.glb via GLTFLoader, merge by material (tree_Material.002_0 & leaves_Material.001_0),
-      // preserve natural pine/bark coloring & GLB UV orientation, and render strictly via THREE.InstancedMesh!
+      // Load models/fir_tree.glb via GLTFLoader:
+      // - Groups strictly by material (checking BOTH child.name & mat.name for leaves_Material.001_0 / tree_Material.002_0)
+      // - Never welds foliage card vertices (preserves exact UVs & normals so trees are NEVER black jagged shards!)
+      // - Keeps original GLB diffuse/alpha textures intact and renders strictly via THREE.InstancedMesh
       sharedGltfLoader.load(
         'models/fir_tree.glb',
         (gltf) => {
           gltf.scene.updateMatrixWorld(true);
-          const trunkGeoms = [];
-          const leavesGeoms = [];
-          let trunkMaterial = null;
-          let leavesMaterial = null;
+          const bucketMap = new Map();
+          const buckets = [];
 
-          const prepGeom = (srcGeom, worldMat) => {
-            const g = srcGeom.index ? srcGeom.toNonIndexed() : srcGeom.clone();
-            g.applyMatrix4(worldMat);
-            if (!g.attributes.normal) g.computeVertexNormals();
-            if (!g.attributes.uv) {
-              const vc = g.attributes.position.count;
-              g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
+          const pushFirPart = (geom, mat, meshName) => {
+            const mKey = mat ? (mat.uuid || mat.name) : ('__mat_' + meshName);
+            let b = bucketMap.get(mKey);
+            if (!b) {
+              const combinedName = `${meshName || ''} ${(mat && mat.name) ? mat.name : ''}`.toLowerCase();
+              const isLeaves =
+                combinedName.includes('leaves_material.001_0') ||
+                /leaf|leaves|needle|foliage|branch|crown|pine_l|fir_l/.test(combinedName) ||
+                !!(mat && (mat.transparent || mat.alphaTest > 0 || mat.alphaMap));
+              b = { geoms: [], mat: mat || null, isLeaves, hasColor: false };
+              bucketMap.set(mKey, b);
+              buckets.push(b);
             }
-            for (const attrName of Object.keys(g.attributes)) {
-              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
-                g.deleteAttribute(attrName);
-              }
-            }
-            return g;
+            if (geom.attributes.color) b.hasColor = true;
+            b.geoms.push(geom);
           };
 
           gltf.scene.traverse((child) => {
             if (!child.isMesh || !child.geometry) return;
             const mats = Array.isArray(child.material) ? child.material : [child.material];
-            const groups = child.geometry.groups && child.geometry.groups.length > 0
+            const groups = (child.geometry.groups && child.geometry.groups.length > 0)
               ? child.geometry.groups
               : [{ start: 0, count: Infinity, materialIndex: 0 }];
 
-            const fullNonIndexed = prepGeom(child.geometry, child.matrixWorld);
+            const full = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
+            full.applyMatrix4(child.matrixWorld);
+            if (!full.attributes.normal) full.computeVertexNormals();
+            if (!full.attributes.uv) {
+              const vc = full.attributes.position.count;
+              full.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
+            }
+            // Keep position, normal, uv, and optional vertex color (if material uses vertex colors)
+            for (const attrName of Object.keys(full.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv' && attrName !== 'color') {
+                full.deleteAttribute(attrName);
+              }
+            }
 
             if (groups.length === 1) {
-              const mat = mats[groups[0].materialIndex] || mats[0];
-              const mName = (mat && mat.name) ? mat.name : '';
-              const isLeaves = mName === 'leaves_Material.001_0' || /leaf|leaves|needle|foliage|branch|crown/i.test(mName);
-              if (isLeaves) {
-                leavesGeoms.push(fullNonIndexed);
-                if (!leavesMaterial && mat) leavesMaterial = mat;
-              } else {
-                trunkGeoms.push(fullNonIndexed);
-                if (!trunkMaterial && mat) trunkMaterial = mat;
-              }
+              pushFirPart(full, mats[groups[0].materialIndex] || mats[0], child.name);
             } else {
-              const posArr = fullNonIndexed.attributes.position.array;
-              const normArr = fullNonIndexed.attributes.normal.array;
-              const uvArr = fullNonIndexed.attributes.uv.array;
-              const totalVerts = fullNonIndexed.attributes.position.count;
+              const posArr = full.attributes.position.array;
+              const normArr = full.attributes.normal.array;
+              const uvArr = full.attributes.uv.array;
+              const colAttr = full.attributes.color || null;
+              const colItemSize = colAttr ? colAttr.itemSize : 3;
+              const colArr = colAttr ? colAttr.array : null;
+              const totalVerts = full.attributes.position.count;
 
               for (let gi = 0; gi < groups.length; gi++) {
                 const grp = groups[gi];
@@ -4994,113 +5889,155 @@
                 sub.setAttribute('position', new THREE.BufferAttribute(posArr.slice(start * 3, end * 3), 3));
                 sub.setAttribute('normal', new THREE.BufferAttribute(normArr.slice(start * 3, end * 3), 3));
                 sub.setAttribute('uv', new THREE.BufferAttribute(uvArr.slice(start * 2, end * 2), 2));
-
-                const mat = mats[grp.materialIndex] || mats[0];
-                const mName = (mat && mat.name) ? mat.name : '';
-                const isLeaves = mName === 'leaves_Material.001_0' || /leaf|leaves|needle|foliage|branch|crown/i.test(mName);
-                if (isLeaves) {
-                  leavesGeoms.push(sub);
-                  if (!leavesMaterial && mat) leavesMaterial = mat;
-                } else {
-                  trunkGeoms.push(sub);
-                  if (!trunkMaterial && mat) trunkMaterial = mat;
+                if (colArr) {
+                  sub.setAttribute('color', new THREE.BufferAttribute(
+                    colArr.slice(start * colItemSize, end * colItemSize),
+                    colItemSize
+                  ));
                 }
+                pushFirPart(sub, mats[grp.materialIndex] || mats[0], child.name);
               }
-              fullNonIndexed.dispose();
+              full.dispose();
             }
           });
 
-          const rawTrunk = trunkGeoms.length > 0 ? mergeGeometries(trunkGeoms, false) : null;
-          const rawLeaves = leavesGeoms.length > 0 ? mergeGeometries(leavesGeoms, false) : null;
+          if (buckets.length === 0) return;
 
-          // Gentle geometry simplification preserving smooth canopy & UVs (no jagged black triangles)
-          const mergedTrunk = rawTrunk ? decimateGeometry(rawTrunk, 900) : null;
-          const mergedLeaves = rawLeaves ? decimateGeometry(rawLeaves, 2400) : null;
-          if (mergedTrunk && mergedTrunk !== rawTrunk) rawTrunk.dispose();
-          if (mergedLeaves && mergedLeaves !== rawLeaves) rawLeaves.dispose();
-
+          // Harmonize attributes inside each bucket so mergeGeometries never drops a bucket
           const totalBox = new THREE.Box3();
-          if (mergedTrunk) {
-            mergedTrunk.computeBoundingBox();
-            totalBox.union(mergedTrunk.boundingBox);
+          const preparedBuckets = [];
+
+          for (let i = 0; i < buckets.length; i++) {
+            const b = buckets[i];
+            const useVertexColors = b.hasColor && b.geoms.every((g) => !!g.attributes.color);
+            if (!useVertexColors) {
+              b.geoms.forEach((g) => { if (g.attributes.color) g.deleteAttribute('color'); });
+            }
+
+            const rawMerged = b.geoms.length === 1 ? b.geoms[0] : mergeGeometries(b.geoms, false);
+            if (b.geoms.length > 1) b.geoms.forEach((g) => g.dispose());
+            if (!rawMerged) continue;
+
+            // Keep intact triangles & exact UVs:
+            // - Foliage: NEVER weld vertices; only thin whole intact triangles if > 4200 tris!
+            // - Trunk: keep original up to 2000 tris; otherwise gentle thinning without scrambling UVs
+            let geo = rawMerged;
+            const triCount = Math.floor(rawMerged.attributes.position.count / 3);
+            const triBudget = b.isLeaves ? 4200 : 2000;
+            if (triCount > triBudget) {
+              // Clean whole-triangle stride thinning preserving 100% original UVs & normals (no vertex welding!)
+              const pos = rawMerged.attributes.position;
+              const norm = rawMerged.attributes.normal;
+              const uv = rawMerged.attributes.uv;
+              const col = useVertexColors ? rawMerged.attributes.color : null;
+              const colSize = col ? col.itemSize : 3;
+              const stride = triCount / triBudget;
+              const outPos = [], outNorm = [], outUv = [], outCol = [];
+              let acc = 0;
+              for (let tIdx = 0; tIdx < triCount; tIdx++) {
+                if (tIdx >= acc) {
+                  acc += stride;
+                  const base = tIdx * 3;
+                  for (let k = 0; k < 3; k++) {
+                    const vi = base + k;
+                    outPos.push(pos.getX(vi), pos.getY(vi), pos.getZ(vi));
+                    outNorm.push(norm.getX(vi), norm.getY(vi), norm.getZ(vi));
+                    outUv.push(uv.getX(vi), uv.getY(vi));
+                    if (col) {
+                      for (let c = 0; c < colSize; c++) outCol.push(col.array[vi * colSize + c]);
+                    }
+                  }
+                }
+              }
+              geo = new THREE.BufferGeometry();
+              geo.setAttribute('position', new THREE.Float32BufferAttribute(outPos, 3));
+              geo.setAttribute('normal', new THREE.Float32BufferAttribute(outNorm, 3));
+              geo.setAttribute('uv', new THREE.Float32BufferAttribute(outUv, 2));
+              if (col) geo.setAttribute('color', new THREE.Float32BufferAttribute(outCol, colSize));
+              rawMerged.dispose();
+            }
+
+            // Ensure foliage normals are valid & gently biased upward so branches never render dark/black!
+            if (b.isLeaves && geo.attributes.normal) {
+              const nAttr = geo.attributes.normal;
+              for (let vi = 0; vi < nAttr.count; vi++) {
+                let nx = nAttr.getX(vi);
+                let ny = nAttr.getY(vi) + 0.45;
+                let nz = nAttr.getZ(vi);
+                const len = Math.hypot(nx, ny, nz) || 1;
+                nAttr.setXYZ(vi, nx / len, ny / len, nz / len);
+              }
+              nAttr.needsUpdate = true;
+            }
+
+            geo.computeBoundingBox();
+            totalBox.union(geo.boundingBox);
+            preparedBuckets.push({ geo, mat: b.mat, isLeaves: b.isLeaves, useVertexColors });
           }
-          if (mergedLeaves) {
-            mergedLeaves.computeBoundingBox();
-            totalBox.union(mergedLeaves.boundingBox);
-          }
+
+          if (preparedBuckets.length === 0) return;
 
           const rawHeight = Math.max(0.001, totalBox.max.y - totalBox.min.y);
           const minY = totalBox.min.y;
           const centerX = (totalBox.min.x + totalBox.max.x) * 0.5;
           const centerZ = (totalBox.min.z + totalBox.max.z) * 0.5;
-          const baseScale = 7.35 / rawHeight; // with 0.8..1.25 -> 6..9m tall fir trees
+          const baseScale = 7.35 / rawHeight; // with random 0.8..1.25 -> 6..9m tall fir trees
 
-          if (mergedTrunk) {
-            mergedTrunk.translate(-centerX, -minY, -centerZ);
-            mergedTrunk.scale(baseScale, baseScale, baseScale);
+          const glbInstMeshes = [];
+
+          for (let i = 0; i < preparedBuckets.length; i++) {
+            const pb = preparedBuckets[i];
+            pb.geo.translate(-centerX, -minY, -centerZ);
+            pb.geo.scale(baseScale, baseScale, baseScale);
+
+            const srcMat = pb.mat;
+            const srcMap = (srcMat && srcMat.map) ? srcMat.map : null;
+            const srcAlpha = (srcMat && srcMat.alphaMap) ? srcMat.alphaMap : null;
+
+            if (srcMap) {
+              srcMap.colorSpace = THREE.SRGBColorSpace;
+              srcMap.needsUpdate = true;
+            }
+
+            let matColorHex = 0xffffff;
+            if (!srcMap) {
+              if (srcMat && srcMat.color) {
+                const c = srcMat.color;
+                const lum = c.r + c.g + c.b;
+                matColorHex = lum < 0.18
+                  ? (pb.isLeaves ? 0x2f6129 : 0x6e4f34)
+                  : c.getHex();
+              } else {
+                matColorHex = pb.isLeaves ? 0x2f6129 : 0x6e4f34;
+              }
+            }
+
+            const finalMat = new THREE.MeshLambertMaterial({
+              map: srcMap || (pb.isLeaves ? null : texBark),
+              alphaMap: srcAlpha || null,
+              color: matColorHex,
+              vertexColors: pb.useVertexColors,
+              emissive: pb.isLeaves ? 0x0c1f0c : 0x0f0a06,
+              alphaTest: (pb.isLeaves && (srcMap || srcAlpha)) ? 0.45 : 0,
+              transparent: false,
+              depthWrite: true,
+              side: pb.isLeaves ? THREE.DoubleSide : THREE.FrontSide
+            });
+
+            const inst = new THREE.InstancedMesh(pb.geo, finalMat, count);
+            inst.castShadow = false;
+            inst.receiveShadow = false;
+            inst.frustumCulled = false;
+            scene.add(inst);
+            glbInstMeshes.push(inst);
           }
-          if (mergedLeaves) {
-            mergedLeaves.translate(-centerX, -minY, -centerZ);
-            mergedLeaves.scale(baseScale, baseScale, baseScale);
-          }
-
-          // Preserve exact GLB texture orientation (flipY = false) & natural pine/bark coloration
-          let trunkMap = null;
-          if (trunkMaterial && trunkMaterial.map) {
-            trunkMaterial.map.colorSpace = THREE.SRGBColorSpace;
-            trunkMap = downscaleTexture(trunkMaterial.map, 512, true);
-          }
-          let leavesMap = null;
-          if (leavesMaterial && leavesMaterial.map) {
-            leavesMaterial.map.colorSpace = THREE.SRGBColorSpace;
-            leavesMap = downscaleTexture(leavesMaterial.map, 512, true);
-          }
-
-          const origTrunkHex = (trunkMaterial && trunkMaterial.color) ? trunkMaterial.color.getHex() : 0x5c422c;
-          const origLeavesHex = (leavesMaterial && leavesMaterial.color) ? leavesMaterial.color.getHex() : 0x2d5428;
-
-          const finalTrunkMat = new THREE.MeshLambertMaterial({
-            map: trunkMap || texBark,
-            color: trunkMap ? (origTrunkHex < 0x222222 ? 0xffffff : origTrunkHex) : 0x6b4e35,
-            emissive: 0x0a0705
-          });
-
-          const finalLeavesMat = new THREE.MeshLambertMaterial({
-            map: leavesMap,
-            color: leavesMap
-              ? (origLeavesHex < 0x222222 ? 0xffffff : origLeavesHex)
-              : (origLeavesHex < 0x182018 ? 0x2f5a2a : origLeavesHex),
-            emissive: 0x081608,
-            alphaTest: leavesMap ? 0.5 : 0,
-            transparent: false,
-            depthWrite: true,
-            side: THREE.DoubleSide
-          });
 
           scene.remove(fbTrunkInst, fbCrownInst);
           fbTrunkGeo.dispose();
           fbCrownGeo.dispose();
           firCulling.fbTrunkInst = null;
           firCulling.fbCrownInst = null;
-
-          if (mergedTrunk) {
-            const firTrunkInst = new THREE.InstancedMesh(mergedTrunk, finalTrunkMat, count);
-            firTrunkInst.castShadow = false;
-            firTrunkInst.receiveShadow = false;
-            firTrunkInst.frustumCulled = false;
-            scene.add(firTrunkInst);
-            firCulling.trunkInst = firTrunkInst;
-          }
-
-          if (mergedLeaves) {
-            const firLeavesInst = new THREE.InstancedMesh(mergedLeaves, finalLeavesMat, count);
-            firLeavesInst.castShadow = false;
-            firLeavesInst.receiveShadow = false;
-            firLeavesInst.frustumCulled = false;
-            scene.add(firLeavesInst);
-            firCulling.leavesInst = firLeavesInst;
-          }
-
+          firCulling.glbMeshes = glbInstMeshes;
           firCulling.usingGLB = true;
           updateVisibleFirTrees(playerHolder.position.x, playerHolder.position.z, playerYaw, true);
         },
@@ -5297,7 +6234,7 @@
     class SirenHeadEntity {
       constructor() {
         this.root = new THREE.Group();
-        this.root.position.set(-2.8, 0, -15.2);
+        this.root.position.set(-6.2, 0, -15.2);
         scene.add(this.root);
         audio.attachToMonster(this.root);
 
@@ -5311,20 +6248,27 @@
         this.isFBX = false;
         this.proceduralParts = null;
 
-        // States: 'pole_disguise' (living pole @ timeScale 0.03), 'chase', 'investigate', 'patrol', 'stunned', 'day_dormant'
+        // States: 'pole_disguise', 'chase', 'patrol', 'stunned', 'day_dormant'
         this.state = 'pole_disguise';
         this.ambushZone = 'house';
         this.targetPos = new THREE.Vector3(-6, 0, -82);
         this.stunTimer = 0;
-        this.searchTimer = 0;
+        this.shelterWaitTimer = 0;      // 5-7s (6.0s) wait outside fortified/starting house before retreating to forest
+        this.waitingOutsideShelter = false;
+        this.lightExposureTimer = 0;    // 1.5-2.0s (1.65s) direct flashlight exposure on head/sirens
+        this.lightSwipeAlertTimer = 0;  // Brief accidental swipe turns sirens toward player without aggro
+        this.rooflessTrapTimer = 0;     // Leaning over roofless abandoned house wall before grabbing player
+        this.leanOverAmount = 0;        // 0..1 forward spine lean over roofless walls / windows
+        this.windowReachTimer = 0;      // Risk timer if player stands right at window/open door provoking monster
         this.chaseWindupTimer = 0;
         this.stepAccum = 0;
         this.animClock = 0;
         this.breathClock = 0;
         this.chaseClock = 0;
+        this.steerSign = 1;
         this.inTPose = false;
 
-        // Procedural twitching state (convulsive joint snap every 2-4s, 15-30 deg)
+        // Procedural twitching state (15-30 deg convulsive snap every 2-4s)
         this.twitchCooldown = 2.2 + Math.random() * 1.8;
         this.twitchHoldTimer = 0;
         this.twitchTarget = { x: 0, y: 0, z: 0 };
@@ -5334,29 +6278,19 @@
         this.trackYaw = 0;
         this.trackPitch = 0;
 
-        // Scratch objects (zero per-frame GC allocations!)
         this._tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
         this._tmpQuat = new THREE.Quaternion();
 
+        // Clean ambush positions (all well clear of poles and house walls)
         this.poleAmbushSpots = [
-          { x: -2.8,  z: -15.2, yaw: 0.15,  zone: 'house' },
-          { x: 16.5,  z: -15.2, yaw: -0.25, zone: 'road' },
-          { x: -24.5, z: -15.2, yaw: 0.30,  zone: 'road' },
-          { x: 3.6,   z: -36.0, yaw: -1.40, zone: 'road' },
+          { x: -6.2,  z: -15.2, yaw: 0.15,  zone: 'house' },
+          { x: 13.5,  z: -15.2, yaw: -0.25, zone: 'road' },
+          { x: -27.5, z: -15.2, yaw: 0.30,  zone: 'road' },
+          { x: 4.5,   z: -36.0, yaw: -1.40, zone: 'road' },
           { x: -11.5, z: -74.0, yaw: 1.20,  zone: 'forest' },
           { x: 14.5,  z: -80.0, yaw: -1.60, zone: 'forest' },
           { x: -24.0, z: -64.0, yaw: 0.90,  zone: 'forest' },
           { x: 24.0,  z: -68.0, yaw: -1.10, zone: 'forest' }
-        ];
-
-        this.nightWaypoints = [
-          new THREE.Vector3(-6, 0, -84),
-          new THREE.Vector3(24, 0, -76),
-          new THREE.Vector3(-32, 0, -68),
-          new THREE.Vector3(4, 0, -56),
-          new THREE.Vector3(32, 0, -88),
-          new THREE.Vector3(-24, 0, -54),
-          new THREE.Vector3(14, 0, -60)
         ];
 
         this.buildProceduralFallback();
@@ -5381,13 +6315,13 @@
           g.add(rib);
         }
 
-        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.5, 0.48), fleshMat);
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.5, 0.46), fleshMat);
         pelvis.position.y = 4.6;
         g.add(pelvis);
 
         const makeLeg = (sx) => {
           const piv = new THREE.Group();
-          piv.position.set(sx * 0.34, 4.5, 0);
+          piv.position.set(sx * 0.28, 4.5, 0);
           const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 4.5, 6), fleshMat);
           leg.position.y = -2.25;
           leg.castShadow = true;
@@ -5400,8 +6334,8 @@
 
         const makeArm = (sx) => {
           const piv = new THREE.Group();
-          piv.position.set(sx * 0.65, 8.2, 0);
-          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 5.2, 6), fleshMat);
+          piv.position.set(sx * 0.54, 8.2, 0);
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 5.2, 6), fleshMat);
           arm.position.y = -2.5;
           arm.castShadow = true;
           piv.add(arm);
@@ -5438,10 +6372,9 @@
         this.fallbackGroup = g;
         this.proceduralParts = { leftLeg, rightLeg, leftArm, rightArm, headGroup, torso };
         this.root.add(g);
-        this.enterLivingPolePose();
+        this.enterSlimPolePose();
       }
 
-      // Discover Spine2/Spine, Neck, and Head bones in the loaded skeleton via traverse
       discoverSkeletonBones(model) {
         this.bones = { spine: null, neck: null, head: null };
         let spineFallback = null;
@@ -5485,7 +6418,6 @@
         if (!this.bones.head) this.bones.head = headEndFallback;
       }
 
-      // Lock horizontal root motion so siren_walk.fbx loops seamlessly without stopping or snapping
       makeClipInPlace(clip) {
         if (!clip || !clip.tracks) return clip;
         for (let i = 0; i < clip.tracks.length; i++) {
@@ -5509,38 +6441,13 @@
         return clip;
       }
 
-      // Living pole ambush mode: animation runs ultra-slowly at action.timeScale = 0.03 (barely breathing & swaying)
-      enterLivingPolePose() {
-        this.inTPose = false;
-        if (this.isFBX && this.mixer) {
-          const standAct = this.actions.stand || this.actions.walk;
-          if (standAct) {
-            if (this.currentAnim !== standAct || this.currentAnimName !== 'living_pole' || !standAct.isRunning()) {
-              this.mixer.stopAllAction();
-              standAct.enabled = true;
-              standAct.setEffectiveWeight(1.0);
-              standAct.setLoop(THREE.LoopRepeat, Infinity);
-              standAct.reset().play();
-              this.currentAnim = standAct;
-              this.currentAnimName = 'living_pole';
-            }
-            standAct.timeScale = 0.03;
-            standAct.setEffectiveTimeScale(0.03);
-          }
-        }
-        if (this.proceduralParts) {
-          this.proceduralParts.leftLeg.rotation.set(0, 0, 0);
-          this.proceduralParts.rightLeg.rotation.set(0, 0, 0);
-          this.proceduralParts.leftArm.rotation.set(0, 0, -Math.PI / 2.25);
-          this.proceduralParts.rightArm.rotation.set(0, 0, Math.PI / 2.25);
-        }
-      }
-
-      // Completely frozen pose (used only during daytime dormancy or jammer stun)
-      enterFrozenTPose() {
+      // Slim, tightly tucked pole-disguise pose:
+      // Resets skeleton to its narrow straight arms-down stance (not wide legs/arms!) so he looks just like a pole,
+      // then subtle breathing + creepy neck tracking + twitches layer cleanly on top every frame!
+      enterSlimPolePose() {
         this.inTPose = true;
         this.currentAnim = null;
-        this.currentAnimName = '';
+        this.currentAnimName = 'slim_pole';
 
         if (this.isFBX && this.mixer) {
           this.mixer.stopAllAction();
@@ -5552,9 +6459,9 @@
         if (this.proceduralParts) {
           this.proceduralParts.leftLeg.rotation.set(0, 0, 0);
           this.proceduralParts.rightLeg.rotation.set(0, 0, 0);
-          this.proceduralParts.leftArm.rotation.set(0, 0, -Math.PI / 2);
-          this.proceduralParts.rightArm.rotation.set(0, 0, Math.PI / 2);
-          this.proceduralParts.headGroup.rotation.set(0, 0, 0);
+          // Arms pressed tightly down alongside his torso (slim silhouette like a pole!)
+          this.proceduralParts.leftArm.rotation.set(0, 0, -0.05);
+          this.proceduralParts.rightArm.rotation.set(0, 0, 0.05);
         }
       }
 
@@ -5675,7 +6582,6 @@
             }
           });
 
-          // Discover Spine2, Neck, Head bones for real-time procedural horror animation
           this.discoverSkeletonBones(standModel);
 
           this.mixer = new THREE.AnimationMixer(standModel);
@@ -5692,9 +6598,7 @@
           this.isFBX = true;
 
           if (this.state === 'pole_disguise') {
-            this.enterLivingPolePose();
-          } else if (this.inTPose) {
-            this.enterFrozenTPose();
+            this.enterSlimPolePose();
           }
 
           const texOk = (bodyTex ? 1 : 0) + (headTex ? 1 : 0);
@@ -5710,7 +6614,7 @@
           }
 
           if (this.state === 'pole_disguise') {
-            this.enterLivingPolePose();
+            this.enterSlimPolePose();
           } else if (!this.inTPose) {
             this.playContinuousWalk(0.82);
           }
@@ -5727,12 +6631,11 @@
         }
       }
 
-      // Continuous uninterrupted walk using siren_walk.fbx ONLY!
       playContinuousWalk(timeScale = 0.82) {
         this.inTPose = false;
         if (this.proceduralParts) {
-          this.proceduralParts.leftArm.rotation.z = 0;
-          this.proceduralParts.rightArm.rotation.z = 0;
+          this.proceduralParts.leftArm.rotation.z = -0.05;
+          this.proceduralParts.rightArm.rotation.z = 0.05;
         }
         if (!this.isFBX || !this.mixer) return;
         const next = this.actions.walk || this.actions.stand;
@@ -5752,12 +6655,10 @@
         this.currentAnimName = 'walk';
       }
 
-      // Apply convulsive 15-30 deg neck/head twitches, eerie player-tracking, and subtle living-pole breathing
-      // Runs AFTER mixer.update(dt) so bone overrides compose cleanly on top of FBX animations!
       applyProceduralSkeletonHorror(dt, playerPos, dist) {
         this.breathClock += dt;
 
-        // 1) Convulsive Twitching every 2-4 seconds (snaps 15°-30° = 0.26..0.52 rad and locks briefly)
+        // 1) Convulsive Twitching every 2-4 seconds (15°-30° = 0.26..0.52 rad)
         if (this.twitchHoldTimer > 0) {
           this.twitchHoldTimer -= dt;
           const snapIn = Math.min(1, dt * 32);
@@ -5767,17 +6668,17 @@
         } else {
           this.twitchCooldown -= dt;
           if (this.twitchCooldown <= 0) {
-            const deg = 15 + Math.random() * 15; // 15 to 30 degrees
+            const deg = 15 + Math.random() * 15;
             const rad = deg * (Math.PI / 180);
             const signZ = Math.random() < 0.5 ? -1 : 1;
             const signY = Math.random() < 0.5 ? -1 : 1;
             this.twitchTarget.z = signZ * rad;
             this.twitchTarget.y = signY * (rad * (0.45 + Math.random() * 0.45));
             this.twitchTarget.x = (Math.random() - 0.5) * rad * 0.65;
-            this.twitchHoldTimer = 0.16 + Math.random() * 0.24; // freezes crooked for 0.16..0.40s
+            this.twitchHoldTimer = 0.16 + Math.random() * 0.24;
             this.twitchCooldown = this.state === 'chase'
               ? (1.6 + Math.random() * 1.8)
-              : (2.0 + Math.random() * 2.0); // every 2-4 seconds
+              : (2.0 + Math.random() * 2.0);
           } else {
             const snapOut = Math.min(1, dt * 14);
             this.twitchCurrent.x *= (1 - snapOut);
@@ -5786,13 +6687,15 @@
           }
         }
 
-        // 2) Eerie horn/neck tracking toward player camera when in pole disguise or walking slowly
+        // 2) Eerie horn/neck tracking toward player camera (intensifies on accidental flashlight swipe or leaning over roofless ruins)
         let desiredTrackYaw = 0;
         let desiredTrackPitch = 0;
         const shouldListenTrack = (
           this.state === 'pole_disguise' ||
           this.state === 'patrol' ||
-          this.state === 'investigate'
+          this.lightSwipeAlertTimer > 0 ||
+          this.leanOverAmount > 0.05 ||
+          this.waitingOutsideShelter
         ) && dist < 56;
 
         if (shouldListenTrack) {
@@ -5803,29 +6706,27 @@
           let relYaw = toPlayerYaw - this.root.rotation.y;
           while (relYaw > Math.PI) relYaw -= Math.PI * 2;
           while (relYaw < -Math.PI) relYaw += Math.PI * 2;
-          // Clamp unnatural creepy neck twist to +-58 deg
-          desiredTrackYaw = Math.max(-1.02, Math.min(1.02, relYaw));
-          // Slight downward tilt of sirens listening toward the player (~1.68m height vs 10.2m head)
-          const rawPitch = Math.atan2(8.4, Math.max(4, dist)) * 0.36;
-          desiredTrackPitch = Math.max(-0.22, Math.min(0.38, rawPitch));
+          desiredTrackYaw = Math.max(-1.12, Math.min(1.12, relYaw));
+          const rawPitch = Math.atan2(8.4, Math.max(3.5, dist)) * (this.leanOverAmount > 0.1 ? 0.65 : 0.36);
+          desiredTrackPitch = Math.max(-0.22, Math.min(0.65, rawPitch));
         }
 
-        const trackSpeed = this.state === 'pole_disguise' ? 1.85 : 3.1;
+        const trackSpeed = this.lightSwipeAlertTimer > 0 ? 6.5 : (this.state === 'pole_disguise' ? 1.85 : 3.2);
         this.trackYaw += (desiredTrackYaw - this.trackYaw) * Math.min(1, dt * trackSpeed);
         this.trackPitch += (desiredTrackPitch - this.trackPitch) * Math.min(1, dt * trackSpeed);
 
-        // 3) Subtle living-pole breathing sway
+        // 3) Subtle living-pole breathing sway + heavy forward spine lean when reaching over roofless ruins!
         const breathAmp = this.state === 'pole_disguise' ? 1.0 : 0.4;
-        const breathX = Math.sin(this.breathClock * 0.85) * 0.028 * breathAmp;
-        const breathZ = Math.cos(this.breathClock * 0.62) * 0.022 * breathAmp;
+        const breathX = Math.sin(this.breathClock * 0.85) * 0.025 * breathAmp;
+        const breathZ = Math.cos(this.breathClock * 0.62) * 0.018 * breathAmp;
+        const leanPitch = this.leanOverAmount * 0.62;
 
-        // Apply additive procedural bone rotations directly onto Skeleton bones
         if (this.isFBX) {
           const { spine, neck, head } = this.bones;
 
           if (spine) {
             this._tmpEuler.set(
-              breathX + this.twitchCurrent.x * 0.16,
+              breathX + leanPitch + this.twitchCurrent.x * 0.16,
               this.trackYaw * 0.24 + this.twitchCurrent.y * 0.18,
               breathZ + this.twitchCurrent.z * 0.22,
               'YXZ'
@@ -5864,35 +6765,56 @@
             targetBone.quaternion.multiply(this._tmpQuat);
           }
         } else if (this.proceduralParts) {
-          // Matching creepy behavior on procedural fallback model
           this.proceduralParts.headGroup.rotation.set(
             this.trackPitch + this.twitchCurrent.x + breathX,
             this.trackYaw + this.twitchCurrent.y,
             this.twitchCurrent.z + breathZ
           );
-          if (this.state === 'pole_disguise') {
-            this.proceduralParts.leftArm.rotation.z = -Math.PI / 2.25 + breathZ * 1.4;
-            this.proceduralParts.rightArm.rotation.z = Math.PI / 2.25 - breathZ * 1.4;
-          }
         }
+      }
+
+      pickForestAmbushSpot() {
+        const forestSpots = this.poleAmbushSpots.filter((s) => s.zone === 'forest');
+        return forestSpots[(Math.random() * forestSpots.length) | 0] || this.poleAmbushSpots[this.poleAmbushSpots.length - 1];
+      }
+
+      triggerViolentNeckSnap() {
+        const sign = Math.random() < 0.5 ? -1 : 1;
+        this.twitchTarget.z = sign * 0.52;
+        this.twitchTarget.y = -sign * 0.32;
+        this.twitchTarget.x = -0.22;
+        this.twitchHoldTimer = 0.35;
       }
 
       placeAtPoleAmbush(spotIdx) {
         const spot = this.poleAmbushSpots[spotIdx % this.poleAmbushSpots.length];
         this.root.position.set(spot.x, 0, spot.z);
         this.root.rotation.set(0, spot.yaw, 0);
+        this.root.visible = true;
         this.ambushZone = spot.zone;
         this.state = 'pole_disguise';
         this.chaseWindupTimer = 0;
-        this.enterLivingPolePose();
+        this.shelterWaitTimer = 0;
+        this.waitingOutsideShelter = false;
+        this.lightExposureTimer = 0;
+        this.lightSwipeAlertTimer = 0;
+        this.rooflessTrapTimer = 0;
+        this.windowReachTimer = 0;
+        this.leanOverAmount = 0;
+        this.enterSlimPolePose();
       }
 
       alertAt(x, z, aggressive = false) {
         if (this.state === 'stunned' || this.state === 'day_dormant') return;
         this.targetPos.set(x, 0, z);
-        this.searchTimer = aggressive ? 14 : 9;
-        if (this.state !== 'chase') {
-          this.state = 'investigate';
+        if (aggressive) {
+          this.state = 'chase';
+          this.ambushZone = 'forest';
+          this.shelterWaitTimer = 0;
+          this.waitingOutsideShelter = false;
+          this.playContinuousWalk(0.95);
+        } else if (this.state !== 'chase') {
+          this.state = 'patrol';
           this.playContinuousWalk(0.85);
         }
       }
@@ -5900,41 +6822,94 @@
       stun(duration) {
         this.state = 'stunned';
         this.stunTimer = duration;
-        this.enterFrozenTPose();
+        this.waitingOutsideShelter = false;
+        this.leanOverAmount = 0;
+        this.enterSlimPolePose();
       }
 
       reset() {
         this.stunTimer = 0;
-        this.searchTimer = 0;
+        this.shelterWaitTimer = 0;
+        this.waitingOutsideShelter = false;
+        this.lightExposureTimer = 0;
+        this.lightSwipeAlertTimer = 0;
+        this.rooflessTrapTimer = 0;
+        this.windowReachTimer = 0;
+        this.leanOverAmount = 0;
         this.chaseWindupTimer = 0;
         this.stepAccum = 0;
         this.trackYaw = 0;
         this.trackPitch = 0;
         this.twitchHoldTimer = 0;
         this.twitchCooldown = 2.4;
+        this.root.visible = true;
         this.placeAtPoleAmbush(0);
       }
 
-      update(dt, playerPos, playerSafeInVillage, playerHidden, playerSprinting, flashlightOn, dayFactor, playerYawVal, playerPitchVal) {
-        const dist = Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
-        const isDay = dayFactor > 0.45;
-
-        // 1) DAYTIME: Siren Head stays dormant deep in the woods
-        if (isDay) {
-          if (this.state !== 'day_dormant') {
-            this.state = 'day_dormant';
-            this.root.position.set(-18, 0, -114);
-            this.enterFrozenTPose();
+      // Compute obstacle-free movement direction around buildings & trees (zero wall clipping!)
+      computeSteeredDirection(rawNx, rawNz, probeDist) {
+        const curX = this.root.position.x;
+        const curZ = this.root.position.z;
+        if (!isMonsterPosBlocked(curX + rawNx * probeDist, curZ + rawNz * probeDist, 1.05)) {
+          return [rawNx, rawNz];
+        }
+        const baseAng = Math.atan2(rawNx, rawNz);
+        const offsets = [0.62, -0.62, 1.15, -1.15, 1.65, -1.65, 2.2, -2.2];
+        for (let i = 0; i < offsets.length; i++) {
+          const ang = baseAng + offsets[i] * this.steerSign;
+          const tx = Math.sin(ang);
+          const tz = Math.cos(ang);
+          if (!isMonsterPosBlocked(curX + tx * probeDist, curZ + tz * probeDist, 1.05)) {
+            return [tx, tz];
           }
-          return dist;
+        }
+        this.steerSign = -this.steerSign;
+        return [rawNx, rawNz];
+      }
+
+      update(dt, playerPos, shelterInfo, playerSprinting, flashlightOn, dayFactor, playerYawVal, playerPitchVal, playerMoving, playerCrouching) {
+        const isDay = dayFactor > 0.45;
+        const {
+          inReliableShelter,      // Inside Player Starting House or Viktor's Fortified House (intact roof + sturdy walls)
+          inRooflessRuins,        // Inside the roofless Abandoned House (DEATH TRAP!)
+          doorClosed,             // Whether current shelter's door is closed
+          inDeepSafeZone,         // >= 2.6m away from windows/open doors inside a roofed house
+          nearUnboardedWindow,    // < 2.5m from unboarded window inside starting house
+          nearOpenDoorway         // < 2.6m from an OPEN doorway inside a roofed house
+        } = shelterInfo;
+
+        // 1) DAYTIME: Siren Head DISAPPEARS completely until night returns!
+        if (isDay) {
+          if (this.state !== 'day_dormant' || this.root.visible) {
+            this.state = 'day_dormant';
+            this.root.visible = false;
+            this.shelterWaitTimer = 0;
+            this.waitingOutsideShelter = false;
+            this.rooflessTrapTimer = 0;
+            this.windowReachTimer = 0;
+            this.leanOverAmount = 0;
+            this.enterSlimPolePose();
+          }
+          return 999;
         } else if (this.state === 'day_dormant') {
-          this.placeAtPoleAmbush((Math.random() * this.poleAmbushSpots.length) | 0);
-          return dist;
+          let chosenIdx = 0;
+          for (let tries = 0; tries < this.poleAmbushSpots.length; tries++) {
+            const idx = (Math.floor(Math.random() * this.poleAmbushSpots.length) + tries) % this.poleAmbushSpots.length;
+            const sp = this.poleAmbushSpots[idx];
+            if (Math.hypot(sp.x - playerPos.x, sp.z - playerPos.z) > 22) {
+              chosenIdx = idx;
+              break;
+            }
+          }
+          this.placeAtPoleAmbush(chosenIdx);
+          return Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
         }
 
-        // Advance animation mixer in ALL active night states including living pole disguise (timeScale = 0.03)
-        if (this.mixer && !this.inTPose) {
-          this.mixer.update(dt);
+        const dist = Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
+
+        // Decay brief flashlight-swipe alert timer
+        if (this.lightSwipeAlertTimer > 0) {
+          this.lightSwipeAlertTimer = Math.max(0, this.lightSwipeAlertTimer - dt);
         }
 
         // Stunned by radio tower jammer
@@ -5946,63 +6921,206 @@
           return dist;
         }
 
-        // 2) NIGHT LIVING POLE DISGUISE: barely breathing @ timeScale = 0.03, neck tracks player & twitches!
-        if (this.state === 'pole_disguise') {
-          this.enterLivingPolePose();
-          this.applyProceduralSkeletonHorror(dt, playerPos, dist);
+        // Exact 3D check: is player shining the flashlight beam directly into Siren Head's sirens/head (~10.4m high)?
+        let beamOnSirens = false;
+        let headDist = dist;
+        if (flashlightOn && dist < 40) {
+          const hx = this.root.position.x - playerPos.x;
+          const hy = 10.4 - ((playerPos.y || 0) + 1.68);
+          const hz = this.root.position.z - playerPos.z;
+          headDist = Math.hypot(hx, hy, hz) || 1;
+          const cosP = Math.cos(playerPitchVal);
+          const camFx = -Math.sin(playerYawVal) * cosP;
+          const camFy = Math.sin(playerPitchVal);
+          const camFz = -Math.cos(playerYawVal) * cosP;
+          const headDot = (hx * camFx + hy * camFy + hz * camFz) / headDist;
+          if (headDist < 38 && headDot > 0.88) {
+            beamOnSirens = true;
+          }
+        }
 
-          if (!playerSafeInVillage && dist < 32) {
-            const toMonsterX = (this.root.position.x - playerPos.x) / (dist || 1);
-            const toMonsterZ = (this.root.position.z - playerPos.z) / (dist || 1);
-            const forwardX = -Math.sin(playerYawVal);
-            const forwardZ = -Math.cos(playerYawVal);
-            const horizDot = forwardX * toMonsterX + forwardZ * toMonsterZ;
-
-            const lookedUpAtSirens = (playerPitchVal > 0.25 && horizDot > 0.38) || (playerPitchVal > 0.36 && dist < 18);
-            if (lookedUpAtSirens) {
-              this.state = 'chase';
-              this.ambushZone = 'forest';
-              this.targetPos.set(playerPos.x, 0, playerPos.z);
-              this.searchTimer = 11.0;
-              this.chaseWindupTimer = 1.25;
-              this.playContinuousWalk(0.85);
-              triggerSirenAmbushStun(this.root.position.x, this.root.position.z);
+        // ==================== 4 CANONICAL DETECTION CONDITIONS ====================
+        const evaluateCanonicalDetection = () => {
+          // Condition 4: Does NOT trigger passively inside Viktor's fortified house or starting house,
+          // UNLESS player provokes him right at an unboarded window/open door with flashlight!
+          if (inReliableShelter) {
+            const provokingAtWindow = beamOnSirens && (nearUnboardedWindow || nearOpenDoorway) && headDist < 28;
+            if (!provokingAtWindow) {
+              this.lightExposureTimer = Math.max(0, this.lightExposureTimer - dt * 1.5);
+              return null;
             }
           }
+
+          // Condition 1: Direct flashlight beam into head/sirens (< 38m, hold 1.65s)
+          // Short swipe (< 1.65s) only makes him eerily turn his sirens toward you!
+          if (beamOnSirens) {
+            this.lightExposureTimer += dt;
+            if (this.lightExposureTimer > 0.10) {
+              this.lightSwipeAlertTimer = 2.6;
+            }
+            if (this.lightExposureTimer >= 1.65) {
+              this.lightExposureTimer = 0;
+              return 'light';
+            }
+          } else {
+            this.lightExposureTimer = Math.max(0, this.lightExposureTimer - dt * 1.4);
+          }
+
+          // Inside a reliable shelter, only direct window provocation counts
+          if (inReliableShelter) return null;
+
+          // Condition 2: Running noise (БЕГ) within 35 meters -> instant chase!
+          // Walking normally or crouching (ТИХО) is NOT heard until 12-15m (13.5m for normal walk; crouch unheard until Condition 3)
+          if (playerSprinting && dist < 35) {
+            return 'sprint';
+          }
+          if (playerMoving && !playerCrouching && !playerSprinting && dist < 13.5) {
+            return 'walk_noise';
+          }
+
+          // Condition 3: Point-blank approach (< 11m) even in total darkness & crouch -> wakes up from vibration & heat!
+          if (dist < 11.0) {
+            return 'proximity';
+          }
+
+          return null;
+        };
+
+        // 2) NIGHT SLIM POLE DISGUISE
+        if (this.state === 'pole_disguise') {
+          this.waitingOutsideShelter = false;
+          this.leanOverAmount += (0 - this.leanOverAmount) * Math.min(1, dt * 6);
+          this.enterSlimPolePose();
+
+          const detectedBy = evaluateCanonicalDetection();
+          if (detectedBy) {
+            this.triggerViolentNeckSnap();
+            this.state = 'chase';
+            this.ambushZone = 'forest';
+            this.targetPos.set(playerPos.x, 0, playerPos.z);
+            this.shelterWaitTimer = 0;
+            this.rooflessTrapTimer = 0;
+            this.windowReachTimer = 0;
+            this.chaseWindupTimer = 1.25;
+            this.playContinuousWalk(0.95);
+            triggerSirenAmbushStun(this.root.position.x, this.root.position.z, detectedBy);
+          }
+
+          this.applyProceduralSkeletonHorror(dt, playerPos, dist);
           return dist;
         }
 
-        // 3) ACTIVE PURSUIT / INVESTIGATION / PATROL
+        // Advance walk animation mixer
+        if (this.mixer && !this.inTPose) {
+          this.mixer.update(dt);
+        }
+
         if (this.chaseWindupTimer > 0) {
           this.chaseWindupTimer -= dt;
         }
 
+        // 3) ACTIVE CHASE vs SHELTER / TRAP RULES
+        let wantLeanOver = 0;
+        this.waitingOutsideShelter = false;
+
         if (this.state === 'chase') {
-          if (!playerSafeInVillage && !playerHidden && dist < 44) {
-            this.targetPos.set(playerPos.x, 0, playerPos.z);
-            this.searchTimer = 9.5;
-          } else {
-            this.searchTimer -= dt;
-            if (this.searchTimer <= 0 || playerSafeInVillage) {
-              this.state = 'investigate';
-              this.searchTimer = 6.0;
+          this.targetPos.set(playerPos.x, 0, playerPos.z);
+
+          // ---- SHELTER CASE 1: ROOFLESS ABANDONED HOUSE (DEATH TRAP!) ----
+          if (inRooflessRuins) {
+            this.shelterWaitTimer = 0;
+            this.windowReachTimer = 0;
+            if (dist < 7.2) {
+              wantLeanOver = 1.0;
+              if (this.rooflessTrapTimer === 0) {
+                this.triggerViolentNeckSnap();
+                showSubtitle('КРЫШИ НЕТ!! ОН НАКЛОНЯЕТСЯ СВЕРХУ ЧЕРЕЗ СТЕНУ!!', 2600, true);
+              }
+              this.rooflessTrapTimer += dt;
+              if (this.rooflessTrapTimer >= 0.85 && !gameState.ended) {
+                triggerJumpscare('roofless');
+                return dist;
+              }
+            } else {
+              this.rooflessTrapTimer = Math.max(0, this.rooflessTrapTimer - dt);
             }
           }
-        } else if (this.state === 'investigate') {
-          if (!playerSafeInVillage && !playerHidden && dist < (playerSprinting ? 30 : (flashlightOn ? 22 : 12))) {
-            this.state = 'chase';
-            this.targetPos.set(playerPos.x, 0, playerPos.z);
-            this.searchTimer = 9.5;
-          } else {
-            this.searchTimer -= dt;
-            if (this.searchTimer <= 0) {
-              const spot = this.poleAmbushSpots[(Math.random() * this.poleAmbushSpots.length) | 0];
-              this.pendingSpot = spot;
-              this.state = 'patrol';
-              this.targetPos.set(spot.x, 0, spot.z);
+          // ---- SHELTER CASE 2 & 3: RELIABLE ROOFED HOUSE (STARTING HOUSE OR VIKTOR'S HOUSE) ----
+          else if (inReliableShelter) {
+            this.rooflessTrapTimer = 0;
+
+            // Risk: standing right at an OPEN doorway (< 2.6m) OR right at an unboarded window (< 2.5m) shining flashlight at him!
+            const exposedAtOpenDoor = nearOpenDoorway && !doorClosed;
+            const provokingAtWindow = nearUnboardedWindow && flashlightOn && (beamOnSirens || dist < 11);
+            const atReachRisk = exposedAtOpenDoor || provokingAtWindow;
+
+            if (atReachRisk && dist < 7.5) {
+              // He reaches his 4-5m bony arm inside the open door/window!
+              wantLeanOver = 0.55;
+              this.shelterWaitTimer = 0;
+              if (this.windowReachTimer === 0) {
+                showSubtitle(
+                  exposedAtOpenDoor
+                    ? 'ЗАКРОЙ ДВЕРЬ И ОТОЙДИ ВГЛУБЬ! ОН ТЯНЕТ РУКУ ВНУТРЬ!'
+                    : 'ОТОЙДИ ОТ ОКНА И ВЫКЛЮЧИ ФОНАРИК! ОН ДОСТАНЕТ РУКОЙ!',
+                  2800,
+                  true
+                );
+              }
+              this.windowReachTimer += dt;
+              if (this.windowReachTimer >= 1.55 && !gameState.ended) {
+                triggerJumpscare('window_reach');
+                return dist;
+              }
+            } else {
+              this.windowReachTimer = Math.max(0, this.windowReachTimer - dt * 1.6);
+
+              // Reliable shelter protection: door closed (or deep safe zone >= 2.6m away with flashlight off)
+              // Siren Head waits outside for 6.0s (5-7s) humming with radio static, then loses interest & returns to the forest!
+              const safeInsideShelter = (doorClosed && !provokingAtWindow) || (inDeepSafeZone && !flashlightOn);
+              if (safeInsideShelter) {
+                this.waitingOutsideShelter = dist < 16;
+                this.shelterWaitTimer += dt;
+                if (this.shelterWaitTimer >= 6.0) {
+                  this.shelterWaitTimer = 0;
+                  this.waitingOutsideShelter = false;
+                  const forestSpot = this.pickForestAmbushSpot();
+                  this.pendingSpot = forestSpot;
+                  this.state = 'patrol';
+                  this.targetPos.set(forestSpot.x, 0, forestSpot.z);
+                  showSubtitle('Радиопомехи за стеной стихают... Он потерял интерес и уходит обратно в лес.', 4600);
+                }
+              } else {
+                this.shelterWaitTimer = Math.max(0, this.shelterWaitTimer - dt);
+              }
             }
+          } else {
+            // Player is outside in the open -> relentless chase!
+            this.rooflessTrapTimer = 0;
+            this.windowReachTimer = 0;
+            this.shelterWaitTimer = Math.max(0, this.shelterWaitTimer - dt * 1.5);
+          }
+        } else if (this.state === 'patrol') {
+          this.rooflessTrapTimer = 0;
+          this.windowReachTimer = 0;
+          const patrolTrigger = evaluateCanonicalDetection();
+          if (patrolTrigger) {
+            this.triggerViolentNeckSnap();
+            this.state = 'chase';
+            this.ambushZone = 'forest';
+            this.targetPos.set(playerPos.x, 0, playerPos.z);
+            this.shelterWaitTimer = 0;
+            this.playContinuousWalk(1.0);
+            const msg = patrolTrigger === 'light'
+              ? 'ЛУЧ ФОНАРЯ ПОПАЛ В РУПОРЫ!! БЕГИ В ДОМ!'
+              : (patrolTrigger === 'proximity'
+                  ? 'СЛИШКОМ БЛИЗКО!! ОН ПОЧУЯЛ ТЕБЯ — БЕГИ!'
+                  : 'ОН УСЛЫШАЛ ШАГИ!! БЕГИ В ДОМ!');
+            showSubtitle(msg, 3200, true);
           }
         }
+
+        this.leanOverAmount += (wantLeanOver - this.leanOverAmount) * Math.min(1, dt * 6.5);
 
         let dx = this.targetPos.x - this.root.position.x;
         let dz = this.targetPos.z - this.root.position.z;
@@ -6017,13 +7135,13 @@
             this.ambushZone = this.root.position.z > -20 ? 'house' : (this.root.position.z > -46 ? 'road' : 'forest');
           }
           this.state = 'pole_disguise';
-          this.enterLivingPolePose();
+          this.enterSlimPolePose();
           this.applyProceduralSkeletonHorror(dt, playerPos, dist);
           return dist;
         }
 
-        // Erratic, unsettling chase tempo (timeScale oscillating between 0.85 and 1.25)
-        let speed = 1.65;
+        // Erratic chase tempo (timeScale 0.85..1.25)
+        let speed = 1.85;
         let animRate = 0.82;
         if (this.state === 'chase') {
           this.chaseClock += dt;
@@ -6033,39 +7151,30 @@
           } else {
             const erraticWave = 1.05 + 0.14 * Math.sin(this.chaseClock * 2.9) + 0.06 * Math.sin(this.chaseClock * 7.1);
             animRate = Math.max(0.85, Math.min(1.25, erraticWave));
-            speed = 3.25 * animRate;
+            speed = 3.3 * animRate;
           }
-        } else if (this.state === 'investigate') {
-          speed = 2.05;
-          animRate = 0.9;
         }
 
-        if (distToTarget > 1.2) {
-          const invD = 1 / distToTarget;
-          const nx = dx * invD;
-          const nz = dz * invD;
-          const nextX = this.root.position.x + nx * speed * dt;
-          const nextZ = this.root.position.z + nz * speed * dt;
+        const stopDist = (this.state === 'chase' && (inReliableShelter || inRooflessRuins)) ? 5.2 : 1.2;
 
-          if (nextZ <= -13.5) {
-            this.root.position.x = nextX;
-            this.root.position.z = nextZ;
-          } else {
-            const spot = this.poleAmbushSpots[(Math.random() * this.poleAmbushSpots.length) | 0];
-            this.pendingSpot = spot;
-            this.state = 'patrol';
-            this.targetPos.set(spot.x, 0, spot.z);
-          }
+        if (distToTarget > stopDist && wantLeanOver < 0.5) {
+          const invD = 1 / distToTarget;
+          const rawNx = dx * invD;
+          const rawNz = dz * invD;
+
+          const [nx, nz] = this.computeSteeredDirection(rawNx, rawNz, 1.85);
+          this.root.position.x += nx * speed * dt;
+          this.root.position.z += nz * speed * dt;
+          resolveMonsterCollisions(this.root.position, 1.05);
 
           const desiredYaw = Math.atan2(nx, nz);
           let diff = desiredYaw - this.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          this.root.rotation.y += diff * Math.min(1, dt * 3.4);
+          this.root.rotation.y += diff * Math.min(1, dt * 3.8);
 
           this.playContinuousWalk(animRate);
 
-          // Heavy footsteps -> trigger rhythmic Camera Shake on player if Siren Head < 25m!
           const strideLen = this.state === 'chase' ? 3.05 : 3.85;
           this.stepAccum += speed * dt;
           if (this.stepAccum >= strideLen) {
@@ -6083,19 +7192,22 @@
             this.proceduralParts.leftArm.rotation.x = -s * 0.32;
             this.proceduralParts.rightArm.rotation.x = s * 0.32;
           }
-        } else {
-          const spot = this.poleAmbushSpots[(Math.random() * this.poleAmbushSpots.length) | 0];
-          this.pendingSpot = spot;
-          this.state = 'patrol';
-          this.targetPos.set(spot.x, 0, spot.z);
-          this.playContinuousWalk(0.82);
+        } else if (this.state === 'chase' && (inReliableShelter || inRooflessRuins)) {
+          // Stands menacingly right outside the house wall looking directly at the player!
+          const lookYaw = Math.atan2(dx, dz);
+          let diff = lookYaw - this.root.rotation.y;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          this.root.rotation.y += diff * Math.min(1, dt * 4.0);
+          resolveMonsterCollisions(this.root.position, 1.05);
+          this.playContinuousWalk(wantLeanOver > 0.2 ? 0.08 : 0.22);
         }
 
-        // Apply real-time procedural twitching + player tracking on top of post-mixer skeleton!
         this.applyProceduralSkeletonHorror(dt, playerPos, dist);
 
-        if (!playerSafeInVillage && this.chaseWindupTimer <= 0 && dist < 2.75 && !gameState.ended) {
-          triggerJumpscare();
+        // Open-air catch (cannot catch inside a reliable shelter except via window_reach / roofless above)
+        if (!inReliableShelter && !inRooflessRuins && this.state === 'chase' && this.chaseWindupTimer <= 0 && dist < 2.75 && !gameState.ended) {
+          triggerJumpscare('open');
         }
 
         return dist;
@@ -6300,8 +7412,8 @@
         setObjective('Утро 07:30. Поговори с Виктором у его дома или разведай лес при свете дня');
         showSubtitle('07:30. Наступило утро. Виктор в порядке и ждёт тебя у своего укреплённого дома!', 5800);
         sirenHead.state = 'day_dormant';
-        sirenHead.root.position.set(-18, 0, -114);
-        sirenHead.enterFrozenTPose();
+        sirenHead.root.visible = false;
+        sirenHead.enterSlimPolePose();
       }, 900);
     }
 
@@ -6369,7 +7481,7 @@
     });
 
     function startGamePlay() {
-      playerHolder.position.set(0, 0, 7.4); // Inside player's house at (0, 0, 6)
+      playerHolder.position.set(0.0, 0.28, 6.35); // Floor 1 inside compact 2-story player house at (0, 6)
       playerYaw = 0;
       playerPitch = 0;
       playerHolder.rotation.y = 0;
@@ -6405,6 +7517,11 @@
       if (frontDoorPivot) frontDoorPivot.rotation.y = 0;
       if (frontDoorCollider) frontDoorCollider.enabled = true;
       if (frontDoorInteractable) frontDoorInteractable.label = 'Открыть дверь';
+
+      viktorDoorOpen = false;
+      if (viktorDoorPivot) viktorDoorPivot.rotation.y = 0;
+      if (viktorDoorCollider) viktorDoorCollider.enabled = true;
+      if (viktorDoorInteractable) viktorDoorInteractable.label = 'Открыть дверь Виктора';
       if (radioBoxLed) radioBoxLed.material.color.setHex(0xff3b30);
 
       interactables.forEach(it => {
@@ -6441,12 +7558,18 @@
     }
 
     // ==================== SIREN AMBUSH STUN (WHEN LOOKING UP AT POLE DISGUISE) ====================
-    function triggerSirenAmbushStun(sx, sz) {
+    function triggerSirenAmbushStun(sx, sz, reason = 'light') {
       gameState.playerStunTimer = 1.1; // 1.1 second deafening stun, then player can sprint away!
       audio.playDeafeningSirenBlast();
       dangerOverlay.style.opacity = '0.34';
       staticOverlay.style.opacity = '0.10';
-      showSubtitle('ЭТО НЕ СТОЛБ!! ОГЛУШИТЕЛЬНАЯ СИРЕНА — БЕГИ!!', 3400, true);
+      const warnMap = {
+        light: 'ЛУЧ ФОНАРЯ ЗАДЕРЖАЛСЯ НА РУПОРАХ!! ОН СРЫВАЕТСЯ С МЕСТА — БЕГИ В ДОМ!!',
+        sprint: 'ОН УСЛЫШАЛ ТОПОТ БЕГА!! БЕГИ В ДОМ И ЗАКРОЙ ДВЕРЬ!!',
+        walk_noise: 'ОН УСЛЫШАЛ ШАГИ РЯДОМ!! БЕГИ В ДОМ!!',
+        proximity: 'СЛИШКОМ БЛИЗКО К СТОЛБУ!! ОН ПРОСНУЛСЯ ОТ ВИБРАЦИИ — БЕГИ!!'
+      };
+      showSubtitle(warnMap[reason] || warnMap.light, 3600, true);
 
       // Jerk camera toward the 12-meter giant's sirens overhead
       const dx = sx - playerHolder.position.x;
@@ -6458,7 +7581,7 @@
 
     // ==================== ENDINGS & JUMPSCARE ====================
     const jumpscareLookPos = new THREE.Vector3();
-    function triggerJumpscare() {
+    function triggerJumpscare(cause = 'open') {
       gameState.ended = true;
       gameState.running = false;
       hudEl.classList.remove('visible');
@@ -6466,16 +7589,22 @@
       audio.playJumpscare();
 
       jumpscareLookPos.copy(sirenHead.root.position);
-      jumpscareLookPos.y = 9.8;
+      jumpscareLookPos.y = cause === 'roofless' ? 7.2 : 9.8;
       camera.lookAt(jumpscareLookPos);
       dangerOverlay.style.opacity = '0.95';
-      staticOverlay.style.opacity = '0.62';
+      staticOverlay.style.opacity = '0.35';
+
+      const deathTexts = {
+        roofless: 'Заброшка оказалась смертельной ловушкой: без крыши четырёхметровые стены для 12-метрового монстра — просто открытая коробка. Сиреноголовый наклонился сверху и схватил тебя. Укрывайся только в своём доме или в укреплённом доме Виктора!',
+        window_reach: 'Длинные костлявые руки Сиреноголового достают на пять метров! Ты стоял слишком близко к окну или открытой двери. В следующий раз закрой дверь, отойди вглубь комнаты (дальше 3 метров от окон) и выключи фонарик.',
+        open: 'Оглушительный рёв двух металлических рупоров разорвал ночную тишину. Совет: не держи свет фонаря на его рупорах, не бегай ближе 35 м и не подходи к «столбам» ближе 11 м — при погоне беги в свой дом или к Виктору и закрой дверь!'
+      };
 
       setTimeout(() => {
         triggerEnding(
           'ЗАПИСЬ ПРЕРВАНА • КОНЦОВКА 3',
           'ВЫ ПОГИБЛИ',
-          'Оглушительный рёв двух металлических рупоров разорвал тишину леса. Последнее, что ты услышал перед темнотой — твой собственный голос, повторяемый чужим динамиком в чаще. Совет: разведывай лес днём, а ночью не смотри наверх на столбы и прячься в кустах без фонаря.',
+          deathTexts[cause] || deathTexts.open,
           true
         );
       }, 1150);
@@ -6795,10 +7924,13 @@
       pos.z = Math.max(-128, Math.min(44, pos.z));
       const rSq = radius * radius;
 
+      const footY = pos.y || 0;
+      const headY = footY + 1.58;
       for (let i = 0; i < colliders.length; i++) {
         const c = colliders[i];
         if (!c.enabled) continue;
         if (c.type === 'box') {
+          if (headY <= c.minY || footY >= c.maxY) continue;
           const cx = Math.max(c.minX, Math.min(pos.x, c.maxX));
           const cz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
           const dx = pos.x - cx;
@@ -6833,6 +7965,84 @@
             const push = minD - dist;
             pos.x += (dx / dist) * push;
             pos.z += (dz / dist) * push;
+          }
+        }
+      }
+    }
+
+    // Solid collision resolution for Siren Head so he NEVER passes through houses, walls, towers, or trees!
+    function isMonsterPosBlocked(px, pz, radius = 1.05) {
+      if (px < -70 || px > 70 || pz < -126 || pz > 42) return true;
+      const rSq = radius * radius;
+      for (let i = 0; i < monsterColliders.length; i++) {
+        const c = monsterColliders[i];
+        const cx = Math.max(c.minX, Math.min(px, c.maxX));
+        const cz = Math.max(c.minZ, Math.min(pz, c.maxZ));
+        const dx = px - cx;
+        const dz = pz - cz;
+        if (dx * dx + dz * dz < rSq) return true;
+      }
+      for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i];
+        if (!c.enabled) continue;
+        if (c.type === 'circle' && c.r >= 0.35) {
+          const dx = px - c.x;
+          const dz = pz - c.z;
+          const minD = c.r + radius * 0.72;
+          if (dx * dx + dz * dz < minD * minD) return true;
+        }
+      }
+      return false;
+    }
+
+    function resolveMonsterCollisions(pos, radius = 1.05) {
+      pos.x = Math.max(-70, Math.min(70, pos.x));
+      pos.z = Math.max(-126, Math.min(42, pos.z));
+      const rSq = radius * radius;
+
+      // 2 passes to cleanly resolve building corners without clipping
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < monsterColliders.length; i++) {
+          const c = monsterColliders[i];
+          const cx = Math.max(c.minX, Math.min(pos.x, c.maxX));
+          const cz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+          const dx = pos.x - cx;
+          const dz = pos.z - cz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < rSq) {
+            if (distSq < 0.00001) {
+              // Inside box fallback: push out along nearest face
+              const dL = Math.abs(pos.x - c.minX);
+              const dR = Math.abs(c.maxX - pos.x);
+              const dT = Math.abs(pos.z - c.minZ);
+              const dB = Math.abs(c.maxZ - pos.z);
+              const m = Math.min(dL, dR, dT, dB);
+              if (m === dL) pos.x = c.minX - radius;
+              else if (m === dR) pos.x = c.maxX + radius;
+              else if (m === dT) pos.z = c.minZ - radius;
+              else pos.z = c.maxZ + radius;
+            } else {
+              const dist = Math.sqrt(distSq);
+              const push = radius - dist;
+              pos.x += (dx / dist) * push;
+              pos.z += (dz / dist) * push;
+            }
+          }
+        }
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (!c.enabled) continue;
+          if (c.type === 'circle' && c.r >= 0.35) {
+            const dx = pos.x - c.x;
+            const dz = pos.z - c.z;
+            const minD = c.r + radius * 0.72;
+            const distSq = dx * dx + dz * dz;
+            if (distSq < minD * minD) {
+              const dist = Math.sqrt(distSq) || 0.0001;
+              const push = minD - dist;
+              pos.x += (dx / dist) * push;
+              pos.z += (dz / dist) * push;
+            }
           }
         }
       }
@@ -6894,6 +8104,14 @@
     const tmpDir = new THREE.Vector3();
     const tmpToObj = new THREE.Vector3();
     const tmpCamWorldPos = new THREE.Vector3();
+    const shelterInfo = {
+      inReliableShelter: false,
+      inRooflessRuins: false,
+      doorClosed: false,
+      inDeepSafeZone: false,
+      nearUnboardedWindow: false,
+      nearOpenDoorway: false
+    };
 
     let audioTimer = 0;
     let interactTimer = 0;
@@ -6985,6 +8203,14 @@
         }
       }
 
+      if (viktorDoorPivot) {
+        const targetRotV = viktorDoorOpen ? -1.45 : 0;
+        const diffV = targetRotV - viktorDoorPivot.rotation.y;
+        if (Math.abs(diffV) > 0.002) {
+          viktorDoorPivot.rotation.y += diffV * Math.min(1, dt * 6);
+        }
+      }
+
       const px = playerHolder.position.x;
       const pz = playerHolder.position.z;
 
@@ -7061,16 +8287,78 @@
           }
         }
 
+        // Smooth vertical floor & staircase ramp elevation (supports 2nd floors & attic!)
+        const targetFloorY = getWalkableFloorHeight(playerHolder.position.x, playerHolder.position.z, playerHolder.position.y);
+        const dyFloor = targetFloorY - playerHolder.position.y;
+        const elevRate = dyFloor >= 0 ? 15 : 18;
+        playerHolder.position.y += dyFloor * Math.min(1, dt * elevRate);
+        if (Math.abs(targetFloorY - playerHolder.position.y) < 0.005) {
+          playerHolder.position.y = targetFloorY;
+        }
+
         const targetH = gameState.crouching ? 0.98 : 1.68;
         camHeight += (targetH - camHeight) * Math.min(1, dt * 8);
         const stepDrop = stepShake ? -Math.sin((gameState.stepShakeTimer / 0.26) * Math.PI) * stepShake * 1.45 : 0;
         cameraPitchHolder.position.y = camHeight + (moving ? Math.sin(bobPhase) * (wantSprint ? 0.08 : 0.04) : 0) + stepDrop;
 
         const curPx = playerHolder.position.x;
+        const curPy = playerHolder.position.y;
         const curPz = playerHolder.position.z;
 
-        // Zone checks: Player House, Village, Meadow Outskirts, or Forest
-        const inPlayerHouse = Math.abs(curPx) < 4.1 && Math.abs(curPz - 6) < 3.6;
+        // Zone checks:
+        // 1) Compact 2-story + Attic Player House (0, 6), w=5.2, d=5.8
+        // 2) Viktor's Fortified House (21, 4), w=7.6, d=6.6
+        // 3) Massive 2-story Abandoned House (-22, 4), w=11.6, d=6.8:
+        //    - West half (local x < +0.35) has ROOF BREACH (DEATH TRAP if Siren Head catches you there!)
+        //    - East half (local x >= +0.35) has INTACT ROOF (safe cover if away from windows & light OFF!)
+        const inPlayerHouse = Math.abs(curPx) < 2.65 && Math.abs(curPz - 6) < 2.95;
+        const inPlayerAttic = inPlayerHouse && curPy > 5.0;
+        const inPlayerFloor2 = inPlayerHouse && curPy > 2.3 && curPy <= 5.0;
+
+        const inViktorHouse = Math.abs(curPx - 21) < 3.7 && Math.abs(curPz - 4) < 3.2;
+
+        const inAbandonedHouse = Math.abs(curPx - ABANDONED_POS.x) < 5.7 && Math.abs(curPz - ABANDONED_POS.z) < 3.35;
+        const abLocalX = curPx - ABANDONED_POS.x;
+        const inAbandonedBreach = inAbandonedHouse && (abLocalX < 0.35);
+        const inAbandonedIntactRoof = inAbandonedHouse && (abLocalX >= 0.35);
+
+        const inReliableShelter = inPlayerHouse || inViktorHouse || inAbandonedIntactRoof;
+
+        let doorClosed = false;
+        let inDeepSafeZone = false;
+        let nearUnboardedWindow = false;
+        let nearOpenDoorway = false;
+
+        if (inPlayerHouse) {
+          doorClosed = !frontDoorOpen || curPy > 2.3; // 2nd floor & attic are above the ground-floor door
+          const distFromFront = curPz - 3.1; // front wall z = 3.1
+          const distFromDoor = Math.hypot(curPx + 0.6, curPz - 3.1);
+          nearOpenDoorway = frontDoorOpen && curPy < 2.0 && distFromDoor < 2.3;
+          nearUnboardedWindow = distFromFront < 2.1 && Math.abs(curPx) < 2.2;
+          inDeepSafeZone = distFromFront >= 2.1 || curPy > 2.3;
+        } else if (inViktorHouse) {
+          doorClosed = !viktorDoorOpen;
+          const distFromFront = curPz - 0.7;
+          const distFromDoor = Math.hypot(curPx - 21, curPz - 0.7);
+          nearOpenDoorway = viktorDoorOpen && distFromDoor < 2.6;
+          nearUnboardedWindow = false;
+          inDeepSafeZone = distFromFront >= 2.4;
+        } else if (inAbandonedIntactRoof) {
+          // Under the intact eastern roof half of the massive abandoned house
+          doorClosed = false;
+          const distFromFront = curPz - (ABANDONED_POS.z - 3.4);
+          nearOpenDoorway = false;
+          nearUnboardedWindow = distFromFront < 2.2 && Math.abs(abLocalX - 3.4) < 1.5;
+          inDeepSafeZone = distFromFront >= 2.2 && abLocalX >= 0.8;
+        }
+
+        shelterInfo.inReliableShelter = inReliableShelter;
+        shelterInfo.inRooflessRuins = inAbandonedBreach;
+        shelterInfo.doorClosed = doorClosed;
+        shelterInfo.inDeepSafeZone = inDeepSafeZone;
+        shelterInfo.nearUnboardedWindow = nearUnboardedWindow;
+        shelterInfo.nearOpenDoorway = nearOpenDoorway;
+
         const inVillage = curPz > -25;
         const inMeadow = curPz <= -25 && curPz > -46;
 
@@ -7089,24 +8377,59 @@
         const sirenDist = sirenHead.update(
           dt,
           playerHolder.position,
-          inPlayerHouse,
-          inBush,
+          shelterInfo,
           wantSprint,
           gameState.flashlightOn,
           currentDayFactor,
           playerYaw,
-          playerPitch
+          playerPitch,
+          moving,
+          gameState.crouching
         );
 
         // Zone & Stealth Badge
-        const inAbandonedHouse = Math.abs(curPx - ABANDONED_POS.x) < 3.7 && Math.abs(curPz - ABANDONED_POS.z) < 3.2;
-        let nextStealth = inPlayerHouse ? 'В ДОМЕ' : (inAbandonedHouse ? 'В ЗАБРОШКЕ' : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ')));
+        let nextStealth = inPlayerAttic
+          ? 'ЧЕРДАК ДОМА'
+          : (inPlayerFloor2
+              ? '2-Й ЭТАЖ ДОМА'
+              : (inPlayerHouse
+                  ? 'В ДОМЕ'
+                  : (inViktorHouse
+                      ? 'У ВИКТОРА'
+                      : (inAbandonedBreach
+                          ? 'ЗАБРОШКА (ПРОЛОМ КРЫШИ)'
+                          : (inAbandonedIntactRoof
+                              ? (curPy > 2.5 ? 'ЗАБРОШКА • 2 ЭТАЖ' : 'ЗАБРОШКА (ПОД КРЫШЕЙ)')
+                              : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ')))))));
         let nextStealthCls = 'stealth-badge';
         if (isPlayerStunned) {
           nextStealth = 'ОГЛУШЁН СИРЕНОЙ!';
           nextStealthCls = 'stealth-badge danger';
         } else if (sirenHead.state === 'chase') {
-          nextStealth = 'БЕГИ!';
+          if (inAbandonedBreach) {
+            nextStealth = 'ПРОЛОМ В КРЫШЕ! ЛОВУШКА!';
+            nextStealthCls = 'stealth-badge danger';
+          } else if (inReliableShelter) {
+            if (nearOpenDoorway && !doorClosed) {
+              nextStealth = 'ЗАКРОЙ ДВЕРЬ!';
+              nextStealthCls = 'stealth-badge danger';
+            } else if (nearUnboardedWindow && gameState.flashlightOn) {
+              nextStealth = 'ОТОЙДИ ОТ ОКНА / СВЕТ!';
+              nextStealthCls = 'stealth-badge danger';
+            } else if (!doorClosed && (!inDeepSafeZone || gameState.flashlightOn)) {
+              nextStealth = inAbandonedIntactRoof ? 'ВГЛУБЬ И ВЫКЛЮЧИ СВЕТ!' : 'ЗАКРОЙ ДВЕРЬ ИЛИ ВГЛУБЬ!';
+              nextStealthCls = 'stealth-badge danger';
+            } else {
+              const secLeft = Math.max(1, Math.ceil(6.0 - sirenHead.shelterWaitTimer));
+              nextStealth = `В УКРЫТИИ (${secLeft}с...)`;
+              nextStealthCls = 'stealth-badge hidden-bush';
+            }
+          } else {
+            nextStealth = 'БЕГИ В ДОМ / К ВИКТОРУ!';
+            nextStealthCls = 'stealth-badge danger';
+          }
+        } else if (sirenHead.lightExposureTimer > 0.35) {
+          nextStealth = 'УБЕРИ ЛУЧ С РУПОРОВ!';
           nextStealthCls = 'stealth-badge danger';
         } else if (inBush) {
           nextStealth = 'СКРЫТ В КУСТАХ';
@@ -7174,14 +8497,20 @@
         audio.updateEnvironmentAndPlayer(
           dt,
           moving && !isPlayerStunned,
-          inPlayerHouse,
+          inReliableShelter,
           wantSprint,
           gameState.crouching,
           sirenDist,
           currentDayFactor,
           false
         );
-        audio.updateMonsterAudio(dt, sirenHead.state, sirenHead.ambushZone, gameState.jammerActive);
+        audio.updateMonsterAudio(
+          dt,
+          sirenHead.state,
+          sirenHead.ambushZone,
+          gameState.jammerActive,
+          sirenHead.waitingOutsideShelter
+        );
 
         interactTimer += dt;
         if (interactTimer >= 0.065) {
@@ -7237,7 +8566,7 @@
       }
 
       // Update Day-Night visuals, nearest pooled lights, dynamic fir culling & abandoned interior culling
-      updateDayNightCycle(gameState.timeMinutes, playerHolder.position.x, playerHolder.position.z);
+      updateDayNightCycle(gameState.timeMinutes, playerHolder.position.x, playerHolder.position.z, t);
       updatePooledLights(t, playerHolder.position.x, playerHolder.position.z, currentNightLevel);
       updateVisibleFirTrees(playerHolder.position.x, playerHolder.position.z, playerYaw, false);
       updateVisibleVegetation(playerHolder.position.x, playerHolder.position.z, playerYaw, false);
@@ -7258,7 +8587,7 @@
       if (abandonedInteriorGroup) {
         const adx = playerHolder.position.x - ABANDONED_POS.x;
         const adz = playerHolder.position.z - ABANDONED_POS.z;
-        abandonedInteriorGroup.visible = (adx * adx + adz * adz) < 900;
+        abandonedInteriorGroup.visible = (adx * adx + adz * adz) < 1156;
       }
 
       if (window.playerHouseInteriorGroup) {
@@ -7271,7 +8600,7 @@
         radarTimer += dt;
         if (radarTimer >= 0.05) {
           radarTimer = 0;
-          const sDist = Math.hypot(playerHolder.position.x - sirenHead.root.position.x, playerHolder.position.z - sirenHead.root.position.z);
+          const sDist = sirenHead.root.visible ? Math.hypot(playerHolder.position.x - sirenHead.root.position.x, playerHolder.position.z - sirenHead.root.position.z) : 999;
           const rDist = Math.hypot(playerHolder.position.x - RADIO_POS.x, playerHolder.position.z - RADIO_POS.z);
           drawRadar(t, sDist, rDist);
         }

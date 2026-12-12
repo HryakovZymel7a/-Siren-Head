@@ -67,10 +67,10 @@
       contain: strict;
     }
 
-    canvas {
+    #game-container canvas {
       display: block;
-      width: 100%;
-      height: 100%;
+      width: 100% !important;
+      height: 100% !important;
       touch-action: none;
     }
 
@@ -1790,7 +1790,11 @@
       depth: true,
       powerPreference: 'high-performance'
     });
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    const initW = container.clientWidth || window.innerWidth;
+    const initH = container.clientHeight || window.innerHeight;
+    renderer.setSize(initW, initH, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
     renderer.shadowMap.enabled = false;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1987,10 +1991,22 @@
       return 'med';
     }
 
+    let lastViewW = 0;
+    let lastViewH = 0;
+
+    function getViewportSize() {
+      const w = container.clientWidth || window.innerWidth || 1;
+      const h = container.clientHeight || window.innerHeight || 1;
+      return [w, h];
+    }
+
     function setCanvasResolution(dpr) {
       perfState.currentDpr = dpr;
+      const [w, h] = getViewportSize();
+      lastViewW = w;
+      lastViewH = h;
       renderer.setPixelRatio(dpr);
-      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.setSize(w, h, false);
     }
 
     function applyQualityPreset(key) {
@@ -2033,11 +2049,27 @@
     }
 
     function onResize() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      camera.aspect = w / Math.max(1, h);
+      const [w, h] = getViewportSize();
+      if (w <= 0 || h <= 0) return;
+      lastViewW = w;
+      lastViewH = h;
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(perfState.currentDpr);
       renderer.setSize(w, h, false);
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        checkGuards();
+        onResize();
+      }).observe(container);
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        checkGuards();
+        onResize();
+      });
     }
 
     // ==================== WORLD COLLIDERS & INTERACTABLES ====================
@@ -3196,6 +3228,7 @@
         showIntroStep(introIndex);
       } else {
         introScreen.classList.remove('show');
+        onResize();
         startGamePlay();
       }
     });
@@ -3920,6 +3953,9 @@
         }
       }
 
+      if (window.innerWidth !== lastViewW || window.innerHeight !== lastViewH) {
+        onResize();
+      }
       renderer.render(scene, camera);
     }
 

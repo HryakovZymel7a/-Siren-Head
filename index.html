@@ -21,25 +21,62 @@
   </script>
 
   <style>
+    /* ==================== LOCAL HORROR FONTS (fonts/) ==================== */
+    @font-face {
+      font-family: 'HorrorDisplay';
+      src: url('fonts/RuslanDisplay-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'HorrorMarker';
+      src: url('fonts/Caveat-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'HorrorHand';
+      src: url('fonts/BadScript-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'HorrorUI';
+      src: url('fonts/Neucha-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
       --safe-l: env(safe-area-inset-left, 0px);
       --safe-r: env(safe-area-inset-right, 0px);
       --safe-t: env(safe-area-inset-top, 0px);
       --safe-b: env(safe-area-inset-bottom, 0px);
-      --accent: #d94136;
-      --amber: #e8a43a;
-      --green: #38c972;
-      --blue: #58a6ff;
-      --panel: rgba(8, 11, 16, 0.86);
-      --border: rgba(255, 255, 255, 0.15);
-      --text: #eef1f4;
-      --muted: #98a4b2;
+      --panel: rgba(7, 8, 10, 0.85);
+      --panel-solid: rgba(7, 8, 10, 0.94);
+      --border: rgba(216, 212, 200, 0.25);
+      --border-strong: rgba(216, 212, 200, 0.45);
+      --paper: #d8d4c8;
+      --paper-muted: rgba(216, 212, 200, 0.64);
+      --blood: #9e1818;
+      --blood-dark: #5e0d0d;
+      --blood-bg: rgba(158, 24, 24, 0.34);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      border-radius: 0 !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none;
       user-select: none;
@@ -50,9 +87,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #040608;
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #040506;
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace, sans-serif;
       touch-action: none;
       position: fixed;
       inset: 0;
@@ -64,7 +101,7 @@
       width: 100vw;
       height: 100dvh;
       overflow: hidden;
-      background: #040608;
+      background: #040506;
       contain: strict;
     }
 
@@ -75,13 +112,59 @@
       touch-action: none;
     }
 
-    /* Post-FX overlays */
+    /* ==================== VHS CAMERA OVERLAYS (ZERO GPU STALL) ==================== */
     #vignette {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at center, transparent 52%, rgba(0, 0, 0, 0.66) 100%);
+      background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.52) 78%, rgba(0, 0, 0, 0.88) 100%);
       z-index: 5;
+    }
+
+    #vhs-scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px,
+        rgba(216, 212, 200, 0.025) 4px
+      );
+      opacity: 0.72;
+    }
+
+    #vhs-rec {
+      position: fixed;
+      top: calc(10px + var(--safe-t));
+      right: calc(14px + var(--safe-r));
+      z-index: 32;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 7px;
+      background: rgba(7, 8, 10, 0.65);
+      border: 1px solid rgba(216, 212, 200, 0.2);
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--paper);
+      text-transform: uppercase;
+    }
+
+    #vhs-rec .rec-dot {
+      color: var(--blood);
+      font-size: 11px;
+      line-height: 1;
+      animation: recBlink 1.15s steps(2, start) infinite;
+    }
+
+    @keyframes recBlink {
+      0% { opacity: 1; }
+      100% { opacity: 0.12; }
     }
 
     #danger-overlay {
@@ -90,7 +173,7 @@
       pointer-events: none;
       opacity: 0;
       z-index: 6;
-      background: radial-gradient(circle at center, transparent 36%, rgba(185, 16, 16, 0.72) 100%);
+      background: radial-gradient(circle at center, transparent 34%, rgba(158, 24, 24, 0.74) 100%);
       will-change: opacity;
     }
 
@@ -116,42 +199,43 @@
       transition: opacity 0.65s ease;
     }
 
-    /* Crosshair */
+    /* Crosshair (sharp square reticle) */
     #crosshair {
       position: fixed;
       left: 50%;
       top: 50%;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.62);
+      width: 5px;
+      height: 5px;
+      background: rgba(216, 212, 200, 0.68);
+      border: 1px solid rgba(7, 8, 10, 0.75);
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 10;
-      transition: transform 0.12s, background 0.12s;
+      transition: transform 0.12s, background 0.12s, border-color 0.12s;
     }
 
     #crosshair.active {
-      transform: translate(-50%, -50%) scale(1.85);
-      background: var(--amber);
-      box-shadow: 0 0 8px rgba(232, 164, 58, 0.85);
+      transform: translate(-50%, -50%) scale(1.9);
+      background: var(--blood);
+      border-color: var(--paper);
     }
 
-    /* Subtitles / Dialogue Box */
+    /* Subtitles / Protagonist Thoughts (HorrorHand) */
     #subtitle-box {
       position: fixed;
       left: 50%;
       top: calc(58px + var(--safe-t));
       transform: translateX(-50%);
-      max-width: min(580px, 76vw);
-      padding: 8px 15px;
-      border-radius: 10px;
-      background: rgba(6, 9, 14, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      max-width: min(580px, 74vw);
+      padding: 8px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blood);
       text-align: center;
-      font-size: clamp(12px, 2.2vh, 15px);
+      font-family: 'HorrorHand', cursive, serif;
+      font-size: clamp(14px, 2.7vh, 18px);
       line-height: 1.38;
-      color: #f3f6fa;
+      color: var(--paper);
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.25s ease;
@@ -162,30 +246,38 @@
       opacity: 1;
     }
 
+    #subtitle-box.warning {
+      font-family: 'HorrorDisplay', serif;
+      letter-spacing: 1px;
+      color: var(--paper);
+      border-color: var(--blood);
+      background: rgba(22, 6, 6, 0.92);
+    }
+
     /* Push Notification Banner (SMS & Emergency Alerts) */
     #sms-toast {
       position: fixed;
       left: 50%;
       top: calc(10px + var(--safe-t));
-      transform: translate3d(-50%, -150%, 0);
-      width: min(410px, 74vw);
-      background: rgba(14, 19, 27, 0.97);
-      border: 1px solid rgba(56, 201, 114, 0.55);
-      border-left: 4px solid var(--green);
-      border-radius: 12px;
+      transform: translate3d(-50%, -155%, 0);
+      width: min(410px, 72vw);
+      background: var(--panel-solid);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--paper-muted);
       padding: 8px 12px;
       display: flex;
       align-items: center;
       gap: 10px;
       z-index: 25;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78);
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
       cursor: pointer;
     }
 
     #sms-toast.alert-type {
-      border-color: rgba(217, 65, 54, 0.7);
-      border-left-color: var(--accent);
+      border-color: rgba(158, 24, 24, 0.65);
+      border-left-color: var(--blood);
+      background: rgba(18, 7, 7, 0.96);
     }
 
     #sms-toast.show {
@@ -193,18 +285,22 @@
     }
 
     #sms-toast .sms-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      background: rgba(56, 201, 114, 0.18);
+      width: 28px;
+      height: 28px;
+      background: rgba(216, 212, 200, 0.08);
+      border: 1px solid var(--border);
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      font-size: 15px;
+      font-size: 13px;
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace;
     }
 
     #sms-toast.alert-type .sms-icon {
-      background: rgba(217, 65, 54, 0.22);
+      background: var(--blood-bg);
+      border-color: var(--blood);
+      color: var(--paper);
     }
 
     #sms-toast .sms-meta {
@@ -213,19 +309,23 @@
     }
 
     #sms-toast .sms-sender {
+      font-family: 'HorrorUI', monospace;
       font-size: 11px;
-      font-weight: 800;
-      color: var(--green);
+      letter-spacing: 0.8px;
+      color: var(--paper-muted);
       text-transform: uppercase;
     }
 
     #sms-toast.alert-type .sms-sender {
-      color: #ff7b72;
+      font-family: 'HorrorDisplay', serif;
+      color: var(--blood);
+      letter-spacing: 1px;
     }
 
     #sms-toast .sms-preview {
-      font-size: 12px;
-      color: #eef1f4;
+      font-family: 'HorrorHand', cursive;
+      font-size: 14px;
+      color: var(--paper);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -250,7 +350,7 @@
       left: calc(12px + var(--safe-l));
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       max-width: 46vw;
       pointer-events: none;
     }
@@ -258,25 +358,24 @@
     .objective-pill {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-left: 3px solid var(--amber);
-      border-radius: 9px;
-      padding: 5px 10px;
+      border-left: 3px solid var(--blood);
+      padding: 6px 11px;
     }
 
     .objective-label {
-      font-size: 9px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 10px;
       text-transform: uppercase;
-      letter-spacing: 0.9px;
-      color: var(--amber);
-      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--paper-muted);
     }
 
     .objective-text {
-      font-size: clamp(11px, 2.1vh, 13px);
-      font-weight: 600;
-      color: #fff;
-      line-height: 1.25;
-      margin-top: 1px;
+      font-family: 'HorrorHand', cursive, serif;
+      font-size: clamp(13px, 2.6vh, 16px);
+      color: var(--paper);
+      line-height: 1.28;
+      margin-top: 2px;
     }
 
     .status-row {
@@ -287,78 +386,77 @@
     }
 
     .stamina-wrap {
-      width: 98px;
-      height: 7px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.14);
+      width: 100px;
+      height: 8px;
+      background: var(--panel);
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--border);
     }
 
     #stamina-bar {
       width: 100%;
       height: 100%;
-      background: linear-gradient(90deg, #e8a43a, #f2e085);
+      background: var(--blood);
       transform-origin: left center;
       will-change: transform;
     }
 
     .stealth-badge {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 99px;
-      background: rgba(12, 18, 26, 0.88);
+      font-family: 'HorrorMarker', cursive;
+      font-size: clamp(14px, 2.6vh, 17px);
+      line-height: 1;
+      padding: 3px 9px;
+      background: var(--panel);
       border: 1px solid var(--border);
-      color: var(--muted);
-      letter-spacing: 0.3px;
+      color: var(--paper);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
     }
 
     .stealth-badge.hidden-bush {
-      color: #67f0a0;
-      border-color: rgba(56, 201, 114, 0.6);
-      background: rgba(16, 48, 28, 0.9);
+      color: var(--paper);
+      border-color: var(--border-strong);
+      background: rgba(16, 18, 16, 0.9);
     }
 
     .stealth-badge.danger {
-      color: #ff6b63;
-      border-color: rgba(217, 65, 54, 0.75);
-      background: rgba(65, 12, 12, 0.9);
+      color: var(--paper);
+      border-color: var(--blood);
+      background: rgba(158, 24, 24, 0.45);
     }
 
     .time-badge {
-      font-size: 10px;
-      font-weight: 800;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(12, 18, 28, 0.88);
-      border: 1px solid rgba(110, 168, 254, 0.35);
-      color: #b6d4fe;
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      padding: 2px 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--paper);
+      letter-spacing: 0.8px;
     }
 
     #fps-badge {
-      font-size: 10px;
-      font-weight: 800;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(8, 12, 18, 0.86);
-      border: 1px solid rgba(56, 201, 114, 0.35);
-      color: #7df2aa;
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      padding: 2px 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--paper-muted);
+      letter-spacing: 0.6px;
     }
 
     #fps-badge.hidden {
       display: none;
     }
 
+    /* Top right toolbar sits right beneath ● REC indicator */
     .hud-top-right {
       position: fixed;
-      top: calc(10px + var(--safe-t));
-      right: calc(12px + var(--safe-r));
+      top: calc(38px + var(--safe-t));
+      right: calc(14px + var(--safe-r));
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       pointer-events: auto;
       z-index: 16;
     }
@@ -369,70 +467,69 @@
       gap: 5px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 10px;
       padding: 5px 8px;
-      font-size: 11px;
-      color: var(--muted);
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      color: var(--paper-muted);
     }
 
     .inv-chip {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
       padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.06);
-      color: #cfd8e3;
-      font-weight: 600;
-      font-size: 11px;
+      background: rgba(216, 212, 200, 0.05);
+      border: 1px solid rgba(216, 212, 200, 0.14);
+      color: var(--paper-muted);
+      font-size: 12px;
     }
 
     .inv-chip.has {
-      background: rgba(232, 164, 58, 0.24);
-      color: #ffd37d;
-      border: 1px solid rgba(232, 164, 58, 0.48);
+      background: var(--blood-bg);
+      color: var(--paper);
+      border-color: var(--blood);
     }
 
     .top-icon-btn {
       position: relative;
-      width: clamp(38px, 8.5vh, 45px);
-      height: clamp(38px, 8.5vh, 45px);
-      border-radius: 11px;
+      width: clamp(36px, 8.2vh, 44px);
+      height: clamp(36px, 8.2vh, 44px);
       background: var(--panel);
       border: 1px solid var(--border);
-      color: #fff;
+      color: var(--paper);
       display: grid;
       place-items: center;
       cursor: pointer;
     }
 
     .top-icon-btn:active {
-      transform: scale(0.92);
-      background: rgba(255, 255, 255, 0.16);
+      transform: scale(0.94);
+      background: var(--blood-bg);
+      border-color: var(--blood);
     }
 
     .top-icon-btn svg {
-      width: 20px;
-      height: 20px;
+      width: 19px;
+      height: 19px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      stroke-width: 1.9;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
     }
 
     .notif-dot {
       position: absolute;
-      top: -3px;
-      right: -3px;
+      top: -5px;
+      right: -5px;
       min-width: 17px;
       height: 17px;
       padding: 0 4px;
-      border-radius: 99px;
-      background: var(--accent);
-      color: #fff;
-      font-size: 10px;
-      font-weight: 800;
+      background: var(--blood);
+      border: 1px solid var(--paper);
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace;
+      font-size: 11px;
       display: none;
       place-items: center;
     }
@@ -441,7 +538,7 @@
       display: grid;
     }
 
-    /* ==================== MOBILE CONTROLS ==================== */
+    /* ==================== MOBILE CONTROLS (SHARP ANALOG / TACTICAL) ==================== */
     #touch-look-zone {
       position: fixed;
       top: 0;
@@ -466,128 +563,123 @@
 
     #joystick-base {
       position: absolute;
-      left: calc(26px + var(--safe-l));
+      left: calc(24px + var(--safe-l));
       bottom: calc(22px + var(--safe-b));
-      width: clamp(104px, 25vh, 130px);
-      height: clamp(104px, 25vh, 130px);
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 2px solid rgba(255, 255, 255, 0.24);
+      width: clamp(102px, 24vh, 126px);
+      height: clamp(102px, 24vh, 126px);
+      background: rgba(7, 8, 10, 0.56);
+      border: 1px solid rgba(216, 212, 200, 0.28);
       pointer-events: none;
-      opacity: 0.72;
+      opacity: 0.78;
     }
 
     #joystick-base.active {
-      opacity: 0.96;
-      border-color: rgba(232, 164, 58, 0.6);
+      opacity: 0.98;
+      border-color: var(--blood);
     }
 
     #joystick-knob {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 44%;
-      height: 44%;
-      border-radius: 50%;
+      width: 40%;
+      height: 40%;
       transform: translate3d(-50%, -50%, 0);
-      background: rgba(220, 230, 240, 0.52);
-      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      background: rgba(216, 212, 200, 0.28);
+      border: 1px solid rgba(216, 212, 200, 0.6);
       will-change: transform;
     }
 
+    /* Strict square/rectangular right-side action buttons (СВЕТ, ТИХО, БЕГ) */
     #action-cluster {
       position: fixed;
-      right: calc(18px + var(--safe-r));
+      right: calc(16px + var(--safe-r));
       bottom: calc(18px + var(--safe-b));
-      width: clamp(166px, 39vh, 210px);
-      height: clamp(148px, 35vh, 188px);
+      width: clamp(148px, 34vh, 184px);
+      height: clamp(134px, 31vh, 166px);
       z-index: 14;
       pointer-events: none;
     }
 
     .act-btn {
       position: absolute;
-      width: clamp(50px, 12.2vh, 62px);
-      height: clamp(50px, 12.2vh, 62px);
-      border-radius: 50%;
-      background: rgba(10, 14, 20, 0.82);
-      border: 1.8px solid rgba(255, 255, 255, 0.26);
-      color: #eef1f4;
+      width: clamp(64px, 15vh, 80px);
+      height: clamp(54px, 12.6vh, 66px);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--paper);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 1px;
+      gap: 2px;
       pointer-events: auto;
       touch-action: manipulation;
     }
 
     .act-btn svg {
-      width: 21px;
-      height: 21px;
+      width: 19px;
+      height: 19px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      stroke-width: 1.8;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
     }
 
     .act-btn span {
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      letter-spacing: 1px;
       text-transform: uppercase;
-      opacity: 0.9;
+      color: var(--paper);
     }
 
     .act-btn:active {
-      transform: scale(0.91);
+      transform: scale(0.95);
     }
 
-    .act-btn.on {
-      background: rgba(232, 164, 58, 0.3);
-      border-color: var(--amber);
-      color: #ffe2a8;
-    }
-
+    .act-btn.on,
     .act-btn.crouch-on {
-      background: rgba(56, 201, 114, 0.28);
-      border-color: var(--green);
-      color: #aef7cb;
+      background: var(--blood-bg);
+      border-color: var(--blood);
+      color: var(--paper);
     }
 
     #btn-sprint {
       right: 0;
-      bottom: 6px;
-      width: clamp(58px, 14vh, 70px);
-      height: clamp(58px, 14vh, 70px);
+      bottom: 0;
+      height: clamp(60px, 14vh, 74px);
     }
 
     #btn-crouch {
-      right: clamp(72px, 17.5vh, 88px);
-      bottom: 2px;
+      left: 0;
+      bottom: 0;
+      height: clamp(60px, 14vh, 74px);
     }
 
     #btn-flash {
-      right: 4px;
-      bottom: clamp(78px, 19vh, 96px);
+      right: 0;
+      top: 0;
     }
 
+    /* Context Interact Button (Sharp Analog Tape Plate) */
     #btn-interact {
       position: fixed;
       left: 50%;
       bottom: calc(20px + var(--safe-b));
       transform: translate3d(-50%, 0, 0);
-      min-width: clamp(144px, 34vh, 195px);
+      min-width: clamp(150px, 34vh, 200px);
       max-width: 46vw;
-      height: clamp(44px, 10.5vh, 52px);
+      height: clamp(42px, 10vh, 50px);
       padding: 0 18px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, #e8a43a, #cc7022);
-      border: 2px solid #ffe4a8;
-      color: #120d05;
-      font-weight: 800;
-      font-size: clamp(12px, 2.4vh, 14px);
+      background: rgba(18, 7, 7, 0.92);
+      border: 1px solid var(--blood);
+      border-left: 4px solid var(--blood);
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace;
+      font-size: clamp(13px, 2.6vh, 16px);
+      letter-spacing: 0.7px;
       display: none;
       align-items: center;
       justify-content: center;
@@ -595,7 +687,6 @@
       pointer-events: auto;
       z-index: 16;
       white-space: nowrap;
-      box-shadow: 0 4px 18px rgba(232, 164, 58, 0.55);
     }
 
     #btn-interact.show {
@@ -603,7 +694,8 @@
     }
 
     #btn-interact:active {
-      transform: translate3d(-50%, 0, 0) scale(0.94);
+      transform: translate3d(-50%, 0, 0) scale(0.96);
+      background: var(--blood);
     }
 
     /* ==================== MODALS & SCREENS ==================== */
@@ -614,7 +706,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      background: rgba(3, 5, 8, 0.93);
+      background: rgba(4, 5, 6, 0.94);
       padding: calc(14px + var(--safe-t)) calc(18px + var(--safe-r)) calc(14px + var(--safe-b)) calc(18px + var(--safe-l));
     }
 
@@ -623,7 +715,7 @@
     }
 
     #title-screen {
-      background: radial-gradient(circle at 72% 45%, rgba(125, 22, 18, 0.28), rgba(4, 6, 9, 0.98) 65%);
+      background: radial-gradient(circle at 70% 45%, rgba(92, 14, 14, 0.24), rgba(4, 5, 6, 0.98) 68%);
     }
 
     .title-layout {
@@ -635,57 +727,57 @@
     }
 
     .title-kicker {
-      font-size: 10px;
-      letter-spacing: 3px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      letter-spacing: 2.4px;
       text-transform: uppercase;
-      color: var(--accent);
-      font-weight: 800;
+      color: var(--blood);
       margin-bottom: 6px;
     }
 
     .title-main {
+      font-family: 'HorrorDisplay', serif;
       font-size: clamp(24px, 6.2vh, 42px);
-      line-height: 1.04;
-      font-weight: 900;
-      letter-spacing: 1px;
-      color: #fff;
-      text-shadow: 0 0 24px rgba(217, 65, 54, 0.45);
+      line-height: 1.08;
+      font-weight: 400;
+      letter-spacing: 1.2px;
+      color: var(--paper);
+      text-shadow: 0 2px 14px rgba(158, 24, 24, 0.45);
     }
 
     .title-sub {
-      margin-top: 8px;
-      font-size: clamp(11px, 2.3vh, 14px);
-      line-height: 1.45;
-      color: #b7c2cf;
+      font-family: 'HorrorHand', cursive, serif;
+      margin-top: 10px;
+      font-size: clamp(13px, 2.6vh, 17px);
+      line-height: 1.42;
+      color: var(--paper-muted);
     }
 
     .asset-status {
-      margin-top: 10px;
+      margin-top: 12px;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       padding: 4px 10px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      font-size: 11px;
-      color: #9fb0c4;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      color: var(--paper-muted);
     }
 
     .asset-dot {
       width: 7px;
       height: 7px;
-      border-radius: 50%;
-      background: var(--amber);
+      background: var(--paper-muted);
     }
 
-    .asset-dot.ok { background: var(--green); }
-    .asset-dot.fallback { background: #64a5ff; }
+    .asset-dot.ok { background: var(--paper); }
+    .asset-dot.fallback { background: var(--blood); }
 
     .title-card {
-      background: rgba(12, 16, 23, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -694,57 +786,75 @@
 
     .btn-primary {
       width: 100%;
-      padding: clamp(11px, 2.6vh, 15px) 18px;
-      border-radius: 12px;
-      border: none;
-      background: linear-gradient(135deg, #d94136, #9c1f17);
-      color: #fff;
-      font-size: clamp(13px, 2.7vh, 16px);
-      font-weight: 800;
-      letter-spacing: 0.8px;
+      padding: clamp(9px, 2.2vh, 13px) 16px;
+      border: 1px solid var(--blood);
+      background: rgba(158, 24, 24, 0.78);
+      color: var(--paper);
+      font-family: 'HorrorMarker', cursive;
+      font-size: clamp(20px, 4.2vh, 26px);
+      line-height: 1.05;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
       cursor: pointer;
     }
 
     .btn-primary:active {
       transform: scale(0.97);
+      background: var(--blood);
     }
 
     .btn-secondary {
       width: 100%;
-      padding: 9px 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.07);
-      color: #e6edf5;
-      font-size: 12px;
-      font-weight: 700;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--paper);
+      font-family: 'HorrorMarker', cursive;
+      font-size: clamp(18px, 3.6vh, 22px);
+      line-height: 1.05;
+      letter-spacing: 1px;
+      text-transform: uppercase;
       cursor: pointer;
+    }
+
+    .btn-secondary:active {
+      background: var(--blood-bg);
+      border-color: var(--blood);
     }
 
     .controls-mini {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      font-size: 11px;
-      color: #9ba8b8;
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      color: var(--paper-muted);
     }
 
     .controls-mini div {
-      background: rgba(255, 255, 255, 0.04);
-      border-radius: 8px;
+      background: rgba(216, 212, 200, 0.03);
+      border: 1px solid rgba(216, 212, 200, 0.14);
       padding: 6px 8px;
     }
 
     .controls-mini b {
-      color: #eef1f4;
+      color: var(--paper);
       display: block;
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+    }
+
+    #device-tier-hint {
+      font-family: 'HorrorUI', monospace;
       font-size: 11px;
+      color: var(--paper-muted);
+      text-align: center;
     }
 
     /* Intro */
     #intro-screen {
-      background: #020305;
+      background: #030405;
       z-index: 35;
     }
 
@@ -758,25 +868,26 @@
     }
 
     .intro-step-label {
-      font-size: 11px;
-      letter-spacing: 2.5px;
+      font-family: 'HorrorDisplay', serif;
+      font-size: 13px;
+      letter-spacing: 2.2px;
       text-transform: uppercase;
-      color: var(--amber);
-      font-weight: 700;
+      color: var(--blood);
     }
 
     .intro-text {
-      font-size: clamp(14px, 3.2vh, 20px);
-      line-height: 1.5;
-      color: #f0f4f8;
+      font-family: 'HorrorHand', cursive, serif;
+      font-size: clamp(16px, 3.4vh, 22px);
+      line-height: 1.48;
+      color: var(--paper);
       min-height: 70px;
     }
 
     .intro-sms-card {
-      width: min(360px, 82vw);
-      background: #101720;
-      border: 1px solid rgba(56, 201, 114, 0.5);
-      border-radius: 14px;
+      width: min(380px, 82vw);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blood);
       padding: 12px 15px;
       text-align: left;
       display: none;
@@ -784,6 +895,20 @@
 
     .intro-sms-card.show {
       display: block;
+    }
+
+    .intro-sms-sender {
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      color: var(--blood);
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+
+    .intro-sms-body {
+      font-family: 'HorrorHand', cursive;
+      font-size: 18px;
+      color: var(--paper);
     }
 
     /* Phone Modal */
@@ -794,17 +919,16 @@
     .phone-frame {
       width: min(660px, 92vw);
       height: min(335px, 86dvh);
-      background: #0c1118;
-      border: 2px solid #273240;
-      border-radius: 20px;
+      background: var(--panel-solid);
+      border: 1px solid var(--border-strong);
       display: grid;
-      grid-template-columns: 168px 1fr;
+      grid-template-columns: 172px 1fr;
       overflow: hidden;
     }
 
     .phone-sidebar {
-      background: #080c11;
-      border-right: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(4, 5, 7, 0.96);
+      border-right: 1px solid var(--border);
       padding: 11px;
       display: flex;
       flex-direction: column;
@@ -812,23 +936,23 @@
     }
 
     .phone-header-time {
-      font-size: 11px;
-      color: var(--muted);
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      color: var(--paper-muted);
       display: flex;
       justify-content: space-between;
-      padding-bottom: 5px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
     }
 
     .phone-tab {
       width: 100%;
       padding: 8px 9px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.04);
-      color: #c2cdd9;
-      font-size: 11.5px;
-      font-weight: 700;
+      border: 1px solid rgba(216, 212, 200, 0.14);
+      background: rgba(216, 212, 200, 0.03);
+      color: var(--paper-muted);
+      font-family: 'HorrorUI', monospace;
+      font-size: 13px;
       text-align: left;
       cursor: pointer;
       display: flex;
@@ -837,18 +961,17 @@
     }
 
     .phone-tab.active {
-      background: rgba(232, 164, 58, 0.18);
-      border-color: rgba(232, 164, 58, 0.45);
-      color: #ffe0a3;
+      background: var(--blood-bg);
+      border-color: var(--blood);
+      color: var(--paper);
     }
 
     .tab-pill {
-      background: var(--accent);
-      color: #fff;
-      font-size: 10px;
-      font-weight: 800;
+      background: var(--blood);
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace;
+      font-size: 11px;
       padding: 1px 6px;
-      border-radius: 99px;
       display: none;
     }
 
@@ -858,13 +981,14 @@
 
     .phone-close-btn {
       margin-top: auto;
-      padding: 8px;
-      border-radius: 10px;
-      border: 1px solid rgba(217, 65, 54, 0.45);
-      background: rgba(217, 65, 54, 0.16);
-      color: #ff9c95;
-      font-weight: 700;
-      font-size: 12px;
+      padding: 7px 9px;
+      border: 1px solid var(--blood);
+      background: var(--blood-bg);
+      color: var(--paper);
+      font-family: 'HorrorMarker', cursive;
+      font-size: 18px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
       cursor: pointer;
     }
 
@@ -889,55 +1013,66 @@
     }
 
     .sms-bubble {
-      background: #151e29;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-left: 3px solid var(--green);
-      border-radius: 11px;
+      background: rgba(14, 15, 18, 0.9);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--paper-muted);
       padding: 9px 12px;
     }
 
     .sms-bubble.alert-card {
-      background: #1f1417;
-      border-left-color: var(--accent);
-      border-color: rgba(217, 65, 54, 0.35);
+      background: rgba(24, 8, 8, 0.92);
+      border-color: rgba(158, 24, 24, 0.55);
+      border-left: 3px solid var(--blood);
     }
 
     .sms-bubble .from {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--green);
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      color: var(--paper-muted);
       display: flex;
       justify-content: space-between;
-      margin-bottom: 3px;
+      margin-bottom: 4px;
+      letter-spacing: 0.5px;
     }
 
     .sms-bubble.alert-card .from {
-      color: #ff857d;
+      font-family: 'HorrorDisplay', serif;
+      font-size: 11px;
+      color: var(--blood);
     }
 
     .sms-bubble .msg {
-      font-size: 12.5px;
+      font-family: 'HorrorHand', cursive, serif;
+      font-size: 15px;
       line-height: 1.4;
-      color: #edf2f7;
+      color: var(--paper);
     }
 
     .note-card {
-      background: #171510;
-      border: 1px solid rgba(232, 164, 58, 0.35);
-      border-radius: 10px;
+      background: rgba(16, 15, 12, 0.92);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blood);
       padding: 10px 12px;
     }
 
     .note-card h4 {
-      color: var(--amber);
-      font-size: 13px;
+      font-family: 'HorrorMarker', cursive;
+      color: var(--paper);
+      font-size: 19px;
       margin-bottom: 4px;
     }
 
     .note-card p {
-      color: #ded6c5;
-      font-size: 12px;
+      font-family: 'HorrorHand', cursive, serif;
+      color: var(--paper);
+      font-size: 15px;
       line-height: 1.45;
+    }
+
+    .empty-notes-hint {
+      font-family: 'HorrorHand', cursive, serif;
+      color: var(--paper-muted);
+      font-size: 15px;
     }
 
     .radar-wrap {
@@ -953,18 +1088,18 @@
       width: 100%;
       max-width: 390px;
       height: 155px;
-      border-radius: 12px;
-      background: #060b0f;
-      border: 1px solid rgba(56, 201, 114, 0.35);
+      background: #07080a;
+      border: 1px solid var(--border);
     }
 
     .radar-readout {
       width: 100%;
       display: flex;
       justify-content: space-between;
-      font-size: 11px;
-      color: #93f2b6;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace;
+      letter-spacing: 0.8px;
     }
 
     /* Pause / Settings Modal */
@@ -972,9 +1107,8 @@
       width: min(470px, 88vw);
       max-height: 90dvh;
       overflow-y: auto;
-      background: #0d1219;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
+      background: var(--panel-solid);
+      border: 1px solid var(--border);
       padding: 16px 18px;
       display: flex;
       flex-direction: column;
@@ -982,8 +1116,14 @@
     }
 
     .settings-card h2 {
-      font-size: 17px;
+      font-family: 'HorrorDisplay', serif;
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: 1.5px;
       text-align: center;
+      color: var(--paper);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
     }
 
     .setting-row {
@@ -991,13 +1131,14 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      font-size: 12.5px;
-      color: #cbd5e1;
+      font-family: 'HorrorUI', monospace;
+      font-size: 14px;
+      color: var(--paper);
     }
 
     .setting-row input[type="range"] {
       width: 145px;
-      accent-color: var(--amber);
+      accent-color: var(--blood);
     }
 
     .seg-group {
@@ -1006,61 +1147,68 @@
     }
 
     .seg-btn {
-      padding: 5px 9px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.05);
-      color: #cbd5e1;
-      font-size: 11px;
-      font-weight: 700;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      background: rgba(216, 212, 200, 0.04);
+      color: var(--paper-muted);
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
       cursor: pointer;
     }
 
     .seg-btn.active {
-      background: rgba(232, 164, 58, 0.28);
-      border-color: var(--amber);
-      color: #ffe2a8;
+      background: var(--blood-bg);
+      border-color: var(--blood);
+      color: var(--paper);
     }
 
-    /* Ending Modal */
+    /* Ending & Death Modal */
     .ending-card {
-      width: min(540px, 88vw);
-      background: rgba(10, 13, 19, 0.96);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 18px;
-      padding: 20px 22px;
+      width: min(550px, 88vw);
+      background: var(--panel-solid);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--blood);
+      padding: 20px 24px;
       text-align: center;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 12px;
     }
 
     .ending-tag {
-      font-size: 11px;
-      font-weight: 800;
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
       letter-spacing: 2px;
       text-transform: uppercase;
-      color: var(--amber);
+      color: var(--paper-muted);
     }
 
     .ending-title {
-      font-size: clamp(20px, 5vh, 30px);
-      font-weight: 900;
+      font-family: 'HorrorDisplay', serif;
+      font-size: clamp(24px, 6vh, 38px);
+      font-weight: 400;
+      letter-spacing: 1.6px;
+      color: var(--paper);
+    }
+
+    .ending-title.death-title {
+      color: var(--blood);
+      text-shadow: 0 2px 18px rgba(158, 24, 24, 0.6);
     }
 
     .ending-desc {
-      font-size: clamp(12px, 2.4vh, 15px);
+      font-family: 'HorrorHand', cursive, serif;
+      font-size: clamp(14px, 2.8vh, 18px);
       line-height: 1.5;
-      color: #c7d1dc;
+      color: var(--paper);
     }
 
-    
     /* ==================== LOADING OVERLAY (THREE.LoadingManager) ==================== */
     #loading-screen {
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: radial-gradient(circle at 50% 42%, rgba(88, 16, 14, 0.28), #040608 72%);
+      background: radial-gradient(circle at 50% 42%, rgba(76, 12, 12, 0.25), #040506 72%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1075,48 +1223,46 @@
 
     .loading-card {
       width: min(500px, 88vw);
-      background: rgba(10, 14, 20, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 18px;
+      background: var(--panel-solid);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--blood);
       padding: 20px 22px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 12px;
       text-align: center;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
     }
 
     .loading-kicker {
-      font-size: 10px;
-      letter-spacing: 2.6px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      letter-spacing: 2.2px;
       text-transform: uppercase;
-      color: var(--accent);
-      font-weight: 800;
+      color: var(--blood);
     }
 
     .loading-title {
+      font-family: 'HorrorDisplay', serif;
       font-size: clamp(20px, 5vh, 30px);
-      font-weight: 900;
-      letter-spacing: 0.8px;
-      color: #fff;
-      line-height: 1.08;
+      font-weight: 400;
+      letter-spacing: 1px;
+      color: var(--paper);
+      line-height: 1.1;
     }
 
     .loading-bar-track {
       width: 100%;
-      height: 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      height: 11px;
+      background: rgba(216, 212, 200, 0.06);
+      border: 1px solid var(--border);
       overflow: hidden;
     }
 
     #loading-bar-fill {
       width: 0%;
       height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #b8241c, #e86b3a, #f2b749);
+      background: var(--blood);
       transition: width 0.18s ease-out;
     }
 
@@ -1125,15 +1271,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
-      color: #b4c0ce;
+      font-family: 'HorrorUI', monospace;
+      font-size: 13px;
+      color: var(--paper-muted);
     }
 
     #loading-pct {
-      font-weight: 800;
-      color: #ffd37d;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
+      font-family: 'HorrorUI', monospace;
+      color: var(--paper);
+      font-size: 15px;
+      letter-spacing: 1px;
     }
 
     #loading-file {
@@ -1141,13 +1288,13 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      color: #8f9ead;
-      font-size: 11px;
+      color: var(--paper-muted);
+      font-size: 12px;
     }
 
     .btn-primary:disabled {
       opacity: 0.42;
-      filter: grayscale(0.65);
+      filter: grayscale(0.7);
       cursor: not-allowed;
       pointer-events: none;
     }
@@ -1157,7 +1304,7 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: #040608;
+      background: #040506;
       display: none;
       flex-direction: column;
       align-items: center;
@@ -1172,9 +1319,9 @@
     }
 
     .phone-rotate-icon {
-      width: 68px;
-      height: 68px;
-      color: var(--amber);
+      width: 64px;
+      height: 64px;
+      color: var(--blood);
       animation: rotatePhone 2s infinite ease-in-out;
     }
 
@@ -1185,14 +1332,17 @@
     }
 
     #rotate-overlay h2 {
+      font-family: 'HorrorDisplay', serif;
       font-size: 20px;
-      color: #fff;
+      font-weight: 400;
+      color: var(--paper);
     }
 
     #rotate-overlay p {
-      font-size: 13px;
-      color: var(--muted);
-      max-width: 280px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 14px;
+      color: var(--paper-muted);
+      max-width: 290px;
       line-height: 1.45;
     }
 
@@ -1200,7 +1350,7 @@
       position: fixed;
       inset: 0;
       z-index: 9000;
-      background: rgba(4, 6, 9, 0.96);
+      background: rgba(4, 5, 6, 0.96);
       display: none;
       flex-direction: column;
       align-items: center;
@@ -1215,14 +1365,17 @@
     }
 
     #fullscreen-guard h2 {
+      font-family: 'HorrorDisplay', serif;
       font-size: clamp(18px, 4vh, 24px);
-      color: #fff;
+      font-weight: 400;
+      color: var(--blood);
     }
 
     #fullscreen-guard p {
-      font-size: 13px;
-      color: var(--muted);
-      max-width: 380px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 14px;
+      color: var(--paper-muted);
+      max-width: 390px;
     }
 
     #fullscreen-guard .btn-primary {
@@ -1239,6 +1392,8 @@
 <body>
   <div id="game-container"></div>
   <div id="vignette"></div>
+  <div id="vhs-scanlines"></div>
+  <div id="vhs-rec"><span class="rec-dot">●</span><span>REC</span></div>
   <div id="danger-overlay"></div>
   <div id="static-overlay"></div>
   <div id="fade-screen"></div>
@@ -1347,13 +1502,14 @@
 
       <div class="title-card">
         <button class="btn-primary" id="btn-start-game" disabled>Загрузка...</button>
+        <button class="btn-secondary" id="btn-title-settings">Настройки</button>
         <div class="controls-mini">
-          <div><b>Деревня (12 домов)</b>Свет фонарей и сосед Виктор</div>
-          <div><b>Лес за полем</b>Опушка, лагерь и вышка</div>
-          <div><b>День и Ночь</b>Живой цикл времени</div>
+          <div><b>Деревня и Заброшка</b>Сосед Виктор и старые дома</div>
+          <div><b>Лес за полем</b>Ели, лагерь и радиовышка</div>
+          <div><b>День и Ночь</b>Живая смена времени суток</div>
           <div><b>Сводки и Чат</b>Оповещения о пропажах</div>
         </div>
-        <div style="font-size:10px;color:#7f8ea0;text-align:center;" id="device-tier-hint">
+        <div id="device-tier-hint">
           Полноэкранный и горизонтальный режимы включаются автоматически
         </div>
       </div>
@@ -1366,8 +1522,8 @@
       <div class="intro-step-label" id="intro-label">ПРОЛОГ • 02:47</div>
       <div class="intro-text" id="intro-text"></div>
       <div class="intro-sms-card" id="intro-sms-card">
-        <div style="font-size:11px;color:#38c972;font-weight:800;margin-bottom:4px;">💬 СМС • Виктор (Сосед) • 02:48</div>
-        <div style="font-size:15px;color:#fff;font-weight:600;">«Не иди туда. Завтра всё объясню.»</div>
+        <div class="intro-sms-sender">СМС • ВИКТОР (СОСЕД) • 02:48</div>
+        <div class="intro-sms-body">«Не иди туда. Завтра всё объясню.»</div>
       </div>
       <button class="btn-primary" id="btn-intro-next" style="max-width:260px;">Далее</button>
     </div>
@@ -1402,7 +1558,7 @@
         <div class="phone-pane active" id="pane-sms"></div>
         <div class="phone-pane" id="pane-alerts"></div>
         <div class="phone-pane" id="pane-notes">
-          <div style="color:#8d9aaa;font-size:13px;">Записок пока нет. Загляни к Виктору, в лесной лагерь у радио и на охотничью вышку.</div>
+          <div class="empty-notes-hint">Записок пока нет. Загляни к Виктору, в лесной лагерь у радио и на охотничью вышку.</div>
         </div>
         <div class="phone-pane" id="pane-radar">
           <div class="radar-wrap">
@@ -1420,7 +1576,7 @@
   <!-- Pause / Settings Modal -->
   <div id="pause-modal" class="overlay-screen">
     <div class="settings-card">
-      <h2>Пауза и графика</h2>
+      <h2>НАСТРОЙКИ</h2>
       <div class="setting-row">
         <span>Чувствительность обзора</span>
         <input type="range" id="sens-slider" min="0.4" max="2.4" step="0.1" value="1.1" />
@@ -1452,7 +1608,7 @@
         </div>
       </div>
       <button class="btn-primary" id="btn-resume">Продолжить</button>
-      <button class="btn-secondary" id="btn-restart-pause">Начать заново</button>
+      <button class="btn-secondary" id="btn-restart-pause">Заново</button>
     </div>
   </div>
 
@@ -1463,7 +1619,7 @@
       <div class="ending-title" id="ending-title"></div>
       <div class="ending-desc" id="ending-desc"></div>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:6px;">
-        <button class="btn-primary" id="btn-play-again" style="max-width:240px;">Сыграть ещё раз</button>
+        <button class="btn-primary" id="btn-play-again" style="max-width:240px;">Заново</button>
       </div>
     </div>
   </div>
@@ -1526,7 +1682,7 @@
       }
       if (btnTitleStart) {
         btnTitleStart.disabled = false;
-        btnTitleStart.textContent = 'Начать игру';
+        btnTitleStart.textContent = 'Играть';
       }
     }
 
@@ -2731,6 +2887,12 @@
       return c;
     }
 
+    function addBox3Collider(box3) {
+      const c = { type: 'box3', box3, enabled: true };
+      colliders.push(c);
+      return c;
+    }
+
     function addCircleCollider(x, z, r) {
       const c = { type: 'circle', x, z, r, enabled: true };
       colliders.push(c);
@@ -3601,21 +3763,53 @@
     }
 
     // Create a static InstancedMesh set (no clone(), no castShadow) for village/tower props
+    // with optional exact invisible THREE.Box3 colliders for the player
     function spawnInstancedProp(path, placements, opts) {
       if (!placements || placements.length === 0) return;
-      loadMergedGltfBuckets(path, opts, (parts) => {
+
+      // Immediately register fallback Box3 colliders so player collides from frame 1
+      const box3Colliders = [];
+      if (opts.addBox3Collider) {
+        const hw = opts.colliderHalfW || 0.4;
+        const hd = opts.colliderHalfD || 0.4;
+        const h = opts.targetHeight || opts.targetMaxDim || 0.85;
+        for (let i = 0; i < placements.length; i++) {
+          const p = placements[i];
+          const s = p.s || 1;
+          const py = p.y || 0;
+          const b3 = new THREE.Box3(
+            new THREE.Vector3(p.x - hw * s, py, p.z - hd * s),
+            new THREE.Vector3(p.x + hw * s, py + h * s, p.z + hd * s)
+          );
+          addBox3Collider(b3);
+          box3Colliders.push(b3);
+        }
+      }
+
+      loadMergedGltfBuckets(path, opts, (parts, finalBox) => {
         const d = new THREE.Object3D();
+        const instanceMatrices = [];
+
+        for (let i = 0; i < placements.length; i++) {
+          const p = placements[i];
+          d.position.set(p.x, p.y || 0, p.z);
+          d.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0);
+          d.scale.setScalar(p.s || 1);
+          d.updateMatrix();
+          instanceMatrices.push(d.matrix.clone());
+
+          // Refine each invisible Box3 collider to exact rotated world-space bounds of the loaded model
+          if (opts.addBox3Collider && box3Colliders[i] && finalBox) {
+            box3Colliders[i].copy(finalBox).applyMatrix4(d.matrix);
+          }
+        }
+
         parts.forEach((part) => {
           const inst = new THREE.InstancedMesh(part.geo, part.mat, placements.length);
           inst.castShadow = false;
           inst.receiveShadow = false;
-          for (let i = 0; i < placements.length; i++) {
-            const p = placements[i];
-            d.position.set(p.x, p.y || 0, p.z);
-            d.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0);
-            d.scale.setScalar(p.s || 1);
-            d.updateMatrix();
-            inst.setMatrixAt(i, d.matrix);
+          for (let i = 0; i < instanceMatrices.length; i++) {
+            inst.setMatrixAt(i, instanceMatrices[i]);
           }
           inst.instanceMatrix.needsUpdate = true;
           scene.add(inst);
@@ -4072,42 +4266,68 @@
       fenceInst.instanceMatrix.needsUpdate = true;
       scene.add(fenceInst);
 
-      // ==================== VILLAGE & RADIO TOWER 3D PROPS (STRICTLY INSTANCED) ====================
-      // 1) models/wooden_crate_01_1k.gltf — near radio tower, abandoned house porch & village sheds
-      spawnInstancedProp('models/wooden_crate_01_1k.gltf', [
-        { x: 32.1,  y: 0.26, z: -87.8, ry: 0.35, s: 1.0 },   // radio tower
-        { x: 31.7,  y: 0.26, z: -88.9, ry: -0.2, s: 0.92 },  // radio tower
-        { x: -19.2, y: 0.20, z: -0.2,  ry: 0.45, s: 0.95 },  // abandoned house porch
-        { x: -25.1, y: 0.0,  z: 2.2,   ry: 0.15, s: 1.05 },  // beside abandoned house
-        { x: -35.6, y: 0.0,  z: 3.4,   ry: 0.6,  s: 0.95 },  // shed at west house
-        { x: 35.8,  y: 0.0,  z: -19.2, ry: -0.4, s: 1.0 },   // shed at north-east house
-        { x: -14.8, y: 0.0,  z: 26.2,  ry: 0.8,  s: 0.9 }    // shed at south-west house
-      ], { targetHeight: 0.78, maxTrisPerPart: 900, texMaxDim: 512, fallbackColor: 0x705136 });
+      // ==================== VILLAGE & RADIO TOWER 3D PROPS (STRICT MANUAL COORDINATES + BOX3 COLLIDERS) ====================
+      // Every prop sits strictly on flat ground (y = 0) with >= 0.93m–1.26m clearance from all walls, porches, doors & slabs!
 
-      // 2) models/barrel_03_1k.gltf — rusty metal barrels near radio tower & abandoned house
-      spawnInstancedProp('models/barrel_03_1k.gltf', [
-        { x: 35.9,  y: 0.26, z: -87.9, ry: 0.5,  s: 1.0 },   // radio tower
-        { x: 36.4,  y: 0.26, z: -88.9, ry: 1.7,  s: 0.98 },  // radio tower
-        { x: -24.8, y: 0.0,  z: 0.8,   ry: 0.9,  s: 1.0 },   // abandoned house corner
-        { x: -17.0, y: 0.0,  z: 1.4,   ry: 2.1,  s: 0.96 },  // abandoned house side
-        { x: -34.2, y: 0.0,  z: -21.2, ry: 0.2,  s: 1.0 }    // near northern village edge
-      ], { targetHeight: 0.92, maxTrisPerPart: 1000, texMaxDim: 512, fallbackColor: 0x5c3629 });
+      // 1) models/wooden_crate_01_1k.gltf — strict fixed positions + invisible THREE.Box3 colliders
+      const CRATE_PLACEMENTS = [
+        { x: 29.75,  y: 0.0, z: -86.30, ry: 0.28,  s: 1.0  }, // 1. у входа на радиовышку (слева)
+        { x: 29.65,  y: 0.0, z: -88.35, ry: -0.22, s: 0.95 }, // 2. у входа на радиовышку (чуть глубже)
+        { x: -17.85, y: 0.0, z: -1.15,  ry: 0.35,  s: 0.96 }, // 3. у крыльца заброшки (с отступом > 1.1 м от крыльца и стены)
+        { x: -36.30, y: 0.0, z: 0.25,   ry: 0.42,  s: 0.95 }, // 4. перед сараем западного дома (отступ > 1.1 м)
+        { x: 32.00,  y: 0.0, z: -17.25, ry: -0.30, s: 1.0  }  // 5. перед сараем северо-восточного дома (отступ > 1.1 м)
+      ];
+      spawnInstancedProp('models/wooden_crate_01_1k.gltf', CRATE_PLACEMENTS, {
+        targetHeight: 0.78,
+        maxTrisPerPart: 900,
+        texMaxDim: 512,
+        fallbackColor: 0x705136,
+        addBox3Collider: true,
+        colliderHalfW: 0.42,
+        colliderHalfD: 0.42
+      });
 
-      // 3) models/metal_jerrycan_1k.gltf — right beside the electrical box at radio tower + inside player house
-      spawnInstancedProp('models/metal_jerrycan_1k.gltf', [
-        { x: 34.82, y: 0.26, z: -87.75, ry: -0.45, s: 1.0 }, // next to radio tower electrical box
-        { x: 3.35,  y: 0.25, z: 8.85,   ry: 0.65,  s: 1.0 }  // corner inside player house
-      ], { targetHeight: 0.46, maxTrisPerPart: 1100, texMaxDim: 512, fallbackColor: 0x3a4a38 });
+      // 2) models/barrel_03_1k.gltf — strict fixed positions + invisible THREE.Box3 colliders
+      const BARREL_PLACEMENTS = [
+        { x: 38.25,  y: 0.0, z: -86.80, ry: 0.65, s: 1.0 }, // 1. у входа на радиовышку (справа от плиты)
+        { x: -26.45, y: 0.0, z: 2.15,   ry: 1.25, s: 1.0 }, // 2. сбоку от заброшки (отступ > 1.15 м от стены)
+        { x: -32.70, y: 0.0, z: -18.80, ry: 0.25, s: 1.0 }  // 3. сбоку от северного дома (отступ > 1.15 м от стены)
+      ];
+      spawnInstancedProp('models/barrel_03_1k.gltf', BARREL_PLACEMENTS, {
+        targetHeight: 0.92,
+        maxTrisPerPart: 1000,
+        texMaxDim: 512,
+        fallbackColor: 0x5c3629,
+        addBox3Collider: true,
+        colliderHalfW: 0.34,
+        colliderHalfD: 0.34
+      });
 
-      // 4) models/old_tyre_1k.gltf — 1-2 old tyres scattered near yard fences & abandoned house
-      spawnInstancedProp('models/old_tyre_1k.gltf', [
-        { x: -22.9, y: 0.0,  z: -0.6,  ry: 0.4,  s: 1.0 },   // abandoned house front
-        { x: -23.6, y: 0.0,  z: -0.2,  rx: 1.35, ry: 0.8, s: 0.95 }, // leaning tyre at abandoned house
-        { x: -10.4, y: 0.0,  z: -2.8,  ry: 1.2,  s: 0.96 },  // near village fence
-        { x: 11.8,  y: 0.0,  z: -2.8,  ry: 0.3,  s: 1.0 },   // near Viktor's yard fence
-        { x: -29.2, y: 0.0,  z: -16.8, ry: 2.0,  s: 0.95 },  // near northern road fence
-        { x: 27.4,  y: 0.0,  z: -16.8, ry: 0.7,  s: 1.0 }    // near east road fence
-      ], { targetMaxDim: 0.72, maxTrisPerPart: 1000, texMaxDim: 512, fallbackColor: 0x222428 });
+      // 3) models/metal_jerrycan_1k.gltf — beside electrical box at radio tower + corner inside player house
+      const JERRYCAN_PLACEMENTS = [
+        { x: 35.15, y: 0.26, z: -87.85, ry: -0.45, s: 1.0 }, // на плите рядом с электрощитком радиовышки
+        { x: 3.35,  y: 0.25, z: 8.85,   ry: 0.65,  s: 1.0 }  // в углу внутри дома игрока
+      ];
+      spawnInstancedProp('models/metal_jerrycan_1k.gltf', JERRYCAN_PLACEMENTS, {
+        targetHeight: 0.46,
+        maxTrisPerPart: 1100,
+        texMaxDim: 512,
+        fallbackColor: 0x3a4a38
+      });
+
+      // 4) models/old_tyre_1k.gltf — strict fixed positions flat on the ground (y = 0, no tilt/sinking)
+      const TYRE_PLACEMENTS = [
+        { x: -11.50, y: 0.0, z: -3.55, ry: 0.55, s: 1.0  }, // 1. у забора вдоль деревенской улицы
+        { x: -10.25, y: 0.0, z: -3.85, ry: 1.80, s: 0.96 }, // 2. вторая покрышка рядом с первой у забора
+        { x: 10.80,  y: 0.0, z: -3.55, ry: 0.35, s: 1.0  }, // 3. у забора рядом с домом Виктора
+        { x: -24.10, y: 0.0, z: -2.50, ry: 0.90, s: 1.0  }  // 4. на земле перед участком заброшки (отступ от крыльца > 1.6 м)
+      ];
+      spawnInstancedProp('models/old_tyre_1k.gltf', TYRE_PLACEMENTS, {
+        targetMaxDim: 0.72,
+        maxTrisPerPart: 1000,
+        texMaxDim: 512,
+        fallbackColor: 0x222428
+      });
     }
 
     // ==================== 4. FOREST RADIO CAMP (x=-6, z=-84) ====================
@@ -4922,24 +5142,40 @@
         this.mixer = null;
         this.fbxModel = null;
         this.skinnedMeshes = [];
+        this.bones = { spine: null, neck: null, head: null };
         this.actions = {};
         this.currentAnim = null;
         this.currentAnimName = '';
         this.isFBX = false;
         this.proceduralParts = null;
 
-        // States: 'pole_disguise' (night frozen T-pose), 'chase', 'investigate', 'patrol', 'stunned', 'day_dormant'
+        // States: 'pole_disguise' (living pole @ timeScale 0.03), 'chase', 'investigate', 'patrol', 'stunned', 'day_dormant'
         this.state = 'pole_disguise';
-        this.ambushZone = 'house'; // 'house' | 'road' | 'forest'
+        this.ambushZone = 'house';
         this.targetPos = new THREE.Vector3(-6, 0, -82);
         this.stunTimer = 0;
         this.searchTimer = 0;
         this.chaseWindupTimer = 0;
         this.stepAccum = 0;
         this.animClock = 0;
+        this.breathClock = 0;
+        this.chaseClock = 0;
         this.inTPose = false;
 
-        // Strategic pole-ambush spots: right in front of player's house, along road/village, and inside the forest
+        // Procedural twitching state (convulsive joint snap every 2-4s, 15-30 deg)
+        this.twitchCooldown = 2.2 + Math.random() * 1.8;
+        this.twitchHoldTimer = 0;
+        this.twitchTarget = { x: 0, y: 0, z: 0 };
+        this.twitchCurrent = { x: 0, y: 0, z: 0 };
+
+        // Smooth creepy horn/neck tracking toward player camera
+        this.trackYaw = 0;
+        this.trackPitch = 0;
+
+        // Scratch objects (zero per-frame GC allocations!)
+        this._tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+        this._tmpQuat = new THREE.Quaternion();
+
         this.poleAmbushSpots = [
           { x: -2.8,  z: -15.2, yaw: 0.15,  zone: 'house' },
           { x: 16.5,  z: -15.2, yaw: -0.25, zone: 'road' },
@@ -5038,9 +5274,53 @@
         g.scale.setScalar(12.0 / 11.4);
 
         this.fallbackGroup = g;
-        this.proceduralParts = { leftLeg, rightLeg, leftArm, rightArm, headGroup };
+        this.proceduralParts = { leftLeg, rightLeg, leftArm, rightArm, headGroup, torso };
         this.root.add(g);
-        this.enterFrozenTPose();
+        this.enterLivingPolePose();
+      }
+
+      // Discover Spine2/Spine, Neck, and Head bones in the loaded skeleton via traverse
+      discoverSkeletonBones(model) {
+        this.bones = { spine: null, neck: null, head: null };
+        let spineFallback = null;
+        let spine1Fallback = null;
+        let headEndFallback = null;
+
+        const inspectBone = (obj) => {
+          if (!obj || !obj.name) return;
+          const n = obj.name.toLowerCase();
+          if (n.includes('spine2')) {
+            this.bones.spine = obj;
+          } else if (n.includes('spine1') && !spine1Fallback) {
+            spine1Fallback = obj;
+          } else if (n.includes('spine') && !spineFallback) {
+            spineFallback = obj;
+          }
+
+          if (n.includes('neck') && !this.bones.neck) {
+            this.bones.neck = obj;
+          }
+
+          if (n.includes('head')) {
+            if (n.includes('end') || n.includes('top')) {
+              if (!headEndFallback) headEndFallback = obj;
+            } else if (!this.bones.head) {
+              this.bones.head = obj;
+            }
+          }
+        };
+
+        model.traverse((child) => {
+          if (child.isBone) inspectBone(child);
+          if (child.isSkinnedMesh && child.skeleton && child.skeleton.bones) {
+            for (let i = 0; i < child.skeleton.bones.length; i++) {
+              inspectBone(child.skeleton.bones[i]);
+            }
+          }
+        });
+
+        if (!this.bones.spine) this.bones.spine = spine1Fallback || spineFallback;
+        if (!this.bones.head) this.bones.head = headEndFallback;
       }
 
       // Lock horizontal root motion so siren_walk.fbx loops seamlessly without stopping or snapping
@@ -5067,7 +5347,34 @@
         return clip;
       }
 
-      // Freeze completely motionless in exact bind-pose T-pose (disguised as a utility pole!)
+      // Living pole ambush mode: animation runs ultra-slowly at action.timeScale = 0.03 (barely breathing & swaying)
+      enterLivingPolePose() {
+        this.inTPose = false;
+        if (this.isFBX && this.mixer) {
+          const standAct = this.actions.stand || this.actions.walk;
+          if (standAct) {
+            if (this.currentAnim !== standAct || this.currentAnimName !== 'living_pole' || !standAct.isRunning()) {
+              this.mixer.stopAllAction();
+              standAct.enabled = true;
+              standAct.setEffectiveWeight(1.0);
+              standAct.setLoop(THREE.LoopRepeat, Infinity);
+              standAct.reset().play();
+              this.currentAnim = standAct;
+              this.currentAnimName = 'living_pole';
+            }
+            standAct.timeScale = 0.03;
+            standAct.setEffectiveTimeScale(0.03);
+          }
+        }
+        if (this.proceduralParts) {
+          this.proceduralParts.leftLeg.rotation.set(0, 0, 0);
+          this.proceduralParts.rightLeg.rotation.set(0, 0, 0);
+          this.proceduralParts.leftArm.rotation.set(0, 0, -Math.PI / 2.25);
+          this.proceduralParts.rightArm.rotation.set(0, 0, Math.PI / 2.25);
+        }
+      }
+
+      // Completely frozen pose (used only during daytime dormancy or jammer stun)
       enterFrozenTPose() {
         this.inTPose = true;
         this.currentAnim = null;
@@ -5148,10 +5455,8 @@
         try {
           if (statusText) statusText.textContent = 'Загрузка модели Сиреноголового...';
 
-          // Start siren_walk.fbx right away so THREE.LoadingManager tracks all models from 0% -> 100%
           const walkPromise = loadFBX('./models/siren_walk.fbx', 'Загрузка ходьбы').catch(() => null);
 
-          // 1) Load base FBX model + 2 textures
           const [bodyTex, headTex, standModel] = await Promise.all([
             loadTex('./models/siren_head_body_d.png'),
             loadTex('./models/siren_head_d.png'),
@@ -5165,7 +5470,7 @@
           const box = new THREE.Box3().setFromObject(standModel);
           const size = new THREE.Vector3();
           box.getSize(size);
-          const targetHeight = 12.0; // 6.65x taller than 1.80m player
+          const targetHeight = 12.0;
           const sc = targetHeight / (size.y || 1);
           standModel.scale.setScalar(sc);
           standModel.updateMatrixWorld(true);
@@ -5208,6 +5513,9 @@
             }
           });
 
+          // Discover Spine2, Neck, Head bones for real-time procedural horror animation
+          this.discoverSkeletonBones(standModel);
+
           this.mixer = new THREE.AnimationMixer(standModel);
           if (standModel.animations && standModel.animations.length > 0) {
             const standClip = this.makeClipInPlace(standModel.animations[0]);
@@ -5221,7 +5529,9 @@
           this.root.add(standModel);
           this.isFBX = true;
 
-          if (this.inTPose) {
+          if (this.state === 'pole_disguise') {
+            this.enterLivingPolePose();
+          } else if (this.inTPose) {
             this.enterFrozenTPose();
           }
 
@@ -5229,7 +5539,6 @@
           if (statusDot) statusDot.classList.add('ok');
           if (statusText) statusText.textContent = `Модель готова (12 м, ${texOk}/2 текст.) • Загрузка ходьбы...`;
 
-          // 2) Attach siren_walk.fbx animation clip
           const walkFBX = await walkPromise;
           if (walkFBX && walkFBX.animations && walkFBX.animations.length > 0) {
             const walkClip = this.makeClipInPlace(walkFBX.animations[0]);
@@ -5238,7 +5547,9 @@
             this.actions.walk = act;
           }
 
-          if (!this.inTPose) {
+          if (this.state === 'pole_disguise') {
+            this.enterLivingPolePose();
+          } else if (!this.inTPose) {
             this.playContinuousWalk(0.82);
           }
 
@@ -5254,7 +5565,7 @@
         }
       }
 
-            // Continuous uninterrupted walk using siren_walk.fbx ONLY!
+      // Continuous uninterrupted walk using siren_walk.fbx ONLY!
       playContinuousWalk(timeScale = 0.82) {
         this.inTPose = false;
         if (this.proceduralParts) {
@@ -5265,6 +5576,7 @@
         const next = this.actions.walk || this.actions.stand;
         if (!next) return;
 
+        next.timeScale = timeScale;
         next.setEffectiveTimeScale(timeScale);
         if (this.currentAnim === next && this.currentAnimName === 'walk' && next.isRunning()) {
           return;
@@ -5278,6 +5590,131 @@
         this.currentAnimName = 'walk';
       }
 
+      // Apply convulsive 15-30 deg neck/head twitches, eerie player-tracking, and subtle living-pole breathing
+      // Runs AFTER mixer.update(dt) so bone overrides compose cleanly on top of FBX animations!
+      applyProceduralSkeletonHorror(dt, playerPos, dist) {
+        this.breathClock += dt;
+
+        // 1) Convulsive Twitching every 2-4 seconds (snaps 15°-30° = 0.26..0.52 rad and locks briefly)
+        if (this.twitchHoldTimer > 0) {
+          this.twitchHoldTimer -= dt;
+          const snapIn = Math.min(1, dt * 32);
+          this.twitchCurrent.x += (this.twitchTarget.x - this.twitchCurrent.x) * snapIn;
+          this.twitchCurrent.y += (this.twitchTarget.y - this.twitchCurrent.y) * snapIn;
+          this.twitchCurrent.z += (this.twitchTarget.z - this.twitchCurrent.z) * snapIn;
+        } else {
+          this.twitchCooldown -= dt;
+          if (this.twitchCooldown <= 0) {
+            const deg = 15 + Math.random() * 15; // 15 to 30 degrees
+            const rad = deg * (Math.PI / 180);
+            const signZ = Math.random() < 0.5 ? -1 : 1;
+            const signY = Math.random() < 0.5 ? -1 : 1;
+            this.twitchTarget.z = signZ * rad;
+            this.twitchTarget.y = signY * (rad * (0.45 + Math.random() * 0.45));
+            this.twitchTarget.x = (Math.random() - 0.5) * rad * 0.65;
+            this.twitchHoldTimer = 0.16 + Math.random() * 0.24; // freezes crooked for 0.16..0.40s
+            this.twitchCooldown = this.state === 'chase'
+              ? (1.6 + Math.random() * 1.8)
+              : (2.0 + Math.random() * 2.0); // every 2-4 seconds
+          } else {
+            const snapOut = Math.min(1, dt * 14);
+            this.twitchCurrent.x *= (1 - snapOut);
+            this.twitchCurrent.y *= (1 - snapOut);
+            this.twitchCurrent.z *= (1 - snapOut);
+          }
+        }
+
+        // 2) Eerie horn/neck tracking toward player camera when in pole disguise or walking slowly
+        let desiredTrackYaw = 0;
+        let desiredTrackPitch = 0;
+        const shouldListenTrack = (
+          this.state === 'pole_disguise' ||
+          this.state === 'patrol' ||
+          this.state === 'investigate'
+        ) && dist < 56;
+
+        if (shouldListenTrack) {
+          const toPlayerYaw = Math.atan2(
+            playerPos.x - this.root.position.x,
+            playerPos.z - this.root.position.z
+          );
+          let relYaw = toPlayerYaw - this.root.rotation.y;
+          while (relYaw > Math.PI) relYaw -= Math.PI * 2;
+          while (relYaw < -Math.PI) relYaw += Math.PI * 2;
+          // Clamp unnatural creepy neck twist to +-58 deg
+          desiredTrackYaw = Math.max(-1.02, Math.min(1.02, relYaw));
+          // Slight downward tilt of sirens listening toward the player (~1.68m height vs 10.2m head)
+          const rawPitch = Math.atan2(8.4, Math.max(4, dist)) * 0.36;
+          desiredTrackPitch = Math.max(-0.22, Math.min(0.38, rawPitch));
+        }
+
+        const trackSpeed = this.state === 'pole_disguise' ? 1.85 : 3.1;
+        this.trackYaw += (desiredTrackYaw - this.trackYaw) * Math.min(1, dt * trackSpeed);
+        this.trackPitch += (desiredTrackPitch - this.trackPitch) * Math.min(1, dt * trackSpeed);
+
+        // 3) Subtle living-pole breathing sway
+        const breathAmp = this.state === 'pole_disguise' ? 1.0 : 0.4;
+        const breathX = Math.sin(this.breathClock * 0.85) * 0.028 * breathAmp;
+        const breathZ = Math.cos(this.breathClock * 0.62) * 0.022 * breathAmp;
+
+        // Apply additive procedural bone rotations directly onto Skeleton bones
+        if (this.isFBX) {
+          const { spine, neck, head } = this.bones;
+
+          if (spine) {
+            this._tmpEuler.set(
+              breathX + this.twitchCurrent.x * 0.16,
+              this.trackYaw * 0.24 + this.twitchCurrent.y * 0.18,
+              breathZ + this.twitchCurrent.z * 0.22,
+              'YXZ'
+            );
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            spine.quaternion.multiply(this._tmpQuat);
+          }
+
+          if (neck && head) {
+            this._tmpEuler.set(
+              this.trackPitch * 0.55 + this.twitchCurrent.x * 0.52,
+              this.trackYaw * 0.65 + this.twitchCurrent.y * 0.52,
+              this.twitchCurrent.z * 0.58,
+              'YXZ'
+            );
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            neck.quaternion.multiply(this._tmpQuat);
+
+            this._tmpEuler.set(
+              this.trackPitch * 0.45 + this.twitchCurrent.x * 0.58,
+              this.trackYaw * 0.35 + this.twitchCurrent.y * 0.58,
+              this.twitchCurrent.z * 0.55,
+              'YXZ'
+            );
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            head.quaternion.multiply(this._tmpQuat);
+          } else if (neck || head) {
+            const targetBone = neck || head;
+            this._tmpEuler.set(
+              this.trackPitch + this.twitchCurrent.x,
+              this.trackYaw + this.twitchCurrent.y,
+              this.twitchCurrent.z,
+              'YXZ'
+            );
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            targetBone.quaternion.multiply(this._tmpQuat);
+          }
+        } else if (this.proceduralParts) {
+          // Matching creepy behavior on procedural fallback model
+          this.proceduralParts.headGroup.rotation.set(
+            this.trackPitch + this.twitchCurrent.x + breathX,
+            this.trackYaw + this.twitchCurrent.y,
+            this.twitchCurrent.z + breathZ
+          );
+          if (this.state === 'pole_disguise') {
+            this.proceduralParts.leftArm.rotation.z = -Math.PI / 2.25 + breathZ * 1.4;
+            this.proceduralParts.rightArm.rotation.z = Math.PI / 2.25 - breathZ * 1.4;
+          }
+        }
+      }
+
       placeAtPoleAmbush(spotIdx) {
         const spot = this.poleAmbushSpots[spotIdx % this.poleAmbushSpots.length];
         this.root.position.set(spot.x, 0, spot.z);
@@ -5285,7 +5722,7 @@
         this.ambushZone = spot.zone;
         this.state = 'pole_disguise';
         this.chaseWindupTimer = 0;
-        this.enterFrozenTPose();
+        this.enterLivingPolePose();
       }
 
       alertAt(x, z, aggressive = false) {
@@ -5308,7 +5745,11 @@
         this.stunTimer = 0;
         this.searchTimer = 0;
         this.chaseWindupTimer = 0;
-        // Start at night disguised as a utility pole near the forest road!
+        this.stepAccum = 0;
+        this.trackYaw = 0;
+        this.trackPitch = 0;
+        this.twitchHoldTimer = 0;
+        this.twitchCooldown = 2.4;
         this.placeAtPoleAmbush(0);
       }
 
@@ -5316,7 +5757,7 @@
         const dist = Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
         const isDay = dayFactor > 0.45;
 
-        // 1) DAYTIME: Siren Head does NOT walk at all — stays dormant & motionless deep in the woods
+        // 1) DAYTIME: Siren Head stays dormant deep in the woods
         if (isDay) {
           if (this.state !== 'day_dormant') {
             this.state = 'day_dormant';
@@ -5325,12 +5766,11 @@
           }
           return dist;
         } else if (this.state === 'day_dormant') {
-          // Night has fallen -> take up a utility-pole ambush position in the forest
           this.placeAtPoleAmbush((Math.random() * this.poleAmbushSpots.length) | 0);
           return dist;
         }
 
-        // Advance animation mixer ONLY when actively walking (never when frozen in T-pose)
+        // Advance animation mixer in ALL active night states including living pole disguise (timeScale = 0.03)
         if (this.mixer && !this.inTPose) {
           this.mixer.update(dt);
         }
@@ -5344,9 +5784,11 @@
           return dist;
         }
 
-        // 2) NIGHT POLE DISGUISE: Stands completely still in T-pose like a utility pole.
-        //    Does NOT aggro when you walk past looking forward/down — ONLY triggers when you look UP!
+        // 2) NIGHT LIVING POLE DISGUISE: barely breathing @ timeScale = 0.03, neck tracks player & twitches!
         if (this.state === 'pole_disguise') {
+          this.enterLivingPolePose();
+          this.applyProceduralSkeletonHorror(dt, playerPos, dist);
+
           if (!playerSafeInVillage && dist < 32) {
             const toMonsterX = (this.root.position.x - playerPos.x) / (dist || 1);
             const toMonsterZ = (this.root.position.z - playerPos.z) / (dist || 1);
@@ -5361,14 +5803,14 @@
               this.targetPos.set(playerPos.x, 0, playerPos.z);
               this.searchTimer = 11.0;
               this.chaseWindupTimer = 1.25;
-              this.playContinuousWalk(0.75);
+              this.playContinuousWalk(0.85);
               triggerSirenAmbushStun(this.root.position.x, this.root.position.z);
             }
           }
           return dist;
         }
 
-        // 3) ACTIVE PURSUIT / INVESTIGATION / PATROL (100% continuous uninterrupted walk!)
+        // 3) ACTIVE PURSUIT / INVESTIGATION / PATROL
         if (this.chaseWindupTimer > 0) {
           this.chaseWindupTimer -= dt;
         }
@@ -5413,15 +5855,24 @@
             this.ambushZone = this.root.position.z > -20 ? 'house' : (this.root.position.z > -46 ? 'road' : 'forest');
           }
           this.state = 'pole_disguise';
-          this.enterFrozenTPose();
+          this.enterLivingPolePose();
+          this.applyProceduralSkeletonHorror(dt, playerPos, dist);
           return dist;
         }
 
+        // Erratic, unsettling chase tempo (timeScale oscillating between 0.85 and 1.25)
         let speed = 1.65;
         let animRate = 0.82;
         if (this.state === 'chase') {
-          speed = this.chaseWindupTimer > 0 ? 1.35 : 3.35;
-          animRate = this.chaseWindupTimer > 0 ? 0.72 : 1.08;
+          this.chaseClock += dt;
+          if (this.chaseWindupTimer > 0) {
+            speed = 1.45;
+            animRate = 0.85;
+          } else {
+            const erraticWave = 1.05 + 0.14 * Math.sin(this.chaseClock * 2.9) + 0.06 * Math.sin(this.chaseClock * 7.1);
+            animRate = Math.max(0.85, Math.min(1.25, erraticWave));
+            speed = 3.25 * animRate;
+          }
         } else if (this.state === 'investigate') {
           speed = 2.05;
           animRate = 0.9;
@@ -5434,7 +5885,6 @@
           const nextX = this.root.position.x + nx * speed * dt;
           const nextZ = this.root.position.z + nz * speed * dt;
 
-          // Keep outside house interiors (z <= -13.5)
           if (nextZ <= -13.5) {
             this.root.position.x = nextX;
             this.root.position.z = nextZ;
@@ -5453,6 +5903,16 @@
 
           this.playContinuousWalk(animRate);
 
+          // Heavy footsteps -> trigger rhythmic Camera Shake on player if Siren Head < 25m!
+          const strideLen = this.state === 'chase' ? 3.05 : 3.85;
+          this.stepAccum += speed * dt;
+          if (this.stepAccum >= strideLen) {
+            this.stepAccum -= strideLen;
+            if (dist < 25) {
+              triggerMonsterStepShake(dist, this.state === 'chase');
+            }
+          }
+
           if (!this.isFBX && this.proceduralParts) {
             this.animClock += dt * speed * 1.35;
             const s = Math.sin(this.animClock);
@@ -5460,7 +5920,6 @@
             this.proceduralParts.rightLeg.rotation.x = -s * 0.42;
             this.proceduralParts.leftArm.rotation.x = -s * 0.32;
             this.proceduralParts.rightArm.rotation.x = s * 0.32;
-            this.proceduralParts.headGroup.rotation.z = Math.sin(this.animClock * 0.5) * 0.07;
           }
         } else {
           const spot = this.poleAmbushSpots[(Math.random() * this.poleAmbushSpots.length) | 0];
@@ -5469,6 +5928,9 @@
           this.targetPos.set(spot.x, 0, spot.z);
           this.playContinuousWalk(0.82);
         }
+
+        // Apply real-time procedural twitching + player tracking on top of post-mixer skeleton!
+        this.applyProceduralSkeletonHorror(dt, playerPos, dist);
 
         if (!playerSafeInVillage && this.chaseWindupTimer <= 0 && dist < 2.75 && !gameState.ended) {
           triggerJumpscare();
@@ -5496,6 +5958,8 @@
       sprinting: false,
       stamina: 100,
       playerStunTimer: 0,
+      stepShakeAmp: 0,
+      stepShakeTimer: 0,
       sensitivity: 1.1,
       timeMinutes: 168, // Starts at 02:48
       notes: [],
@@ -5539,8 +6003,9 @@
     }
 
     let subtitleTimeout = null;
-    function showSubtitle(text, ms = 5200) {
+    function showSubtitle(text, ms = 5200, isWarning = false) {
       subtitleBox.textContent = text;
+      subtitleBox.classList.toggle('warning', !!isWarning);
       subtitleBox.classList.add('show');
       clearTimeout(subtitleTimeout);
       subtitleTimeout = setTimeout(() => subtitleBox.classList.remove('show'), ms);
@@ -5763,6 +6228,8 @@
       gameState.sprinting = false;
       gameState.stamina = 100;
       gameState.playerStunTimer = 0;
+      gameState.stepShakeAmp = 0;
+      gameState.stepShakeTimer = 0;
       gameState.timeMinutes = 168; // 02:48
       gameState.notes = [];
       gameState.messages = [];
@@ -5783,7 +6250,7 @@
         if (it.mesh) it.mesh.visible = true;
       });
 
-      document.getElementById('pane-notes').innerHTML = '<div style="color:#8d9aaa;font-size:13px;">Записок пока нет. Загляни к Виктору, в лесной лагерь у радио и на охотничью вышку.</div>';
+      document.getElementById('pane-notes').innerHTML = '<div class="empty-notes-hint">Записок пока нет. Загляни к Виктору, в лесной лагерь у радио и на охотничью вышку.</div>';
 
       sirenHead.reset();
       updateInventoryUI();
@@ -5800,13 +6267,24 @@
       showSubtitle('На телефоне СМС от Виктора и сводка из соседней деревни. Можешь поспать до утра или выйти на улицу.', 5800);
     }
 
+    // ==================== HEAVY MONSTER FOOTSTEP CAMERA SHAKE (< 25m) ====================
+    function triggerMonsterStepShake(dist, isChase) {
+      if (dist >= 25 || gameState.ended || gameState.paused) return;
+      const prox = Math.max(0, 1 - dist / 25);
+      const strength = prox * prox * (isChase ? 0.048 : 0.024);
+      if (strength > gameState.stepShakeAmp) {
+        gameState.stepShakeAmp = strength;
+      }
+      gameState.stepShakeTimer = 0.26;
+    }
+
     // ==================== SIREN AMBUSH STUN (WHEN LOOKING UP AT POLE DISGUISE) ====================
     function triggerSirenAmbushStun(sx, sz) {
       gameState.playerStunTimer = 1.1; // 1.1 second deafening stun, then player can sprint away!
       audio.playDeafeningSirenBlast();
       dangerOverlay.style.opacity = '0.9';
       staticOverlay.style.opacity = '0.55';
-      showSubtitle('ЭТО НЕ СТОЛБ!! Оглушительный рёв сирены — БЕГИ!!', 3400);
+      showSubtitle('ЭТО НЕ СТОЛБ!! ОГЛУШИТЕЛЬНАЯ СИРЕНА — БЕГИ!!', 3400, true);
 
       // Jerk camera toward the 12-meter giant's sirens overhead
       const dx = sx - playerHolder.position.x;
@@ -5833,20 +6311,23 @@
 
       setTimeout(() => {
         triggerEnding(
-          'КОНЦОВКА 3 • ПОГЛОЩЁН ЧАСТОТОЙ',
-          'Радио умолкло',
-          'Оглушительный рёв двух металлических рупоров разорвал тишину леса. Последнее, что ты услышал перед темнотой — твой собственный голос, повторяемый чужим динамиком в чаще. Совет: разведывай лес днём, а ночью выключай фонарик и приседай в кустах.'
+          'ЗАПИСЬ ПРЕРВАНА • КОНЦОВКА 3',
+          'ВЫ ПОГИБЛИ',
+          'Оглушительный рёв двух металлических рупоров разорвал тишину леса. Последнее, что ты услышал перед темнотой — твой собственный голос, повторяемый чужим динамиком в чаще. Совет: разведывай лес днём, а ночью не смотри наверх на столбы и прячься в кустах без фонаря.',
+          true
         );
       }, 1150);
     }
 
-    function triggerEnding(tag, title, desc) {
+    function triggerEnding(tag, title, desc, isDeath = false) {
       gameState.ended = true;
       gameState.running = false;
       hudEl.classList.remove('visible');
       phoneModal.classList.remove('show');
       document.getElementById('ending-tag').textContent = tag;
-      document.getElementById('ending-title').textContent = title;
+      const titleEl = document.getElementById('ending-title');
+      titleEl.textContent = title;
+      titleEl.classList.toggle('death-title', !!isDeath);
       document.getElementById('ending-desc').textContent = desc;
       endingScreen.classList.add('show');
     }
@@ -6082,19 +6563,22 @@
       });
     });
 
-    // Pause / Settings
+    // Pause / Settings (works both in-game and from the title menu)
     function togglePause(force) {
-      if (!gameState.running) return;
       gameState.paused = typeof force === 'boolean' ? force : !gameState.paused;
       pauseModal.classList.toggle('show', gameState.paused);
       if (gameState.paused) audio.playMenuOpen();
     }
 
     document.getElementById('btn-pause').addEventListener('click', () => togglePause(true));
+    document.getElementById('btn-title-settings').addEventListener('click', () => {
+      audio.unlock();
+      togglePause(true);
+    });
     document.getElementById('btn-resume').addEventListener('click', () => {
       audio.playSelect();
       togglePause(false);
-      enforceFullscreenAndLandscape();
+      if (gameState.running) enforceFullscreenAndLandscape();
     });
     document.getElementById('btn-restart-pause').addEventListener('click', () => {
       audio.playSelect();
@@ -6164,6 +6648,19 @@
             pos.x += (dx / dist) * push;
             pos.z += (dz / dist) * push;
           }
+        } else if (c.type === 'box3') {
+          const b = c.box3;
+          const cx = Math.max(b.min.x, Math.min(pos.x, b.max.x));
+          const cz = Math.max(b.min.z, Math.min(pos.z, b.max.z));
+          const dx = pos.x - cx;
+          const dz = pos.z - cz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < rSq) {
+            const dist = Math.sqrt(distSq) || 0.0001;
+            const push = radius - dist;
+            pos.x += (dx / dist) * push;
+            pos.z += (dz / dist) * push;
+          }
         } else {
           const dx = pos.x - c.x;
           const dz = pos.z - c.z;
@@ -6186,10 +6683,10 @@
 
     function drawRadar(time, sirenDist, radioDist) {
       const w = radarCanvas.width, h = radarCanvas.height;
-      radarCtx.fillStyle = '#050b0e';
+      radarCtx.fillStyle = '#07080a';
       radarCtx.fillRect(0, 0, w, h);
 
-      radarCtx.strokeStyle = 'rgba(56, 201, 114, 0.14)';
+      radarCtx.strokeStyle = 'rgba(216, 212, 200, 0.12)';
       radarCtx.lineWidth = 1;
       radarCtx.beginPath();
       for (let x = 0; x < w; x += 32) { radarCtx.moveTo(x, 0); radarCtx.lineTo(x, h); }
@@ -6198,8 +6695,8 @@
 
       const threat = Math.max(0, 1 - sirenDist / 52);
       const amp = 10 + threat * 46;
-      radarCtx.strokeStyle = threat > 0.45 ? '#ff5147' : '#38c972';
-      radarCtx.lineWidth = 2.2;
+      radarCtx.strokeStyle = threat > 0.45 ? '#9e1818' : '#d8d4c8';
+      radarCtx.lineWidth = 2.0;
       radarCtx.beginPath();
       for (let x = 0; x < w; x += 5) {
         const y = h * 0.5 +
@@ -6214,9 +6711,9 @@
       const toRadioZ = RADIO_POS.z - playerHolder.position.z;
       const angleToRadio = Math.atan2(-toRadioX, -toRadioZ) - playerYaw;
       const cx = w - 42, cy = 38;
-      radarCtx.strokeStyle = 'rgba(232,164,58,0.6)';
+      radarCtx.strokeStyle = 'rgba(216, 212, 200, 0.35)';
       radarCtx.beginPath(); radarCtx.arc(cx, cy, 22, 0, Math.PI * 2); radarCtx.stroke();
-      radarCtx.strokeStyle = '#ffd166';
+      radarCtx.strokeStyle = '#9e1818';
       radarCtx.lineWidth = 2.5;
       radarCtx.beginPath();
       radarCtx.moveTo(cx, cy);
@@ -6293,7 +6790,7 @@
         if (perfState.showFps) {
           const rounded = Math.round(perfState.fpsSmoothed);
           fpsBadge.textContent = `${rounded} FPS`;
-          fpsBadge.style.color = rounded >= 55 ? '#7df2aa' : (rounded >= 40 ? '#ffd166' : '#ff6b63');
+          fpsBadge.style.color = rounded >= 35 ? '#d8d4c8' : '#9e1818';
         }
         perfState.frameCount = 0;
         perfState.fpsTimer = 0;
@@ -6376,9 +6873,17 @@
 
         const speed = gameState.crouching ? 2.15 : (wantSprint ? 6.0 : 3.65);
 
+        let stepShake = 0;
+        if (gameState.stepShakeTimer > 0) {
+          gameState.stepShakeTimer = Math.max(0, gameState.stepShakeTimer - dt);
+          stepShake = gameState.stepShakeAmp * (gameState.stepShakeTimer / 0.26);
+          if (gameState.stepShakeTimer <= 0) gameState.stepShakeAmp = 0;
+        }
         const stunShake = isPlayerStunned ? (gameState.playerStunTimer * 0.09) : 0;
-        playerHolder.rotation.y = playerYaw + (stunShake ? Math.sin(t * 58) * stunShake : 0);
-        cameraPitchHolder.rotation.x = playerPitch + (stunShake ? Math.cos(t * 64) * stunShake : 0);
+        const totalShake = stunShake + stepShake;
+        playerHolder.rotation.y = playerYaw + (totalShake ? Math.sin(t * 54) * totalShake : 0);
+        cameraPitchHolder.rotation.x = playerPitch + (totalShake ? Math.cos(t * 62) * totalShake : 0);
+        camera.rotation.z = stepShake ? Math.sin(t * 44) * stepShake * 0.85 : 0;
 
         if (moving) {
           const sinY = Math.sin(playerYaw);
@@ -6396,7 +6901,8 @@
 
         const targetH = gameState.crouching ? 0.98 : 1.68;
         camHeight += (targetH - camHeight) * Math.min(1, dt * 8);
-        cameraPitchHolder.position.y = camHeight + (moving ? Math.sin(bobPhase) * (wantSprint ? 0.08 : 0.04) : 0);
+        const stepDrop = stepShake ? -Math.sin((gameState.stepShakeTimer / 0.26) * Math.PI) * stepShake * 1.45 : 0;
+        cameraPitchHolder.position.y = camHeight + (moving ? Math.sin(bobPhase) * (wantSprint ? 0.08 : 0.04) : 0) + stepDrop;
 
         const curPx = playerHolder.position.x;
         const curPz = playerHolder.position.z;

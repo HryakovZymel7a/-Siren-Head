@@ -1386,7 +1386,9 @@
 
     import * as THREE from 'three';
     import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
     // ==================== FULLSCREEN & ORIENTATION ENFORCEMENT ====================
     const rotateOverlay = document.getElementById('rotate-overlay');
@@ -1650,8 +1652,11 @@
         }
         this.unlocked = true;
         this.listener.setMasterVolume(this.volume);
-        if (this.nightForest.buffer && !this.nightForest.isPlaying) {
-          try { this.nightForest.play(); } catch (e) {}
+        // Play night_forest_sounds.mp3 on unlock ONLY if it is currently night
+        if (typeof currentDayFactor === 'undefined' || currentDayFactor < 0.45) {
+          if (this.nightForest.buffer && !this.nightForest.isPlaying) {
+            try { this.nightForest.play(); } catch (e) {}
+          }
         }
       }
 
@@ -1706,14 +1711,24 @@
       updateEnvironmentAndPlayer(dt, isMoving, indoors, sprinting, crouching, sirenDist, dayFactor, isPausedOrMenu) {
         if (!this.unlocked) return;
 
-        // 1) night_forest_sounds.mp3 — continuous background ambience at low volume
+        // 1) night_forest_sounds.mp3 — plays ONLY at night; fades out & pauses during daytime
         if (this.nightForest.buffer) {
-          if (!this.nightForest.isPlaying) {
-            try { this.nightForest.play(); } catch (e) {}
-          }
-          const targetForestVol = 0.24 * (1 - dayFactor * 0.55);
+          const isNight = dayFactor < 0.45;
+          const targetForestVol = isNight ? (0.24 * Math.max(0, 1 - dayFactor / 0.45)) : 0;
           const curF = this.nightForest.getVolume();
-          this.nightForest.setVolume(curF + (targetForestVol - curF) * Math.min(1, dt * 3));
+          const nextF = curF + (targetForestVol - curF) * Math.min(1, dt * 3.2);
+          this.nightForest.setVolume(nextF);
+
+          if (isNight && nextF > 0.004) {
+            if (!this.nightForest.isPlaying) {
+              try { this.nightForest.play(); } catch (e) {}
+            }
+          } else if (!isNight && nextF <= 0.005) {
+            this.nightForest.setVolume(0);
+            if (this.nightForest.isPlaying) {
+              try { this.nightForest.pause(); } catch (e) {}
+            }
+          }
         }
 
         // 2) walk_on_grass.mp3 — plays ONLY while character is moving
@@ -2011,30 +2026,32 @@
 
     // Load custom repository textures from ./textures/ with automatic fallback
     const worldTexLoader = new THREE.TextureLoader();
-    const loadedWorldTextures = { count: 0, total: 5 };
+    const loadedWorldTextures = { count: 0, total: 9 };
 
-    function loadRepoTexture(path, repeatX, repeatY, onLoaded) {
+    function loadRepoTexture(path, repeatX, repeatY, onLoaded, isColor = true) {
       setTimeout(() => {
         worldTexLoader.load(
           path,
           (tex) => {
-          tex.wrapS = THREE.RepeatWrapping;
-          tex.wrapT = THREE.RepeatWrapping;
-          tex.repeat.set(repeatX, repeatY);
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.generateMipmaps = true;
-          tex.minFilter = THREE.LinearMipmapLinearFilter;
-          tex.needsUpdate = true;
-          loadedWorldTextures.count++;
-          updateWorldTexStatus();
-          onLoaded(tex);
-        },
-        undefined,
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(repeatX, repeatY);
+            if (isColor) {
+              tex.colorSpace = THREE.SRGBColorSpace;
+            }
+            tex.generateMipmaps = true;
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.needsUpdate = true;
+            loadedWorldTextures.count++;
+            updateWorldTexStatus();
+            onLoaded(tex);
+          },
+          undefined,
           () => {
             // Keep procedural fallback if ./textures/ is absent
           }
         );
-      }, 500);
+      }, 450);
     }
 
     function updateWorldTexStatus() {
@@ -2595,6 +2612,92 @@
       roofSlateMat.color.setHex(0xd4dae0);
     });
 
+    // Materials for abandoned buildings, dirty concrete slabs/foundations/poles/floors, and riverbed forest rocks
+    const dirtyConcreteSlabMat = new THREE.MeshStandardMaterial({
+      map: texConcreteFallback,
+      roughness: 0.9,
+      metalness: 0.05
+    });
+    const dirtyConcretePoleMat = new THREE.MeshStandardMaterial({
+      map: texConcreteFallback,
+      roughness: 0.9,
+      metalness: 0.05
+    });
+    const damagedPlasterMat = new THREE.MeshStandardMaterial({
+      map: texConcreteFallback,
+      color: 0xc2b9aa,
+      roughness: 0.94,
+      metalness: 0.02
+    });
+    const dryRiverbedRockMat = new THREE.MeshStandardMaterial({
+      map: texConcreteFallback,
+      color: 0x76797d,
+      roughness: 0.92,
+      metalness: 0.04
+    });
+    const dryRiverbedBoulderMat = new THREE.MeshStandardMaterial({
+      map: texConcreteFallback,
+      color: 0x808387,
+      roughness: 0.92,
+      metalness: 0.04
+    });
+
+    // 6 & 7) textures/dirty_concrete_diff_1k.jpg + textures/dirty_concrete_rough_1k.jpg -> concrete slabs, foundations, poles & abandoned floors
+    loadRepoTexture('textures/dirty_concrete_diff_1k.jpg', 2, 2, (tex) => {
+      dirtyConcreteSlabMat.map = tex;
+      dirtyConcreteSlabMat.color.setHex(0xffffff);
+      dirtyConcreteSlabMat.needsUpdate = true;
+
+      const poleTex = tex.clone();
+      poleTex.wrapS = THREE.RepeatWrapping;
+      poleTex.wrapT = THREE.RepeatWrapping;
+      poleTex.repeat.set(1, 5);
+      poleTex.colorSpace = THREE.SRGBColorSpace;
+      poleTex.needsUpdate = true;
+      dirtyConcretePoleMat.map = poleTex;
+      dirtyConcretePoleMat.color.setHex(0xffffff);
+      dirtyConcretePoleMat.needsUpdate = true;
+    }, true);
+
+    loadRepoTexture('textures/dirty_concrete_rough_1k.jpg', 2, 2, (tex) => {
+      dirtyConcreteSlabMat.roughnessMap = tex;
+      dirtyConcreteSlabMat.roughness = 1.0;
+      dirtyConcreteSlabMat.needsUpdate = true;
+
+      const poleRough = tex.clone();
+      poleRough.wrapS = THREE.RepeatWrapping;
+      poleRough.wrapT = THREE.RepeatWrapping;
+      poleRough.repeat.set(1, 5);
+      poleRough.needsUpdate = true;
+      dirtyConcretePoleMat.roughnessMap = poleRough;
+      dirtyConcretePoleMat.roughness = 1.0;
+      dirtyConcretePoleMat.needsUpdate = true;
+    }, false);
+
+    // 8) textures/damaged_plaster_diff_1k.jpg -> walls of old abandoned village buildings
+    loadRepoTexture('textures/damaged_plaster_diff_1k.jpg', 2, 1, (tex) => {
+      damagedPlasterMat.map = tex;
+      damagedPlasterMat.color.setHex(0xffffff);
+      damagedPlasterMat.needsUpdate = true;
+    }, true);
+
+    // 9) textures/dry_riverbed_rock_diff_1k.jpg -> large boulder with Siren Head drawing & all forest rocks
+    loadRepoTexture('textures/dry_riverbed_rock_diff_1k.jpg', 2, 2, (tex) => {
+      dryRiverbedBoulderMat.map = tex;
+      dryRiverbedBoulderMat.color.setHex(0xffffff);
+      dryRiverbedBoulderMat.needsUpdate = true;
+
+      const smallRockTex = tex.clone();
+      smallRockTex.wrapS = THREE.RepeatWrapping;
+      smallRockTex.wrapT = THREE.RepeatWrapping;
+      smallRockTex.repeat.set(1, 1);
+      smallRockTex.colorSpace = THREE.SRGBColorSpace;
+      smallRockTex.needsUpdate = true;
+      dryRiverbedRockMat.map = smallRockTex;
+      dryRiverbedRockMat.color.setHex(0xffffff);
+      dryRiverbedRockMat.needsUpdate = true;
+    }, true);
+
     // Ground (covers Village + Meadow + Deep Forest)
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 260), groundMat);
     ground.position.set(0, 0, -45);
@@ -2892,15 +2995,15 @@
 
     // ==================== 3. TEN MORE VARIED VILLAGE HOUSES (12 HOUSES TOTAL!) ====================
     const houseConfigs = [
-      // { x, z, w, d, h, wallTex, roofMat, rotY, hasShed, hasFence, label }
-      { x: -21, z: 4,   w: 7.4, d: 6.4, h: 3.3, tex: texSidingBlue,       roof: roofSlateMat, rotY: 0,           shed: true,  fence: true },
+      // { x, z, w, d, h, wallTex, roofMat, rotY, shed, fence, isAbandoned, isStore }
+      { x: -21, z: 4,   w: 7.4, d: 6.4, h: 3.3, tex: texSidingBlue,       roof: roofSlateMat, rotY: 0,           shed: true,  fence: true,  isAbandoned: true },
       { x: -42, z: 3,   w: 6.8, d: 6.0, h: 3.1, tex: texSidingOchre,      roof: roofBrownMat, rotY: 0,           shed: true,  fence: true },
       { x: 42,  z: 3,   w: 7.8, d: 6.6, h: 3.5, tex: texBrick,            roof: roofGreenMat, rotY: 0,           shed: false, fence: true },
       { x: -21, z: 26,  w: 7.2, d: 6.2, h: 3.2, tex: texSidingGreen,      roof: roofBrownMat, rotY: Math.PI,     shed: true,  fence: true },
       { x: 21,  z: 26,  w: 7.5, d: 6.5, h: 3.3, tex: texWood,             roof: roofSlateMat, rotY: Math.PI,     shed: false, fence: true },
-      { x: -42, z: 26,  w: 6.6, d: 5.8, h: 3.0, tex: texSidingCream,      roof: roofRustMat,  rotY: Math.PI / 2, shed: true,  fence: false },
+      { x: -42, z: 26,  w: 6.6, d: 5.8, h: 3.0, tex: texSidingCream,      roof: roofRustMat,  rotY: Math.PI / 2, shed: true,  fence: false, isAbandoned: true },
       { x: 42,  z: 26,  w: 7.0, d: 6.2, h: 3.2, tex: texSidingTerracotta, roof: roofSlateMat, rotY: -Math.PI / 2,shed: true,  fence: true },
-      { x: -38, z: -20, w: 7.2, d: 6.0, h: 3.2, tex: texSidingGreen,      roof: roofSlateMat, rotY: Math.PI,     shed: false, fence: true },
+      { x: -38, z: -20, w: 7.2, d: 6.0, h: 3.2, tex: texSidingGreen,      roof: roofSlateMat, rotY: Math.PI,     shed: false, fence: true,  isAbandoned: true },
       { x: 38,  z: -20, w: 7.4, d: 6.2, h: 3.3, tex: texSidingTerracotta, roof: roofBrownMat, rotY: Math.PI,     shed: true,  fence: true },
       { x: -13, z: -20, w: 8.2, d: 6.2, h: 3.4, tex: texSidingCream,      roof: roofGreenMat, rotY: Math.PI,     shed: false, fence: false, isStore: true }
     ];
@@ -2916,6 +3019,7 @@
         scene.add(g);
 
         const isBrick = cfg.tex === texBrick;
+        const isAbandoned = !!cfg.isAbandoned;
         const tintMap = new Map([
           [texWood, 0xffffff],
           [texSidingBlue, 0x84acc9],
@@ -2924,14 +3028,26 @@
           [texSidingTerracotta, 0xc77f6d],
           [texSidingCream, 0xd9d0be]
         ]);
-        const wallMat = isBrick
-          ? new THREE.MeshLambertMaterial({ map: texBrick })
-          : new THREE.MeshLambertMaterial({ map: cfg.tex, color: tintMap.get(cfg.tex) || 0xffffff });
-        if (!isBrick) {
+        const wallMat = isAbandoned
+          ? damagedPlasterMat
+          : (isBrick
+              ? new THREE.MeshLambertMaterial({ map: texBrick })
+              : new THREE.MeshLambertMaterial({ map: cfg.tex, color: tintMap.get(cfg.tex) || 0xffffff }));
+        if (!isBrick && !isAbandoned) {
           woodenWallMaterials.push(wallMat);
         }
+
+        // Concrete foundation plinth for all houses (dirty_concrete_diff_1k + rough_1k)
+        const foundation = new THREE.Mesh(
+          new THREE.BoxGeometry(cfg.w + 0.35, 0.36, cfg.d + 0.35),
+          dirtyConcreteSlabMat
+        );
+        foundation.position.y = 0.18;
+        foundation.receiveShadow = true;
+        g.add(foundation);
+
         const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), wallMat);
-        body.position.y = cfg.h * 0.5;
+        body.position.y = cfg.h * 0.5 + 0.28;
         body.castShadow = idx % 2 === 0;
         body.receiveShadow = true;
         g.add(body);
@@ -2939,33 +3055,49 @@
         // Pitched roof
         const roofR = Math.max(cfg.w, cfg.d) * 0.78;
         const roof = new THREE.Mesh(new THREE.ConeGeometry(roofR, 2.3, 4), cfg.roof);
-        roof.position.y = cfg.h + 1.15;
+        roof.position.y = cfg.h + 1.43;
         roof.rotation.y = Math.PI / 4;
         g.add(roof);
 
-        // Porch steps
-        const porch = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.5), woodMat);
-        porch.position.set(0, 0.11, -cfg.d * 0.5 - 0.7);
+        // Porch steps (concrete slab for abandoned houses, wood for inhabited)
+        const porch = new THREE.Mesh(
+          new THREE.BoxGeometry(2.8, 0.26, 1.8),
+          isAbandoned ? dirtyConcreteSlabMat : woodMat
+        );
+        porch.position.set(0, 0.13, -cfg.d * 0.5 - 0.85);
+        porch.receiveShadow = true;
         g.add(porch);
+
+        // Exposed dirty concrete floor slab beside abandoned buildings
+        if (isAbandoned) {
+          const concretePad = new THREE.Mesh(
+            new THREE.BoxGeometry(4.4, 0.18, 3.8),
+            dirtyConcreteSlabMat
+          );
+          concretePad.position.set(-cfg.w * 0.5 - 2.2, 0.09, -0.4);
+          concretePad.receiveShadow = true;
+          g.add(concretePad);
+        }
 
         // Front door
         const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.05, 0.12), shedMat);
-        door.position.set(0, 1.05, -cfg.d * 0.5 - 0.04);
+        door.position.set(0, 1.28, -cfg.d * 0.5 - 0.04);
+        if (isAbandoned) door.rotation.z = 0.06;
         g.add(door);
 
-        // Windows with warm night glow
+        // Windows with warm night glow (abandoned buildings have dark broken/boarded windows)
         const winOffsets = [-cfg.w * 0.28, cfg.w * 0.28];
         winOffsets.forEach((wx, wi) => {
           const frame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 0.1), trimMat);
-          frame.position.set(wx, cfg.h * 0.55, -cfg.d * 0.5 - 0.03);
+          frame.position.set(wx, cfg.h * 0.55 + 0.25, -cfg.d * 0.5 - 0.03);
           g.add(frame);
 
-          const lit = (idx + wi) % 2 === 0;
+          const lit = !isAbandoned && ((idx + wi) % 2 === 0);
           const glass = new THREE.Mesh(
             new THREE.PlaneGeometry(0.95, 0.85),
-            new THREE.MeshBasicMaterial({ color: lit ? 0xe0983c : 0x263442 })
+            new THREE.MeshBasicMaterial({ color: lit ? 0xe0983c : 0x151b22 })
           );
-          glass.position.set(wx, cfg.h * 0.55, -cfg.d * 0.5 - 0.09);
+          glass.position.set(wx, cfg.h * 0.55 + 0.25, -cfg.d * 0.5 - 0.09);
           glass.rotation.y = Math.PI;
           g.add(glass);
           if (lit) {
@@ -3048,7 +3180,7 @@
       });
 
       poleCoords.forEach(([px, pz], idx) => {
-        const pole = new THREE.Mesh(poleGeo, shedMat);
+        const pole = new THREE.Mesh(poleGeo, dirtyConcretePoleMat);
         pole.position.set(px, 3.2, pz);
         scene.add(pole);
         addCircleCollider(px, pz, 0.28);
@@ -3207,6 +3339,12 @@
       const g = new THREE.Group();
       g.position.set(-38, 0, -74);
       scene.add(g);
+
+      // Concrete foundation slab under watchtower (dirty_concrete_diff_1k + rough_1k)
+      const towerSlab = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.26, 4.6), dirtyConcreteSlabMat);
+      towerSlab.position.set(0, 0.13, 0);
+      towerSlab.receiveShadow = true;
+      g.add(towerSlab);
 
       const legGeo = new THREE.BoxGeometry(0.32, 8.2, 0.32);
       [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(([lx, lz]) => {
@@ -3385,13 +3523,13 @@
 
     function buildForestAndOutskirts() {
       const clearZones = [
-        { x: -6, z: -84, r: 8.5 },   // Camp
-        { x: -38, z: -74, r: 7.5 },  // Watchtower
-        { x: 34, z: -90, r: 8.0 }    // Radio tower
+        { x: -6, z: -84, r: 9.0 },   // Camp
+        { x: -38, z: -74, r: 8.0 },  // Watchtower
+        { x: 34, z: -90, r: 8.5 },   // Radio tower
+        { x: -8.8, z: -62.0, r: 5.5 } // Drawing boulder clearing
       ];
 
       function isClearForest(x, z) {
-        // Forest starts AFTER the village & meadow buffer (z < -46)
         if (z > -46) return false;
         for (let i = 0; i < clearZones.length; i++) {
           const c = clearZones[i];
@@ -3408,70 +3546,246 @@
         return (seed - 1) / 2147483646;
       };
 
+      // Generate exactly 45 forest fir tree placements (within 40-50 budget for steady 60 FPS on mobile)
       const treeData = [];
-      for (let i = 0; i < 245; i++) {
-        const x = (rand() - 0.5) * 155;
-        const z = -132 + rand() * 86; // z in [-132, -46]
+      for (let i = 0; i < 400 && treeData.length < 45; i++) {
+        const x = (rand() - 0.5) * 145;
+        const z = -128 + rand() * 82; // z in [-128, -46]
         if (!isClearForest(x, z)) continue;
-        const scale = 0.88 + rand() * 0.82;
+        // Ensure minimum spacing between trees
+        let tooClose = false;
+        for (let j = 0; j < treeData.length; j++) {
+          if (Math.hypot(x - treeData[j].x, z - treeData[j].z) < 5.2) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (tooClose) continue;
+
+        const scale = 0.8 + rand() * 0.45; // 0.8 .. 1.25
         const rotY = rand() * Math.PI * 2;
         treeData.push({ x, z, scale, rotY });
-        addCircleCollider(x, z, 0.45 * scale);
+        addCircleCollider(x, z, 0.48 * scale);
       }
 
       const count = treeData.length;
-      const trunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 4.2, 5);
-      const trunkMat = new THREE.MeshLambertMaterial({ map: texBark });
-      const crownGeo1 = new THREE.ConeGeometry(2.35, 5.5, 6);
-      const crownGeo2 = new THREE.ConeGeometry(1.78, 4.5, 6);
-      const crownMat = new THREE.MeshLambertMaterial({ color: 0x112615 });
-
-      crownMat.onBeforeCompile = (shader) => {
-        shader.uniforms.uWindTime = windUniform;
-        shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader;
-        shader.vertexShader = shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          #ifdef USE_INSTANCING
-            float wPhase = instanceMatrix[3][0] * 0.37 + instanceMatrix[3][2] * 0.29;
-            float wAmp = max(0.0, position.y + 2.6) * 0.032;
-            transformed.x += sin(uWindTime * 1.15 + wPhase) * wAmp;
-            transformed.z += cos(uWindTime * 0.9 + wPhase) * wAmp * 0.65;
-          #endif`
-        );
-      };
-
-      const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
-      const crown1Inst = new THREE.InstancedMesh(crownGeo1, crownMat, count);
-      const crown2Inst = new THREE.InstancedMesh(crownGeo2, crownMat, count);
-      trunkInst.castShadow = true;
-      trunkInst.receiveShadow = true;
-      crown1Inst.castShadow = true;
-
       const dummy = new THREE.Object3D();
+
+      // Lightweight fallback instanced pines while models/fir_tree.glb loads
+      const fbTrunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 4.2, 5);
+      const fbTrunkMat = new THREE.MeshLambertMaterial({ map: texBark });
+      const fbCrownGeo = new THREE.ConeGeometry(2.3, 6.2, 6);
+      const fbCrownMat = new THREE.MeshLambertMaterial({ color: 0x112615 });
+
+      const fbTrunkInst = new THREE.InstancedMesh(fbTrunkGeo, fbTrunkMat, count);
+      const fbCrownInst = new THREE.InstancedMesh(fbCrownGeo, fbCrownMat, count);
       for (let i = 0; i < count; i++) {
         const td = treeData[i];
         const s = td.scale;
-
         dummy.position.set(td.x, 2.1 * s, td.z);
         dummy.rotation.set(0, td.rotY, 0);
         dummy.scale.set(s, s, s);
         dummy.updateMatrix();
-        trunkInst.setMatrixAt(i, dummy.matrix);
+        fbTrunkInst.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(td.x, 5.0 * s, td.z);
+        dummy.position.set(td.x, 5.4 * s, td.z);
         dummy.updateMatrix();
-        crown1Inst.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(td.x, 7.6 * s, td.z);
-        dummy.updateMatrix();
-        crown2Inst.setMatrixAt(i, dummy.matrix);
+        fbCrownInst.setMatrixAt(i, dummy.matrix);
       }
+      fbTrunkInst.instanceMatrix.needsUpdate = true;
+      fbCrownInst.instanceMatrix.needsUpdate = true;
+      scene.add(fbTrunkInst, fbCrownInst);
 
-      trunkInst.instanceMatrix.needsUpdate = true;
-      crown1Inst.instanceMatrix.needsUpdate = true;
-      crown2Inst.instanceMatrix.needsUpdate = true;
-      scene.add(trunkInst, crown1Inst, crown2Inst);
+      // Load realistic high-poly fir tree (models/fir_tree.glb), merge geometries by material
+      // (tree_Material.002_0 & leaves_Material.001_0), and render strictly via THREE.InstancedMesh (no clone())
+      const gltfLoader = new GLTFLoader();
+      gltfLoader.load(
+        'models/fir_tree.glb',
+        (gltf) => {
+          gltf.scene.updateMatrixWorld(true);
+          const trunkGeoms = [];
+          const leavesGeoms = [];
+          let trunkMaterial = null;
+          let leavesMaterial = null;
+
+          const normalizePartGeom = (srcGeom, worldMat) => {
+            const g = srcGeom.index ? srcGeom.toNonIndexed() : srcGeom.clone();
+            g.applyMatrix4(worldMat);
+            if (!g.attributes.normal) g.computeVertexNormals();
+            if (!g.attributes.uv) {
+              const vCount = g.attributes.position.count;
+              g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vCount * 2), 2));
+            }
+            for (const attrName of Object.keys(g.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                g.deleteAttribute(attrName);
+              }
+            }
+            return g;
+          };
+
+          gltf.scene.traverse((child) => {
+            if (!child.isMesh || !child.geometry) return;
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            const groups = child.geometry.groups && child.geometry.groups.length > 0
+              ? child.geometry.groups
+              : [{ start: 0, count: Infinity, materialIndex: 0 }];
+
+            const fullNonIndexed = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
+            fullNonIndexed.applyMatrix4(child.matrixWorld);
+            if (!fullNonIndexed.attributes.normal) fullNonIndexed.computeVertexNormals();
+            if (!fullNonIndexed.attributes.uv) {
+              const vc = fullNonIndexed.attributes.position.count;
+              fullNonIndexed.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
+            }
+            for (const attrName of Object.keys(fullNonIndexed.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                fullNonIndexed.deleteAttribute(attrName);
+              }
+            }
+
+            if (groups.length === 1) {
+              const mat = mats[groups[0].materialIndex] || mats[0];
+              const mName = (mat && mat.name) ? mat.name : '';
+              const isLeaves = mName === 'leaves_Material.001_0' || /leaf|leaves|needle|foliage/i.test(mName);
+              if (isLeaves) {
+                leavesGeoms.push(fullNonIndexed);
+                if (!leavesMaterial && mat) leavesMaterial = mat;
+              } else {
+                trunkGeoms.push(fullNonIndexed);
+                if (!trunkMaterial && mat) trunkMaterial = mat;
+              }
+            } else {
+              // Split multi-material mesh into per-material sub-geometries
+              const posArr = fullNonIndexed.attributes.position.array;
+              const normArr = fullNonIndexed.attributes.normal.array;
+              const uvArr = fullNonIndexed.attributes.uv.array;
+              const totalVerts = fullNonIndexed.attributes.position.count;
+
+              for (let gi = 0; gi < groups.length; gi++) {
+                const grp = groups[gi];
+                const start = grp.start;
+                const end = Math.min(totalVerts, grp.start + grp.count);
+                const vLen = end - start;
+                if (vLen <= 0) continue;
+
+                const sub = new THREE.BufferGeometry();
+                sub.setAttribute('position', new THREE.BufferAttribute(posArr.slice(start * 3, end * 3), 3));
+                sub.setAttribute('normal', new THREE.BufferAttribute(normArr.slice(start * 3, end * 3), 3));
+                sub.setAttribute('uv', new THREE.BufferAttribute(uvArr.slice(start * 2, end * 2), 2));
+
+                const mat = mats[grp.materialIndex] || mats[0];
+                const mName = (mat && mat.name) ? mat.name : '';
+                const isLeaves = mName === 'leaves_Material.001_0' || /leaf|leaves|needle|foliage/i.test(mName);
+                if (isLeaves) {
+                  leavesGeoms.push(sub);
+                  if (!leavesMaterial && mat) leavesMaterial = mat;
+                } else {
+                  trunkGeoms.push(sub);
+                  if (!trunkMaterial && mat) trunkMaterial = mat;
+                }
+              }
+            }
+          });
+
+          const mergedTrunk = trunkGeoms.length > 0 ? mergeGeometries(trunkGeoms, false) : null;
+          const mergedLeaves = leavesGeoms.length > 0 ? mergeGeometries(leavesGeoms, false) : null;
+
+          // Compute combined bounding box to normalize internal GLB scale to ~7.35m base (so scale 0.8..1.25 = 6..9m)
+          const totalBox = new THREE.Box3();
+          if (mergedTrunk) {
+            mergedTrunk.computeBoundingBox();
+            totalBox.union(mergedTrunk.boundingBox);
+          }
+          if (mergedLeaves) {
+            mergedLeaves.computeBoundingBox();
+            totalBox.union(mergedLeaves.boundingBox);
+          }
+
+          const rawHeight = Math.max(0.001, totalBox.max.y - totalBox.min.y);
+          const minY = totalBox.min.y;
+          const centerX = (totalBox.min.x + totalBox.max.x) * 0.5;
+          const centerZ = (totalBox.min.z + totalBox.max.z) * 0.5;
+          const baseScale = 7.35 / rawHeight; // with random 0.8..1.25 -> 5.9m..9.2m tall fir trees!
+
+          if (mergedTrunk) {
+            mergedTrunk.translate(-centerX, -minY, -centerZ);
+            mergedTrunk.scale(baseScale, baseScale, baseScale);
+          }
+          if (mergedLeaves) {
+            mergedLeaves.translate(-centerX, -minY, -centerZ);
+            mergedLeaves.scale(baseScale, baseScale, baseScale);
+          }
+
+          const finalTrunkMat = new THREE.MeshLambertMaterial({
+            map: (trunkMaterial && trunkMaterial.map) ? trunkMaterial.map : texBark,
+            color: (trunkMaterial && trunkMaterial.map) ? 0xffffff : 0x4a3525
+          });
+
+          const finalLeavesMat = new THREE.MeshLambertMaterial({
+            map: (leavesMaterial && leavesMaterial.map) ? leavesMaterial.map : null,
+            color: (leavesMaterial && leavesMaterial.map) ? 0xdbe6d5 : 0x16301b,
+            alphaTest: 0.35,
+            side: THREE.DoubleSide
+          });
+
+          // Subtle GPU wind sway on fir needles (zero CPU overhead)
+          finalLeavesMat.onBeforeCompile = (shader) => {
+            shader.uniforms.uWindTime = windUniform;
+            shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              `#include <begin_vertex>
+              #ifdef USE_INSTANCING
+                float wPhase = instanceMatrix[3][0] * 0.37 + instanceMatrix[3][2] * 0.29;
+                float wAmp = max(0.0, position.y - 1.2) * 0.018;
+                transformed.x += sin(uWindTime * 1.15 + wPhase) * wAmp;
+                transformed.z += cos(uWindTime * 0.9 + wPhase) * wAmp * 0.65;
+              #endif`
+            );
+          };
+
+          // Remove procedural fallback pines & dispose their buffers
+          scene.remove(fbTrunkInst, fbCrownInst);
+          fbTrunkGeo.dispose();
+          fbCrownGeo.dispose();
+
+          if (mergedTrunk) {
+            const firTrunkInst = new THREE.InstancedMesh(mergedTrunk, finalTrunkMat, count);
+            firTrunkInst.castShadow = true;
+            firTrunkInst.receiveShadow = true;
+            for (let i = 0; i < count; i++) {
+              const td = treeData[i];
+              dummy.position.set(td.x, 0, td.z);
+              dummy.rotation.set(0, td.rotY, 0);
+              dummy.scale.setScalar(td.scale);
+              dummy.updateMatrix();
+              firTrunkInst.setMatrixAt(i, dummy.matrix);
+            }
+            firTrunkInst.instanceMatrix.needsUpdate = true;
+            scene.add(firTrunkInst);
+          }
+
+          if (mergedLeaves) {
+            const firLeavesInst = new THREE.InstancedMesh(mergedLeaves, finalLeavesMat, count);
+            firLeavesInst.castShadow = true;
+            for (let i = 0; i < count; i++) {
+              const td = treeData[i];
+              dummy.position.set(td.x, 0, td.z);
+              dummy.rotation.set(0, td.rotY, 0);
+              dummy.scale.setScalar(td.scale);
+              dummy.updateMatrix();
+              firLeavesInst.setMatrixAt(i, dummy.matrix);
+            }
+            firLeavesInst.instanceMatrix.needsUpdate = true;
+            scene.add(firLeavesInst);
+          }
+        },
+        undefined,
+        () => {
+          // Keep procedural fallback pines if fir_tree.glb is unavailable
+        }
+      );
 
       // Hiding bushes in the meadow outskirts and deep forest
       const bushCoords = [
@@ -3503,10 +3817,9 @@
       bushInst.instanceMatrix.needsUpdate = true;
       scene.add(bushInst);
 
-      // Instanced field & forest rocks for extra visual richness (1 draw call!)
-      const rockGeo = new THREE.DodecahedronGeometry(0.65, 0);
-      const rockMat = new THREE.MeshLambertMaterial({ color: 0x454b52 });
-      const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, 45);
+      // Instanced field & forest rocks textured with textures/dry_riverbed_rock_diff_1k.jpg
+      const rockGeo = new THREE.DodecahedronGeometry(0.65, 1);
+      const rockInst = new THREE.InstancedMesh(rockGeo, dryRiverbedRockMat, 45);
       for (let i = 0; i < 45; i++) {
         const rx = (rand() - 0.5) * 130;
         const rz = -125 + rand() * 98;
@@ -3519,7 +3832,7 @@
       rockInst.instanceMatrix.needsUpdate = true;
       scene.add(rockInst);
 
-      // Large sculpted forest boulder with Siren Head charcoal/cave drawing (textures/siren_drawing.png)
+      // Large sculpted forest boulder textured with textures/dry_riverbed_rock_diff_1k.jpg + Siren Head drawing
       const boulderGeo = new THREE.IcosahedronGeometry(2.65, 2);
       const bPosAttr = boulderGeo.attributes.position;
       for (let i = 0; i < bPosAttr.count; i++) {
@@ -3531,13 +3844,7 @@
       }
       boulderGeo.computeVertexNormals();
 
-      const boulderMat = new THREE.MeshStandardMaterial({
-        map: texConcreteFallback,
-        color: 0x5c6268,
-        roughness: 0.94,
-        metalness: 0.04
-      });
-      const boulderMesh = new THREE.Mesh(boulderGeo, boulderMat);
+      const boulderMesh = new THREE.Mesh(boulderGeo, dryRiverbedBoulderMat);
       boulderMesh.position.set(-8.8, 1.35, -62.0);
       boulderMesh.rotation.y = 0.35;
       boulderMesh.castShadow = true;
@@ -3577,6 +3884,143 @@
       // Register drawing world position for flashlight inspection trigger
       window.sirenDrawingWorldPos = decalPosition.clone();
 
+      // ==================== REALISTIC RIBCAGE & WET BLOOD POOLS (models/ribcage.glb) ====================
+      const bloodTexture = makeCanvasTex(256, (ctx, s) => {
+        ctx.clearRect(0, 0, s, s);
+        const cx = s * 0.5;
+        const cy = s * 0.5;
+
+        // Irregular central wet blood pool
+        for (let i = 0; i < 18; i++) {
+          const ang = (i / 18) * Math.PI * 2;
+          const dist = (0.04 + Math.random() * 0.16) * s;
+          const rx = (0.14 + Math.random() * 0.14) * s;
+          const ry = (0.11 + Math.random() * 0.12) * s;
+          const bx = cx + Math.cos(ang) * dist;
+          const by = cy + Math.sin(ang) * dist;
+          const grad = ctx.createRadialGradient(bx, by, rx * 0.15, bx, by, Math.max(rx, ry));
+          grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+          grad.addColorStop(0.72, 'rgba(235, 235, 235, 0.85)');
+          grad.addColorStop(1, 'rgba(200, 200, 200, 0.0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(bx, by, rx, ry, ang, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Scattered blood droplets and splatter around the pool
+        for (let d = 0; d < 65; d++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = (0.22 + Math.random() * 0.24) * s;
+          const dx = cx + Math.cos(ang) * rad;
+          const dy = cy + Math.sin(ang) * rad;
+          const r = 1.5 + Math.random() * 5.5;
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.55 + Math.random() * 0.4).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(dx, dy, r, r * (0.7 + Math.random() * 0.6), ang, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }, 1, 1);
+
+      const bloodPoolMat = new THREE.MeshStandardMaterial({
+        map: bloodTexture,
+        color: 0x3a0303,
+        roughness: 0.08,
+        metalness: 0.15,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4
+      });
+
+      const ribcagePlacements = [
+        // Primary ribcage on the ground right in front of the cave drawing boulder in the forest
+        { x: -6.15, z: -59.25, rotY: 0.65, scaleMult: 1.0, poolSize: 1.45 },
+        // 2 additional copies near abandoned village houses (via cloned geometry)
+        { x: -24.8, z: 1.8,    rotY: -0.9, scaleMult: 0.95, poolSize: 1.25 },
+        { x: -37.2, z: -15.6,  rotY: 2.1,  scaleMult: 1.02, poolSize: 1.3 }
+      ];
+
+      // Create wet blood pools under each ribcage location
+      const bloodPlaneGeo = new THREE.PlaneGeometry(1, 1);
+      ribcagePlacements.forEach((rp, idx) => {
+        const poolMesh = new THREE.Mesh(bloodPlaneGeo, bloodPoolMat);
+        poolMesh.rotation.x = -Math.PI / 2;
+        poolMesh.rotation.z = idx * 1.1;
+        poolMesh.scale.set(rp.poolSize, rp.poolSize, 1);
+        poolMesh.position.set(rp.x, 0.028, rp.z);
+        scene.add(poolMesh);
+      });
+
+      // Load models/ribcage.glb via GLTFLoader, scale to ~48cm human ribcage, and place with 2 geometry clones
+      gltfLoader.load(
+        'models/ribcage.glb',
+        (gltf) => {
+          gltf.scene.updateMatrixWorld(true);
+          const boneGeoms = [];
+          let boneTex = null;
+
+          gltf.scene.traverse((child) => {
+            if (!child.isMesh || !child.geometry) return;
+            const g = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
+            g.applyMatrix4(child.matrixWorld);
+            if (!g.attributes.normal) g.computeVertexNormals();
+            if (!g.attributes.uv) {
+              const vc = g.attributes.position.count;
+              g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
+            }
+            for (const attrName of Object.keys(g.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                g.deleteAttribute(attrName);
+              }
+            }
+            boneGeoms.push(g);
+
+            const m = Array.isArray(child.material) ? child.material[0] : child.material;
+            if (!boneTex && m && m.map) boneTex = m.map;
+          });
+
+          const mergedRibcageGeo = boneGeoms.length > 0 ? mergeGeometries(boneGeoms, false) : null;
+          if (!mergedRibcageGeo) return;
+
+          mergedRibcageGeo.computeBoundingBox();
+          const bb = mergedRibcageGeo.boundingBox;
+          const sx = bb.max.x - bb.min.x;
+          const sy = bb.max.y - bb.min.y;
+          const sz = bb.max.z - bb.min.z;
+          const maxDim = Math.max(0.001, sx, sy, sz);
+
+          // Scale to real human ribcage size (~0.48m = 48 cm) and rest flat on the ground (min.y = 0)
+          const ribScale = 0.48 / maxDim;
+          const cx = (bb.min.x + bb.max.x) * 0.5;
+          const cz = (bb.min.z + bb.max.z) * 0.5;
+          mergedRibcageGeo.translate(-cx, -bb.min.y, -cz);
+          mergedRibcageGeo.scale(ribScale, ribScale, ribScale);
+
+          const ribMaterial = new THREE.MeshStandardMaterial({
+            map: boneTex || null,
+            color: boneTex ? 0xe6dccb : 0xd6cab6,
+            roughness: 0.62,
+            metalness: 0.04
+          });
+
+          ribcagePlacements.forEach((rp, idx) => {
+            const geomForInstance = idx === 0 ? mergedRibcageGeo : mergedRibcageGeo.clone();
+            const mesh = new THREE.Mesh(geomForInstance, ribMaterial);
+            mesh.position.set(rp.x, 0.03, rp.z);
+            mesh.rotation.set(0.18, rp.rotY, 0.12);
+            mesh.scale.setScalar(rp.scaleMult);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+          });
+        },
+        undefined,
+        () => {
+          // Gracefully skip if models/ribcage.glb is absent
+        }
+      );
+
       // Forest spores / fireflies
       const dustGeo = new THREE.BufferGeometry();
       const dustPos = [];
@@ -3590,7 +4034,7 @@
       ));
     }
 
-    buildPlayerHouse();
+        buildPlayerHouse();
     buildViktorHouse();
     buildVillageHousesAndProps();
     buildForestCamp();

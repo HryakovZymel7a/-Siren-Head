@@ -1174,7 +1174,6 @@
     <div class="hud-top-right">
       <div class="inv-strip">
         <span class="inv-chip" id="chip-notes">📄 0/3</span>
-        <span class="inv-chip" id="chip-gas">⛽ Нет</span>
         <span class="inv-chip" id="chip-fuse">⚡ Нет</span>
       </div>
 
@@ -1387,7 +1386,6 @@
     import * as THREE from 'three';
     import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
     import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
     // ==================== FULLSCREEN & ORIENTATION ENFORCEMENT ====================
@@ -1997,15 +1995,6 @@
       }
     }, 1, 2);
 
-    const texBirch = makeCanvasTex(64, (ctx, s) => {
-      ctx.fillStyle = '#cfd4d8';
-      ctx.fillRect(0, 0, s, s);
-      for (let i = 0; i < 42; i++) {
-        ctx.fillStyle = '#232629';
-        ctx.fillRect(Math.random() * s, Math.random() * s, 6 + Math.random() * 14, 2 + Math.random() * 3);
-      }
-    }, 1, 2);
-
     const texRust = makeCanvasTex(64, (ctx, s) => {
       ctx.fillStyle = '#474c52';
       ctx.fillRect(0, 0, s, s);
@@ -2024,7 +2013,37 @@
       }
     }, 2, 1);
 
-    // Load custom repository textures from ./textures/ with automatic fallback
+    // Fast GPU texture downscaler for mobile (cuts 1K texture bandwidth by 4x on phones!)
+    function downscaleTexture(tex, maxDim = 512, isColor = true) {
+      try {
+        const img = tex && tex.image;
+        if (!img || !img.width || !img.height) return tex;
+        const maxSide = Math.max(img.width, img.height);
+        if (maxSide <= maxDim) return tex;
+        const scale = maxDim / maxSide;
+        const w = Math.max(64, Math.round(img.width * scale));
+        const h = Math.max(64, Math.round(img.height * scale));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const small = new THREE.CanvasTexture(c);
+        small.wrapS = tex.wrapS;
+        small.wrapT = tex.wrapT;
+        small.repeat.copy(tex.repeat);
+        if (isColor) small.colorSpace = THREE.SRGBColorSpace;
+        small.generateMipmaps = true;
+        small.minFilter = THREE.LinearMipmapLinearFilter;
+        small.needsUpdate = true;
+        tex.dispose();
+        return small;
+      } catch (e) {
+        return tex;
+      }
+    }
+
+    // Load custom repository textures from ./textures/ with automatic mobile downscaling & fallback
     const worldTexLoader = new THREE.TextureLoader();
     const loadedWorldTextures = { count: 0, total: 9 };
 
@@ -2032,13 +2051,15 @@
       setTimeout(() => {
         worldTexLoader.load(
           path,
-          (tex) => {
-            tex.wrapS = THREE.RepeatWrapping;
-            tex.wrapT = THREE.RepeatWrapping;
-            tex.repeat.set(repeatX, repeatY);
+          (rawTex) => {
+            rawTex.wrapS = THREE.RepeatWrapping;
+            rawTex.wrapT = THREE.RepeatWrapping;
+            rawTex.repeat.set(repeatX, repeatY);
             if (isColor) {
-              tex.colorSpace = THREE.SRGBColorSpace;
+              rawTex.colorSpace = THREE.SRGBColorSpace;
             }
+            // Downscale 1K textures to 512px on mobile for 4x lower GPU memory bandwidth
+            const tex = downscaleTexture(rawTex, 512, isColor);
             tex.generateMipmaps = true;
             tex.minFilter = THREE.LinearMipmapLinearFilter;
             tex.needsUpdate = true;
@@ -2266,21 +2287,23 @@
     const PRESETS = {
       low: {
         label: 'Низкая (60+ FPS)',
-        minDpr: 0.58,
-        maxDpr: 0.92,
-        startDpr: 0.78,
-        far: 86,
+        minDpr: 0.48,
+        maxDpr: 0.78,
+        startDpr: 0.64,
+        far: 66,
+        treeDrawDist: 56,
         shadows: false,
         flashShadow: false,
         moonShadow: false,
-        flashShadowSize: 512
+        flashShadowSize: 256
       },
       med: {
         label: 'Средняя (Баланс)',
-        minDpr: 0.72,
-        maxDpr: Math.min(window.devicePixelRatio || 1, 1.25),
-        startDpr: Math.min(window.devicePixelRatio || 1, 1.05),
-        far: 102,
+        minDpr: 0.62,
+        maxDpr: Math.min(window.devicePixelRatio || 1, 1.0),
+        startDpr: Math.min(window.devicePixelRatio || 1, 0.85),
+        far: 82,
+        treeDrawDist: 72,
         shadows: true,
         flashShadow: true,
         moonShadow: false,
@@ -2288,14 +2311,15 @@
       },
       high: {
         label: 'Высокая (Мощные)',
-        minDpr: 0.95,
-        maxDpr: Math.min(window.devicePixelRatio || 1, 1.85),
-        startDpr: Math.min(window.devicePixelRatio || 1, 1.5),
-        far: 128,
+        minDpr: 0.82,
+        maxDpr: Math.min(window.devicePixelRatio || 1, 1.35),
+        startDpr: Math.min(window.devicePixelRatio || 1, 1.12),
+        far: 102,
+        treeDrawDist: 92,
         shadows: true,
         flashShadow: true,
-        moonShadow: true,
-        flashShadowSize: 1024
+        moonShadow: false,
+        flashShadowSize: 512
       }
     };
 
@@ -2320,10 +2344,10 @@
         if (dbg) gpu = (gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '').toLowerCase();
       } catch (e) {}
 
-      const isWeakGPU = /mali-4|mali-t|mali-g3|mali-g5[127]|adreno.*(3\d\d|4\d\d|50\d|51\d|61\d)|powervr|sgx|ge8|img8|swiftshader|llvmpipe/.test(gpu);
-      const isStrongGPU = /apple gpu|adreno.*(7[3456]\d|8\d\d|65\d|66\d)|mali-g7[1289]|immortalis|xclipse|rtx|gtx|radeon|rx /.test(gpu);
+      const isWeakGPU = /mali-4|mali-t|mali-g3|mali-g5[127]|mali-g6|adreno.*(3\d\d|4\d\d|5\d\d|61\d|62\d|63\d)|powervr|sgx|ge8|img8|swiftshader|llvmpipe/.test(gpu);
+      const isStrongGPU = /apple gpu|adreno.*(7[3456]\d|8\d\d)|mali-g7[1289]|immortalis|xclipse|rtx|gtx|radeon|rx /.test(gpu);
 
-      if (isWeakGPU || mem <= 3 || cores <= 4) return 'low';
+      if (isWeakGPU || mem <= 4 || cores <= 4) return 'low';
       if (isStrongGPU && mem >= 6) return 'high';
       return 'med';
     }
@@ -2381,6 +2405,7 @@
         const btn = document.getElementById('qual-' + k);
         if (btn) btn.classList.toggle('active', k === key);
       });
+      if (typeof updateVisibleFirTrees === 'function') updateVisibleFirTrees(playerHolder.position.x, playerHolder.position.z, playerYaw || 0, true);
       const hint = document.getElementById('device-tier-hint');
       if (hint) hint.textContent = `Авто-профиль: ${p.label} • Авто-разрешение ${perfState.drsEnabled ? 'ВКЛ' : 'ВЫКЛ'}`;
     }
@@ -2612,41 +2637,32 @@
       roofSlateMat.color.setHex(0xd4dae0);
     });
 
-    // Materials for abandoned buildings, dirty concrete slabs/foundations/poles/floors, and riverbed forest rocks
-    const dirtyConcreteSlabMat = new THREE.MeshStandardMaterial({
+    // Ultra-fast mobile materials (Lambert for mass world surfaces, PBR only on the single abandoned floor/blood/drawing)
+    const dirtyConcreteSlabMat = new THREE.MeshLambertMaterial({ map: texConcreteFallback });
+    const dirtyConcretePoleMat = new THREE.MeshLambertMaterial({ map: texConcreteFallback });
+    const abandonedConcreteFloorMat = new THREE.MeshStandardMaterial({
       map: texConcreteFallback,
-      roughness: 0.9,
-      metalness: 0.05
-    });
-    const dirtyConcretePoleMat = new THREE.MeshStandardMaterial({
-      map: texConcreteFallback,
-      roughness: 0.9,
-      metalness: 0.05
-    });
-    const damagedPlasterMat = new THREE.MeshStandardMaterial({
-      map: texConcreteFallback,
-      color: 0xc2b9aa,
-      roughness: 0.94,
-      metalness: 0.02
-    });
-    const dryRiverbedRockMat = new THREE.MeshStandardMaterial({
-      map: texConcreteFallback,
-      color: 0x76797d,
       roughness: 0.92,
       metalness: 0.04
     });
-    const dryRiverbedBoulderMat = new THREE.MeshStandardMaterial({
+    const damagedPlasterMat = new THREE.MeshLambertMaterial({
       map: texConcreteFallback,
-      color: 0x808387,
-      roughness: 0.92,
-      metalness: 0.04
+      color: 0xc8bfb0
+    });
+    const dryRiverbedRockMat = new THREE.MeshLambertMaterial({
+      map: texConcreteFallback,
+      color: 0x7b7f84
     });
 
-    // 6 & 7) textures/dirty_concrete_diff_1k.jpg + textures/dirty_concrete_rough_1k.jpg -> concrete slabs, foundations, poles & abandoned floors
+    // 6 & 7) textures/dirty_concrete_diff_1k.jpg + textures/dirty_concrete_rough_1k.jpg -> concrete slabs, foundations, poles & abandoned floor
     loadRepoTexture('textures/dirty_concrete_diff_1k.jpg', 2, 2, (tex) => {
       dirtyConcreteSlabMat.map = tex;
       dirtyConcreteSlabMat.color.setHex(0xffffff);
       dirtyConcreteSlabMat.needsUpdate = true;
+
+      abandonedConcreteFloorMat.map = tex;
+      abandonedConcreteFloorMat.color.setHex(0xffffff);
+      abandonedConcreteFloorMat.needsUpdate = true;
 
       const poleTex = tex.clone();
       poleTex.wrapS = THREE.RepeatWrapping;
@@ -2660,40 +2676,21 @@
     }, true);
 
     loadRepoTexture('textures/dirty_concrete_rough_1k.jpg', 2, 2, (tex) => {
-      dirtyConcreteSlabMat.roughnessMap = tex;
-      dirtyConcreteSlabMat.roughness = 1.0;
-      dirtyConcreteSlabMat.needsUpdate = true;
-
-      const poleRough = tex.clone();
-      poleRough.wrapS = THREE.RepeatWrapping;
-      poleRough.wrapT = THREE.RepeatWrapping;
-      poleRough.repeat.set(1, 5);
-      poleRough.needsUpdate = true;
-      dirtyConcretePoleMat.roughnessMap = poleRough;
-      dirtyConcretePoleMat.roughness = 1.0;
-      dirtyConcretePoleMat.needsUpdate = true;
+      abandonedConcreteFloorMat.roughnessMap = tex;
+      abandonedConcreteFloorMat.roughness = 1.0;
+      abandonedConcreteFloorMat.needsUpdate = true;
     }, false);
 
-    // 8) textures/damaged_plaster_diff_1k.jpg -> walls of old abandoned village buildings
+    // 8) textures/damaged_plaster_diff_1k.jpg -> ONLY for the single abandoned building in the village!
     loadRepoTexture('textures/damaged_plaster_diff_1k.jpg', 2, 1, (tex) => {
       damagedPlasterMat.map = tex;
       damagedPlasterMat.color.setHex(0xffffff);
       damagedPlasterMat.needsUpdate = true;
     }, true);
 
-    // 9) textures/dry_riverbed_rock_diff_1k.jpg -> large boulder with Siren Head drawing & all forest rocks
-    loadRepoTexture('textures/dry_riverbed_rock_diff_1k.jpg', 2, 2, (tex) => {
-      dryRiverbedBoulderMat.map = tex;
-      dryRiverbedBoulderMat.color.setHex(0xffffff);
-      dryRiverbedBoulderMat.needsUpdate = true;
-
-      const smallRockTex = tex.clone();
-      smallRockTex.wrapS = THREE.RepeatWrapping;
-      smallRockTex.wrapT = THREE.RepeatWrapping;
-      smallRockTex.repeat.set(1, 1);
-      smallRockTex.colorSpace = THREE.SRGBColorSpace;
-      smallRockTex.needsUpdate = true;
-      dryRiverbedRockMat.map = smallRockTex;
+    // 9) textures/dry_riverbed_rock_diff_1k.jpg -> forest rocks
+    loadRepoTexture('textures/dry_riverbed_rock_diff_1k.jpg', 1, 1, (tex) => {
+      dryRiverbedRockMat.map = tex;
       dryRiverbedRockMat.color.setHex(0xffffff);
       dryRiverbedRockMat.needsUpdate = true;
     }, true);
@@ -2875,9 +2872,9 @@
     // ==================== 2. VIKTOR'S FORTIFIED HOUSE (x=+21, z=+4) — SAVVY & ALWAYS SAFE ====================
     const viktorDialogues = [
       'Виктор: «Здорово, сосед. Хорошо, что зашёл. Я тут уже третий год живу и сразу понял, что это за чертовщина — окна досками зашил, прожектор поставил, так что я в полной безопасности.»',
-      'Виктор: «Эта тварь имитирует старое радио и голоса людей, чтобы выманивать из деревни к лесу. В соседней Сосновке вчера так мужик ушёл за околицу и сгинул...»',
-      'Виктор: «Я заранее раскидал припасы: в старом лесном лагере за полем лежит канистра бензина для машины на западной дороге, а на охотничьей вышке — силовой предохранитель.»',
-      'Виктор: «Если соберёшь все три мои записки и запустишь глушилку на радиовышке (частота 104.7 МГц) — мы отобьём у неё охоту сюда лезть. Днём в лесу поспокойнее, ночью прячься в кустах без фонаря!»'
+      'Виктор: «Эта тварь имитирует старое радио и голоса людей, чтобы выманивать из деревни к лесу. Вон в старой заброшке через улицу слева уже жуткие рисунки и кости — без света туда не суйся.»',
+      'Виктор: «Чтобы прогнать эту тварь, нужно запустить радиоглушилку на старой вышке в северо-восточной части леса. Силовой предохранитель я оставил на охотничьей вышке на западе леса.»',
+      'Виктор: «Собери все три мои записки (у меня на крыльце, в лесном лагере и на вышке) и вруби глушилку на частоте 104.7 МГц! Днём оно не ходит, а ночью не смотри наверх на столбы.»'
     ];
     let viktorTalkIndex = 0;
 
@@ -2987,28 +2984,368 @@
       const note1Mesh = createNoteMesh(22.35, 0.92, -0.3);
       addInteractable(note1Mesh, 'Взять записку Виктора #1', 3.4, () => {
         collectNote(1, 'Записка #1 — Дом Виктора',
-          '«Сосед, раз уж решил разобраться: тварь не заходит в освещённые дома и боится мощного радиоподавления. В лесу за полем у старого костра я оставил канистру с бензином для машины на западной дороге. А на охотничьей вышке — предохранитель от радиоглушилки.»',
+          '«Сосед, раз уж решил разобраться: тварь не заходит в закрытые дома и боится мощного радиоподавления. Осмотри старую заброшку в деревне, затем иди в лес за полем — на охотничьей вышке лежит силовой предохранитель для радиоглушилки.»',
           note1Mesh);
-        setObjective('Иди через поле к лесу: найди канистру в лагере и предохранитель на вышке');
+        setObjective('Осмотри заброшку в деревне и найди предохранитель на вышке в лесу');
       });
     }
 
-    // ==================== 3. TEN MORE VARIED VILLAGE HOUSES (12 HOUSES TOTAL!) ====================
+    // ==================== 3. VILLAGE HOUSES + ONE ENTERABLE ABANDONED HOUSE (NO BIRCHES!) ====================
     const houseConfigs = [
-      // { x, z, w, d, h, wallTex, roofMat, rotY, shed, fence, isAbandoned, isStore }
-      { x: -21, z: 4,   w: 7.4, d: 6.4, h: 3.3, tex: texSidingBlue,       roof: roofSlateMat, rotY: 0,           shed: true,  fence: true,  isAbandoned: true },
-      { x: -42, z: 3,   w: 6.8, d: 6.0, h: 3.1, tex: texSidingOchre,      roof: roofBrownMat, rotY: 0,           shed: true,  fence: true },
-      { x: 42,  z: 3,   w: 7.8, d: 6.6, h: 3.5, tex: texBrick,            roof: roofGreenMat, rotY: 0,           shed: false, fence: true },
-      { x: -21, z: 26,  w: 7.2, d: 6.2, h: 3.2, tex: texSidingGreen,      roof: roofBrownMat, rotY: Math.PI,     shed: true,  fence: true },
-      { x: 21,  z: 26,  w: 7.5, d: 6.5, h: 3.3, tex: texWood,             roof: roofSlateMat, rotY: Math.PI,     shed: false, fence: true },
-      { x: -42, z: 26,  w: 6.6, d: 5.8, h: 3.0, tex: texSidingCream,      roof: roofRustMat,  rotY: Math.PI / 2, shed: true,  fence: false, isAbandoned: true },
-      { x: 42,  z: 26,  w: 7.0, d: 6.2, h: 3.2, tex: texSidingTerracotta, roof: roofSlateMat, rotY: -Math.PI / 2,shed: true,  fence: true },
-      { x: -38, z: -20, w: 7.2, d: 6.0, h: 3.2, tex: texSidingGreen,      roof: roofSlateMat, rotY: Math.PI,     shed: false, fence: true,  isAbandoned: true },
-      { x: 38,  z: -20, w: 7.4, d: 6.2, h: 3.3, tex: texSidingTerracotta, roof: roofBrownMat, rotY: Math.PI,     shed: true,  fence: true },
-      { x: -13, z: -20, w: 8.2, d: 6.2, h: 3.4, tex: texSidingCream,      roof: roofGreenMat, rotY: Math.PI,     shed: false, fence: false, isStore: true }
+      // 9 inhabited wooden/brick village houses (damaged_plaster is NEVER used here — ONLY on the single abandoned house!)
+      { x: -42, z: 3,   w: 6.8, d: 6.0, h: 3.1, tex: texSidingOchre,      roof: roofBrownMat, rotY: 0,           shed: true },
+      { x: 42,  z: 3,   w: 7.8, d: 6.6, h: 3.5, tex: texBrick,            roof: roofGreenMat, rotY: 0,           shed: false },
+      { x: -21, z: 26,  w: 7.2, d: 6.2, h: 3.2, tex: texSidingGreen,      roof: roofBrownMat, rotY: Math.PI,     shed: true },
+      { x: 21,  z: 26,  w: 7.5, d: 6.5, h: 3.3, tex: texWood,             roof: roofSlateMat, rotY: Math.PI,     shed: false },
+      { x: -42, z: 26,  w: 6.6, d: 5.8, h: 3.0, tex: texSidingCream,      roof: roofRustMat,  rotY: Math.PI / 2, shed: true },
+      { x: 42,  z: 26,  w: 7.0, d: 6.2, h: 3.2, tex: texSidingTerracotta, roof: roofSlateMat, rotY: -Math.PI / 2,shed: true },
+      { x: -38, z: -20, w: 7.2, d: 6.0, h: 3.2, tex: texSidingGreen,      roof: roofSlateMat, rotY: Math.PI,     shed: false },
+      { x: 38,  z: -20, w: 7.4, d: 6.2, h: 3.3, tex: texSidingTerracotta, roof: roofBrownMat, rotY: Math.PI,     shed: true },
+      { x: -13, z: -20, w: 8.2, d: 6.2, h: 3.4, tex: texSidingCream,      roof: roofGreenMat, rotY: Math.PI,     shed: false, isStore: true }
     ];
 
+    // Fast spatial-grid vertex clustering decimation so high-poly GLBs run at 60+ FPS on phones
+    function decimateGeometry(srcGeom, maxTriangles) {
+      if (!srcGeom || !srcGeom.attributes || !srcGeom.attributes.position) return srcGeom;
+      const g = srcGeom.index ? srcGeom.toNonIndexed() : srcGeom;
+      const pos = g.attributes.position;
+      const triCount = Math.floor(pos.count / 3);
+      if (triCount <= maxTriangles) return g;
+
+      g.computeBoundingBox();
+      const bb = g.boundingBox;
+      const sx = Math.max(0.0001, bb.max.x - bb.min.x);
+      const sy = Math.max(0.0001, bb.max.y - bb.min.y);
+      const sz = Math.max(0.0001, bb.max.z - bb.min.z);
+      const ratio = Math.cbrt(maxTriangles / triCount);
+      const gridRes = Math.max(12, Math.min(72, Math.round(52 * ratio)));
+
+      const norm = g.attributes.normal;
+      const uv = g.attributes.uv;
+      const cellToIdx = new Map();
+      const newPos = [];
+      const newNorm = [];
+      const newUv = [];
+      const cellCounts = [];
+      const indices = [];
+
+      const getCellVertex = (vi) => {
+        const vx = pos.getX(vi), vy = pos.getY(vi), vz = pos.getZ(vi);
+        const gx = Math.floor(((vx - bb.min.x) / sx) * gridRes);
+        const gy = Math.floor(((vy - bb.min.y) / sy) * gridRes);
+        const gz = Math.floor(((vz - bb.min.z) / sz) * gridRes);
+        const key = (gx * 73856093) ^ (gy * 19349663) ^ (gz * 83492791);
+        let idx = cellToIdx.get(key);
+        if (idx === undefined) {
+          idx = cellCounts.length;
+          cellToIdx.set(key, idx);
+          cellCounts.push(1);
+          newPos.push(vx, vy, vz);
+          newNorm.push(norm ? norm.getX(vi) : 0, norm ? norm.getY(vi) : 1, norm ? norm.getZ(vi) : 0);
+          newUv.push(uv ? uv.getX(vi) : 0, uv ? uv.getY(vi) : 0);
+        } else {
+          const c = cellCounts[idx] + 1;
+          cellCounts[idx] = c;
+          const inv = 1 / c;
+          const p3 = idx * 3;
+          newPos[p3]     += (vx - newPos[p3]) * inv;
+          newPos[p3 + 1] += (vy - newPos[p3 + 1]) * inv;
+          newPos[p3 + 2] += (vz - newPos[p3 + 2]) * inv;
+        }
+        return idx;
+      };
+
+      for (let t = 0; t < triCount; t++) {
+        const i0 = getCellVertex(t * 3);
+        const i1 = getCellVertex(t * 3 + 1);
+        const i2 = getCellVertex(t * 3 + 2);
+        if (i0 !== i1 && i1 !== i2 && i2 !== i0) {
+          indices.push(i0, i1, i2);
+        }
+      }
+
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.Float32BufferAttribute(newPos, 3));
+      out.setAttribute('normal', new THREE.Float32BufferAttribute(newNorm, 3));
+      out.setAttribute('uv', new THREE.Float32BufferAttribute(newUv, 2));
+      out.setIndex(indices);
+      out.computeVertexNormals();
+      if (g !== srcGeom) g.dispose();
+      return out;
+    }
+
+    // Fast foliage triangle thinner: keeps every N-th triangle and slightly scales kept needles around their centroid
+    function decimateFoliageGeometry(srcGeom, maxTriangles) {
+      if (!srcGeom || !srcGeom.attributes || !srcGeom.attributes.position) return srcGeom;
+      const g = srcGeom.index ? srcGeom.toNonIndexed() : srcGeom;
+      const pos = g.attributes.position;
+      const norm = g.attributes.normal;
+      const uv = g.attributes.uv;
+      const triCount = Math.floor(pos.count / 3);
+      if (triCount <= maxTriangles) return g;
+
+      const stride = triCount / maxTriangles;
+      const expand = 1.0 + Math.min(0.55, Math.sqrt(stride - 1) * 0.18);
+      const outPos = [];
+      const outNorm = [];
+      const outUv = [];
+
+      let acc = 0;
+      for (let t = 0; t < triCount; t++) {
+        if (t >= acc) {
+          acc += stride;
+          const b = t * 3;
+          const x0 = pos.getX(b),     y0 = pos.getY(b),     z0 = pos.getZ(b);
+          const x1 = pos.getX(b + 1), y1 = pos.getY(b + 1), z1 = pos.getZ(b + 1);
+          const x2 = pos.getX(b + 2), y2 = pos.getY(b + 2), z2 = pos.getZ(b + 2);
+          const cx = (x0 + x1 + x2) / 3;
+          const cy = (y0 + y1 + y2) / 3;
+          const cz = (z0 + z1 + z2) / 3;
+
+          outPos.push(
+            cx + (x0 - cx) * expand, cy + (y0 - cy) * expand, cz + (z0 - cz) * expand,
+            cx + (x1 - cx) * expand, cy + (y1 - cy) * expand, cz + (z1 - cz) * expand,
+            cx + (x2 - cx) * expand, cy + (y2 - cy) * expand, cz + (z2 - cz) * expand
+          );
+          for (let k = 0; k < 3; k++) {
+            outNorm.push(norm ? norm.getX(b + k) : 0, norm ? norm.getY(b + k) : 1, norm ? norm.getZ(b + k) : 0);
+            outUv.push(uv ? uv.getX(b + k) : 0, uv ? uv.getY(b + k) : 0);
+          }
+        }
+      }
+
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.Float32BufferAttribute(outPos, 3));
+      out.setAttribute('normal', new THREE.Float32BufferAttribute(outNorm, 3));
+      out.setAttribute('uv', new THREE.Float32BufferAttribute(outUv, 2));
+      if (g !== srcGeom) g.dispose();
+      return out;
+    }
+
+    const sharedGltfLoader = new GLTFLoader();
+    let abandonedInteriorGroup = null;
+    const ABANDONED_POS = new THREE.Vector3(-21, 0, 4);
+
+    // THE SINGLE ABANDONED BUILDING IN THE VILLAGE (x=-21, z=+4):
+    // - Uses damaged_plaster_diff_1k.jpg ONLY here
+    // - Knocked-out windows (no glass) and open doorway (no door) — enterable!
+    // - Inside: Siren Head wall drawing (textures/siren_drawing.png) + human ribcage (models/ribcage.glb) + wet glistening blood pool
+    function buildAbandonedHouse() {
+      const ax = ABANDONED_POS.x;
+      const az = ABANDONED_POS.z;
+      const g = new THREE.Group();
+      g.position.set(ax, 0, az);
+      scene.add(g);
+
+      const makePlasterPart = (w, h, d, x, y, z) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), damagedPlasterMat);
+        m.position.set(x, y, z);
+        m.receiveShadow = true;
+        g.add(m);
+        return m;
+      };
+
+      // Dirty concrete foundation & interior floor (dirty_concrete_diff_1k + dirty_concrete_rough_1k)
+      const floorSlab = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.24, 6.9), abandonedConcreteFloorMat);
+      floorSlab.position.set(0, 0.12, 0);
+      floorSlab.receiveShadow = true;
+      g.add(floorSlab);
+
+      // Broken concrete entry slab outside the open doorway
+      const porchSlab = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.2, 1.9), dirtyConcreteSlabMat);
+      porchSlab.position.set(0, 0.1, -4.15);
+      porchSlab.receiveShadow = true;
+      g.add(porchSlab);
+
+      // Back solid wall (z = +3.3) — canvas for Siren Head drawing inside
+      makePlasterPart(7.6, 3.3, 0.28, 0, 1.85, 3.3);
+
+      // Front wall (z = -3.3) with OPEN DOORWAY (no door, x: -0.95..+0.95) & TWO KNOCKED-OUT WINDOWS (no glass!)
+      // Door lintel above open doorway
+      makePlasterPart(1.9, 0.95, 0.28, 0, 3.02, -3.3);
+      // Left front side (x: -3.8..-0.95): window hole at x: -3.05..-1.65, y: 1.25..2.45
+      makePlasterPart(0.75, 3.3, 0.28, -3.425, 1.85, -3.3);
+      makePlasterPart(0.7,  3.3, 0.28, -1.3,   1.85, -3.3);
+      makePlasterPart(1.4,  1.05, 0.28, -2.35, 0.725, -3.3);
+      makePlasterPart(1.4,  1.05, 0.28, -2.35, 2.975, -3.3);
+      // Right front side (x: +0.95..+3.8): window hole at x: +1.65..+3.05, y: 1.25..2.45
+      makePlasterPart(0.7,  3.3, 0.28, 1.3,    1.85, -3.3);
+      makePlasterPart(0.75, 3.3, 0.28, 3.425,  1.85, -3.3);
+      makePlasterPart(1.4,  1.05, 0.28, 2.35,  0.725, -3.3);
+      makePlasterPart(1.4,  1.05, 0.28, 2.35,  2.975, -3.3);
+
+      // Left wall (x = -3.8) with KNOCKED-OUT WINDOW opening (z: -0.9..+0.9, y: 1.25..2.45)
+      makePlasterPart(0.28, 3.3, 2.4, -3.8, 1.85, -2.1);
+      makePlasterPart(0.28, 3.3, 2.4, -3.8, 1.85,  2.1);
+      makePlasterPart(0.28, 1.05, 1.8, -3.8, 0.725, 0);
+      makePlasterPart(0.28, 1.05, 1.8, -3.8, 2.975, 0);
+
+      // Right wall (x = +3.8) with KNOCKED-OUT WINDOW opening (z: -0.9..+0.9, y: 1.25..2.45)
+      makePlasterPart(0.28, 3.3, 2.4, 3.8, 1.85, -2.1);
+      makePlasterPart(0.28, 3.3, 2.4, 3.8, 1.85,  2.1);
+      makePlasterPart(0.28, 1.05, 1.8, 3.8, 0.725, 0);
+      makePlasterPart(0.28, 1.05, 1.8, 3.8, 2.975, 0);
+
+      // Ceiling & corrugated iron roof
+      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.2, 7.0), logDarkMat);
+      ceiling.position.set(0, 3.52, 0);
+      g.add(ceiling);
+
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(6.1, 2.45, 4), roofRustMat);
+      roof.position.set(0, 4.82, 0);
+      roof.rotation.y = Math.PI / 4;
+      g.add(roof);
+
+      // Walkable wall colliders leaving the front doorway (x: -0.95..+0.95) wide open!
+      addBoxCollider(ax - 4.05, ax + 4.05, az + 3.05, az + 3.55);   // back wall
+      addBoxCollider(ax - 4.05, ax - 3.55, az - 3.5,  az + 3.5);    // left wall
+      addBoxCollider(ax + 3.55, ax + 4.05, az - 3.5,  az + 3.5);    // right wall
+      addBoxCollider(ax - 4.05, ax - 0.95, az - 3.55, az - 3.05);   // front left
+      addBoxCollider(ax + 0.95, ax + 4.05, az - 3.55, az - 3.05);   // front right
+
+      // ==================== INTERIOR GROUP (CULLED BEYOND 30m FOR MAX FPS!) ====================
+      abandonedInteriorGroup = new THREE.Group();
+      g.add(abandonedInteriorGroup);
+
+      // 1) Siren Head charcoal drawing on the inner back plaster wall (textures/siren_drawing.png, 800x800)
+      const drawingTexture = new THREE.TextureLoader().load('textures/siren_drawing.png');
+      drawingTexture.colorSpace = THREE.SRGBColorSpace;
+      drawingTexture.generateMipmaps = false;
+      drawingTexture.minFilter = THREE.LinearFilter;
+
+      const drawingMaterial = new THREE.MeshStandardMaterial({
+        map: drawingTexture,
+        transparent: true,
+        opacity: 0.88,
+        roughness: 0.95,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4
+      });
+
+      const drawingPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.35), drawingMaterial);
+      drawingPlane.position.set(0, 1.82, 3.12);
+      drawingPlane.rotation.y = Math.PI; // Facing -Z straight toward the open doorway
+      abandonedInteriorGroup.add(drawingPlane);
+
+      // World position of the wall drawing for the 2.5s quiet broken_radio.mp3 flashlight trigger
+      window.sirenDrawingWorldPos = new THREE.Vector3(ax, 1.82, az + 3.12);
+
+      // 2) Wet glistening blood pool & droplets on the concrete floor right under the drawing
+      const bloodTexture = makeCanvasTex(256, (ctx, s) => {
+        ctx.clearRect(0, 0, s, s);
+        const cx = s * 0.5;
+        const cy = s * 0.5;
+        for (let i = 0; i < 18; i++) {
+          const ang = (i / 18) * Math.PI * 2;
+          const dist = (0.04 + Math.random() * 0.16) * s;
+          const rx = (0.14 + Math.random() * 0.14) * s;
+          const ry = (0.11 + Math.random() * 0.12) * s;
+          const bx = cx + Math.cos(ang) * dist;
+          const by = cy + Math.sin(ang) * dist;
+          const grad = ctx.createRadialGradient(bx, by, rx * 0.15, bx, by, Math.max(rx, ry));
+          grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+          grad.addColorStop(0.72, 'rgba(235, 235, 235, 0.85)');
+          grad.addColorStop(1, 'rgba(200, 200, 200, 0.0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(bx, by, rx, ry, ang, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        for (let d = 0; d < 65; d++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = (0.22 + Math.random() * 0.24) * s;
+          const dx = cx + Math.cos(ang) * rad;
+          const dy = cy + Math.sin(ang) * rad;
+          const r = 1.5 + Math.random() * 5.5;
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.55 + Math.random() * 0.4).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(dx, dy, r, r * (0.7 + Math.random() * 0.6), ang, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }, 1, 1);
+
+      const bloodPoolMat = new THREE.MeshStandardMaterial({
+        map: bloodTexture,
+        color: 0x3a0303,
+        roughness: 0.08,
+        metalness: 0.15,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4
+      });
+
+      const bloodPoolMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.75), bloodPoolMat);
+      bloodPoolMesh.rotation.x = -Math.PI / 2;
+      bloodPoolMesh.rotation.z = 0.4;
+      bloodPoolMesh.position.set(0.25, 0.252, 1.95);
+      abandonedInteriorGroup.add(bloodPoolMesh);
+
+      // 3) Human ribcage (models/ribcage.glb) scaled to ~48 cm, decimated to <= 1800 tris for 60 FPS!
+      sharedGltfLoader.load(
+        'models/ribcage.glb',
+        (gltf) => {
+          gltf.scene.updateMatrixWorld(true);
+          const boneGeoms = [];
+          let boneTex = null;
+
+          gltf.scene.traverse((child) => {
+            if (!child.isMesh || !child.geometry) return;
+            const cg = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
+            cg.applyMatrix4(child.matrixWorld);
+            if (!cg.attributes.normal) cg.computeVertexNormals();
+            if (!cg.attributes.uv) {
+              const vc = cg.attributes.position.count;
+              cg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
+            }
+            for (const attrName of Object.keys(cg.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                cg.deleteAttribute(attrName);
+              }
+            }
+            boneGeoms.push(cg);
+
+            const m = Array.isArray(child.material) ? child.material[0] : child.material;
+            if (!boneTex && m && m.map) boneTex = downscaleTexture(m.map, 512, true);
+          });
+
+          const rawRibGeo = boneGeoms.length > 0 ? mergeGeometries(boneGeoms, false) : null;
+          if (!rawRibGeo) return;
+
+          // Aggressive mobile decimation if ribcage.glb is high-poly
+          const optimizedRibGeo = decimateGeometry(rawRibGeo, 1800);
+          if (optimizedRibGeo !== rawRibGeo) rawRibGeo.dispose();
+
+          optimizedRibGeo.computeBoundingBox();
+          const bb = optimizedRibGeo.boundingBox;
+          const maxDim = Math.max(0.001, bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
+          const ribScale = 0.48 / maxDim; // ~48 cm human ribcage
+          const cx = (bb.min.x + bb.max.x) * 0.5;
+          const cz = (bb.min.z + bb.max.z) * 0.5;
+          optimizedRibGeo.translate(-cx, -bb.min.y, -cz);
+          optimizedRibGeo.scale(ribScale, ribScale, ribScale);
+
+          const ribMaterial = new THREE.MeshLambertMaterial({
+            map: boneTex || null,
+            color: boneTex ? 0xe6dccb : 0xd6cab6
+          });
+
+          const ribMesh = new THREE.Mesh(optimizedRibGeo, ribMaterial);
+          ribMesh.position.set(0.25, 0.25, 1.95);
+          ribMesh.rotation.set(0.18, 0.72, 0.14);
+          ribMesh.castShadow = false;
+          ribMesh.receiveShadow = false;
+          abandonedInteriorGroup.add(ribMesh);
+        },
+        undefined,
+        () => {}
+      );
+    }
+
     function buildVillageHousesAndProps() {
+      buildAbandonedHouse();
+
       const trimMat = new THREE.MeshLambertMaterial({ color: 0xd9d4c7 });
       const shedMat = new THREE.MeshLambertMaterial({ map: texLogDark });
 
@@ -3019,7 +3356,6 @@
         scene.add(g);
 
         const isBrick = cfg.tex === texBrick;
-        const isAbandoned = !!cfg.isAbandoned;
         const tintMap = new Map([
           [texWood, 0xffffff],
           [texSidingBlue, 0x84acc9],
@@ -3028,74 +3364,50 @@
           [texSidingTerracotta, 0xc77f6d],
           [texSidingCream, 0xd9d0be]
         ]);
-        const wallMat = isAbandoned
-          ? damagedPlasterMat
-          : (isBrick
-              ? new THREE.MeshLambertMaterial({ map: texBrick })
-              : new THREE.MeshLambertMaterial({ map: cfg.tex, color: tintMap.get(cfg.tex) || 0xffffff }));
-        if (!isBrick && !isAbandoned) {
+        const wallMat = isBrick
+          ? new THREE.MeshLambertMaterial({ map: texBrick })
+          : new THREE.MeshLambertMaterial({ map: cfg.tex, color: tintMap.get(cfg.tex) || 0xffffff });
+        if (!isBrick) {
           woodenWallMaterials.push(wallMat);
         }
 
-        // Concrete foundation plinth for all houses (dirty_concrete_diff_1k + rough_1k)
         const foundation = new THREE.Mesh(
-          new THREE.BoxGeometry(cfg.w + 0.35, 0.36, cfg.d + 0.35),
+          new THREE.BoxGeometry(cfg.w + 0.35, 0.34, cfg.d + 0.35),
           dirtyConcreteSlabMat
         );
-        foundation.position.y = 0.18;
-        foundation.receiveShadow = true;
+        foundation.position.y = 0.17;
         g.add(foundation);
 
         const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), wallMat);
         body.position.y = cfg.h * 0.5 + 0.28;
-        body.castShadow = idx % 2 === 0;
+        body.castShadow = false;
         body.receiveShadow = true;
         g.add(body);
 
-        // Pitched roof
         const roofR = Math.max(cfg.w, cfg.d) * 0.78;
         const roof = new THREE.Mesh(new THREE.ConeGeometry(roofR, 2.3, 4), cfg.roof);
         roof.position.y = cfg.h + 1.43;
         roof.rotation.y = Math.PI / 4;
         g.add(roof);
 
-        // Porch steps (concrete slab for abandoned houses, wood for inhabited)
-        const porch = new THREE.Mesh(
-          new THREE.BoxGeometry(2.8, 0.26, 1.8),
-          isAbandoned ? dirtyConcreteSlabMat : woodMat
-        );
-        porch.position.set(0, 0.13, -cfg.d * 0.5 - 0.85);
-        porch.receiveShadow = true;
+        const porch = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.5), woodMat);
+        porch.position.set(0, 0.11, -cfg.d * 0.5 - 0.7);
         g.add(porch);
 
-        // Exposed dirty concrete floor slab beside abandoned buildings
-        if (isAbandoned) {
-          const concretePad = new THREE.Mesh(
-            new THREE.BoxGeometry(4.4, 0.18, 3.8),
-            dirtyConcreteSlabMat
-          );
-          concretePad.position.set(-cfg.w * 0.5 - 2.2, 0.09, -0.4);
-          concretePad.receiveShadow = true;
-          g.add(concretePad);
-        }
-
-        // Front door
         const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.05, 0.12), shedMat);
         door.position.set(0, 1.28, -cfg.d * 0.5 - 0.04);
-        if (isAbandoned) door.rotation.z = 0.06;
         g.add(door);
 
-        // Windows with warm night glow (abandoned buildings have dark broken/boarded windows)
         const winOffsets = [-cfg.w * 0.28, cfg.w * 0.28];
         winOffsets.forEach((wx, wi) => {
           const frame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 0.1), trimMat);
           frame.position.set(wx, cfg.h * 0.55 + 0.25, -cfg.d * 0.5 - 0.03);
           g.add(frame);
 
-          const lit = !isAbandoned && ((idx + wi) % 2 === 0);
+          const lit = (idx + wi) % 2 === 0;
           const glass = new THREE.Mesh(
             new THREE.PlaneGeometry(0.95, 0.85),
-            new THREE.MeshBasicMaterial({ color: lit ? 0xe0983c : 0x151b22 })
+            new THREE.MeshBasicMaterial({ color: lit ? 0xe0983c : 0x263442 })
           );
           glass.position.set(wx, cfg.h * 0.55 + 0.25, -cfg.d * 0.5 - 0.09);
           glass.rotation.y = Math.PI;
@@ -3105,7 +3417,6 @@
           }
         });
 
-        // Optional Barn / Shed next to house
         if (cfg.shed) {
           const shed = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 3.6), shedMat);
           shed.position.set(cfg.w * 0.5 + 2.3, 1.2, 0.6);
@@ -3116,16 +3427,14 @@
           g.add(sRoof);
         }
 
-        // Village General Store / Notice Board
         if (cfg.isStore) {
           const signBoard = new THREE.Mesh(
             new THREE.BoxGeometry(3.6, 0.65, 0.14),
             new THREE.MeshLambertMaterial({ color: 0x1e3852 })
           );
-          signBoard.position.set(0, cfg.h - 0.35, -cfg.d * 0.5 - 0.1);
+          signBoard.position.set(0, cfg.h - 0.1, -cfg.d * 0.5 - 0.1);
           g.add(signBoard);
 
-          // Bulletin Board with Missing Person Flyer
           const boardStand = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.5, 0.15), shedMat);
           boardStand.position.set(-2.9, 1.15, -cfg.d * 0.5 - 1.1);
           g.add(boardStand);
@@ -3144,7 +3453,6 @@
           });
         }
 
-        // Axis-aligned bounding box collider accounting for rotation
         const swap = Math.abs(Math.sin(cfg.rotY)) > 0.5;
         const hw = (swap ? cfg.d : cfg.w) * 0.5 + 0.35;
         const hd = (swap ? cfg.w : cfg.d) * 0.5 + 0.35;
@@ -3155,7 +3463,7 @@
       const wellG = new THREE.Group();
       wellG.position.set(10, 0, 16);
       scene.add(wellG);
-      const wellBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 1.0, 10), new THREE.MeshLambertMaterial({ map: texBrick }));
+      const wellBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 1.0, 8), new THREE.MeshLambertMaterial({ map: texBrick }));
       wellBase.position.y = 0.5;
       wellG.add(wellBase);
       const wellRoof = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.1, 4), roofBrownMat);
@@ -3194,7 +3502,7 @@
           bulb.position.set(px, 5.65, pz + 1.0);
           scene.add(bulb);
 
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.5, 10, 1, true), lampConeMat);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.5, 8, 1, true), lampConeMat);
           cone.position.set(px, 2.9, pz + 1.0);
           scene.add(cone);
 
@@ -3203,7 +3511,6 @@
         }
       });
 
-      // Overhead wires along main village road
       const wirePts = [
         new THREE.Vector3(-46, 6.1, -15),
         new THREE.Vector3(-24, 6.1, -15),
@@ -3211,11 +3518,9 @@
         new THREE.Vector3(16, 6.1, -15),
         new THREE.Vector3(38, 6.1, -15)
       ];
-      const wireGeo = new THREE.BufferGeometry().setFromPoints(wirePts);
-      scene.add(new THREE.Line(wireGeo, new THREE.LineBasicMaterial({ color: 0x1a1e24 })));
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wirePts), new THREE.LineBasicMaterial({ color: 0x1a1e24 })));
 
-      // Real wooden utility poles with crossarms along the field & forest road (so Siren Head's T-pose disguise blends naturally!)
-      const crossArmMat = shedMat;
+      // Utility poles with crossarms along the field & forest road
       [
         [-3.4, -34], [3.6, -48], [-4.8, -66], [2.4, -80]
       ].forEach(([fx, fz]) => {
@@ -3224,16 +3529,16 @@
         scene.add(fPole);
         addCircleCollider(fx, fz, 0.32);
 
-        const arm1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 0.14), crossArmMat);
+        const arm1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 0.14), shedMat);
         arm1.position.set(fx, 8.9, fz);
         scene.add(arm1);
 
-        const arm2 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.12), crossArmMat);
+        const arm2 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.12), shedMat);
         arm2.position.set(fx, 8.1, fz);
         scene.add(arm2);
       });
 
-      // Outskirts Warning Sign at the Field Edge (z=-28, x=2.6) before the forest
+      // Outskirts Warning Sign
       const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), shedMat);
       signPost.position.set(2.6, 1.1, -28);
       scene.add(signPost);
@@ -3246,25 +3551,6 @@
       addInteractable(signPlate, 'Осмотреть дорожный знак', 3.4, () => {
         audio.playSelect();
         showSubtitle('Знак на окраине: «Впереди Лесной массив (600 м). Внимание: по ночам фиксируются аномальные радиосигналы!»');
-      });
-
-      // Decorative Village Birches in yards (keeping the street & meadow open!)
-      const birchCoords = [
-        [-15, 6], [14, 8], [-28, 18], [28, 18], [-48, 12], [48, 12], [-8, 30], [12, 32]
-      ];
-      const bTrunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 3.8, 6);
-      const bTrunkMat = new THREE.MeshLambertMaterial({ map: texBirch });
-      const bCrownGeo = new THREE.DodecahedronGeometry(1.75, 1);
-      const bCrownMat = new THREE.MeshLambertMaterial({ color: 0x2b4a24 });
-      birchCoords.forEach(([bx, bz]) => {
-        const tr = new THREE.Mesh(bTrunkGeo, bTrunkMat);
-        tr.position.set(bx, 1.9, bz);
-        scene.add(tr);
-        const cr = new THREE.Mesh(bCrownGeo, bCrownMat);
-        cr.position.set(bx, 4.3, bz);
-        cr.scale.set(1.0, 1.35, 1.0);
-        scene.add(cr);
-        addCircleCollider(bx, bz, 0.35);
       });
     }
 
@@ -3308,22 +3594,6 @@
         audio.playSelect();
         showSubtitle('Радиоприёмник разбит внутри — батареек нет! Но звук всё равно идёт откуда-то СВЕРХУ, из крон деревьев...');
         sirenHead.alertAt(playerHolder.position.x, playerHolder.position.z, true);
-      });
-
-      const gasCan = new THREE.Mesh(
-        new THREE.BoxGeometry(0.42, 0.56, 0.26),
-        new THREE.MeshLambertMaterial({ color: 0xc42820, emissive: 0x450906 })
-      );
-      gasCan.position.set(-6 + 2.4, 0.32, -84 + 1.5);
-      scene.add(gasCan);
-
-      addInteractable(gasCan, 'Взять канистру с бензином', 3.4, () => {
-        gameState.hasGas = true;
-        gasCan.visible = false;
-        audio.playSelect();
-        updateInventoryUI();
-        showSubtitle('Канистра с бензином взята! Можно заправить машину на западной окраине деревни.');
-        checkObjectiveUpdate();
       });
 
       const note2Mesh = createNoteMesh(-6 - 1.4, 0.22, -84 - 1.8);
@@ -3463,47 +3733,14 @@
             );
           }, 2600);
         } else {
-          sirenHead.stun(14);
-          setObjective('Беги к машине в деревне или собери все 3 записки!');
+          setTimeout(() => {
+            triggerEnding(
+              'КОНЦОВКА 1 • СИГНАЛ ЗАГЛУШЕН',
+              'Сиреноголовый отступил',
+              'Глушилка на вышке сорвала аномальную передачу и заставила 12-метровое существо отступить в глухую чащу. Вы выжили и вернулись в деревню к Виктору, но не успели собрать все три его записки, чтобы навсегда закрыть частоту.'
+            );
+          }, 2600);
         }
-      });
-    }
-
-    // ==================== 7. ESCAPE CAR IN VILLAGE (x=-48, z=-12) ====================
-    function buildEscapeCar() {
-      const g = new THREE.Group();
-      g.position.set(-48, 0, -12);
-      g.rotation.y = Math.PI / 2;
-      scene.add(g);
-
-      const carMat = new THREE.MeshLambertMaterial({ color: 0x30424f });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 4.4), carMat);
-      body.position.y = 0.75;
-      g.add(body);
-
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.75, 2.2), carMat);
-      cabin.position.set(0, 1.5, -0.2);
-      g.add(cabin);
-
-      const hlMesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 0.08), new THREE.MeshBasicMaterial({ color: 0xfff1c4 }));
-      hlMesh.position.set(0, 0.82, -2.22);
-      g.add(hlMesh);
-      registerWorldLight(-45.5, 0.95, -12, 0xfff1c4, 1.9, 17, { nightOnly: true });
-
-      addBoxCollider(-50.4, -45.6, -13.4, -10.6);
-
-      addInteractable(body, 'Завести машину и уехать', 4.0, () => {
-        if (!gameState.hasGas) {
-          audio.playSelect();
-          showSubtitle('Бак почти пуст! Нужна канистра с бензином — Виктор говорил, что она в лесном лагере за полем.');
-          return;
-        }
-        audio.playSelect();
-        triggerEnding(
-          'КОНЦОВКА 1 • ПОБЕГ ИЗ ДЕРЕВНИ',
-          'Рассвет на трассе',
-          'Вы залили бензин, двигатель с надрывом завёлся, и фары выхватили из темноты пустую деревенскую улицу... Машина рванула по трассе прочь от проклятого леса. Виктор успел прислать напоследок: «Правильно сделал, сосед. Я тут справлюсь.»'
-        );
       });
     }
 
@@ -3521,12 +3758,109 @@
     // ==================== 8. SEPARATE FOREST ZONE (z < -46) + INSTANCED GRAPHICS ====================
     const windUniform = { value: 0 };
 
+    // Dynamic culling state for InstancedMesh fir trees (huge mobile FPS boost!)
+    const firCulling = {
+      trees: [],
+      trunkInst: null,
+      leavesInst: null,
+      fbTrunkInst: null,
+      fbCrownInst: null,
+      usingGLB: false,
+      lastX: 9999,
+      lastZ: 9999,
+      lastYaw: 9999,
+      lastPreset: '',
+      dummy: new THREE.Object3D()
+    };
+
+    function updateVisibleFirTrees(px, pz, yaw, force = false) {
+      const trees = firCulling.trees;
+      if (trees.length === 0) return;
+
+      const movedSq = (px - firCulling.lastX) ** 2 + (pz - firCulling.lastZ) ** 2;
+      const yawDiff = Math.abs(yaw - firCulling.lastYaw);
+      if (!force && movedSq < 2.25 && yawDiff < 0.14 && firCulling.lastPreset === perfState.preset) {
+        return;
+      }
+      firCulling.lastX = px;
+      firCulling.lastZ = pz;
+      firCulling.lastYaw = yaw;
+      firCulling.lastPreset = perfState.preset;
+
+      const p = PRESETS[perfState.preset] || PRESETS.low;
+      const maxDist = p.treeDrawDist || 64;
+      const maxDistSq = maxDist * maxDist;
+      const fwdX = -Math.sin(yaw);
+      const fwdZ = -Math.cos(yaw);
+      const d = firCulling.dummy;
+
+      let visCount = 0;
+
+      if (firCulling.usingGLB) {
+        const ti = firCulling.trunkInst;
+        const li = firCulling.leavesInst;
+        for (let i = 0; i < trees.length; i++) {
+          const td = trees[i];
+          const dx = td.x - px;
+          const dz = td.z - pz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq > maxDistSq) continue;
+          // Frustum half-space cull (keep trees within 14m behind/side so shadows/edges never pop)
+          if (distSq > 196) {
+            const invD = 1 / Math.sqrt(distSq);
+            if ((dx * fwdX + dz * fwdZ) * invD < -0.15) continue;
+          }
+          d.position.set(td.x, 0, td.z);
+          d.rotation.set(0, td.rotY, 0);
+          d.scale.setScalar(td.scale);
+          d.updateMatrix();
+          if (ti) ti.setMatrixAt(visCount, d.matrix);
+          if (li) li.setMatrixAt(visCount, d.matrix);
+          visCount++;
+        }
+        if (ti) {
+          ti.count = visCount;
+          ti.instanceMatrix.needsUpdate = true;
+        }
+        if (li) {
+          li.count = visCount;
+          li.instanceMatrix.needsUpdate = true;
+        }
+      } else {
+        const ti = firCulling.fbTrunkInst;
+        const ci = firCulling.fbCrownInst;
+        for (let i = 0; i < trees.length; i++) {
+          const td = trees[i];
+          const dx = td.x - px;
+          const dz = td.z - pz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq > maxDistSq) continue;
+          if (distSq > 196) {
+            const invD = 1 / Math.sqrt(distSq);
+            if ((dx * fwdX + dz * fwdZ) * invD < -0.15) continue;
+          }
+          const s = td.scale;
+          d.position.set(td.x, 2.1 * s, td.z);
+          d.rotation.set(0, td.rotY, 0);
+          d.scale.set(s, s, s);
+          d.updateMatrix();
+          if (ti) ti.setMatrixAt(visCount, d.matrix);
+
+          d.position.set(td.x, 5.4 * s, td.z);
+          d.updateMatrix();
+          if (ci) ci.setMatrixAt(visCount, d.matrix);
+          visCount++;
+        }
+        if (ti) { ti.count = visCount; ti.instanceMatrix.needsUpdate = true; }
+        if (ci) { ci.count = visCount; ci.instanceMatrix.needsUpdate = true; }
+      }
+    }
+
     function buildForestAndOutskirts() {
       const clearZones = [
         { x: -6, z: -84, r: 9.0 },   // Camp
         { x: -38, z: -74, r: 8.0 },  // Watchtower
-        { x: 34, z: -90, r: 8.5 },   // Radio tower
-        { x: -8.8, z: -62.0, r: 5.5 } // Drawing boulder clearing
+        { x: 34, z: -90, r: 8.5 }    // Radio tower
       ];
 
       function isClearForest(x, z) {
@@ -3535,7 +3869,6 @@
           const c = clearZones[i];
           if (Math.hypot(x - c.x, z - c.z) < c.r) return false;
         }
-        // Keep main forest dirt road passable
         if (x > -9.2 && x < 2.2 && z > -86 && z <= -46) return false;
         return true;
       }
@@ -3546,32 +3879,32 @@
         return (seed - 1) / 2147483646;
       };
 
-      // Generate exactly 45 forest fir tree placements (within 40-50 budget for steady 60 FPS on mobile)
+      // 42 tall fir trees across the forest (rendered ONLY when within fog distance & camera view via InstancedMesh!)
       const treeData = [];
-      for (let i = 0; i < 400 && treeData.length < 45; i++) {
+      for (let i = 0; i < 420 && treeData.length < 42; i++) {
         const x = (rand() - 0.5) * 145;
-        const z = -128 + rand() * 82; // z in [-128, -46]
+        const z = -128 + rand() * 82;
         if (!isClearForest(x, z)) continue;
-        // Ensure minimum spacing between trees
         let tooClose = false;
         for (let j = 0; j < treeData.length; j++) {
-          if (Math.hypot(x - treeData[j].x, z - treeData[j].z) < 5.2) {
+          if (Math.hypot(x - treeData[j].x, z - treeData[j].z) < 5.6) {
             tooClose = true;
             break;
           }
         }
         if (tooClose) continue;
 
-        const scale = 0.8 + rand() * 0.45; // 0.8 .. 1.25
+        const scale = 0.8 + rand() * 0.45; // 0.8 .. 1.25 -> 6..9m tall
         const rotY = rand() * Math.PI * 2;
         treeData.push({ x, z, scale, rotY });
         addCircleCollider(x, z, 0.48 * scale);
       }
 
+      firCulling.trees = treeData;
       const count = treeData.length;
       const dummy = new THREE.Object3D();
 
-      // Lightweight fallback instanced pines while models/fir_tree.glb loads
+      // Ultra-lightweight fallback instanced firs while models/fir_tree.glb loads
       const fbTrunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 4.2, 5);
       const fbTrunkMat = new THREE.MeshLambertMaterial({ map: texBark });
       const fbCrownGeo = new THREE.ConeGeometry(2.3, 6.2, 6);
@@ -3579,27 +3912,15 @@
 
       const fbTrunkInst = new THREE.InstancedMesh(fbTrunkGeo, fbTrunkMat, count);
       const fbCrownInst = new THREE.InstancedMesh(fbCrownGeo, fbCrownMat, count);
-      for (let i = 0; i < count; i++) {
-        const td = treeData[i];
-        const s = td.scale;
-        dummy.position.set(td.x, 2.1 * s, td.z);
-        dummy.rotation.set(0, td.rotY, 0);
-        dummy.scale.set(s, s, s);
-        dummy.updateMatrix();
-        fbTrunkInst.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(td.x, 5.4 * s, td.z);
-        dummy.updateMatrix();
-        fbCrownInst.setMatrixAt(i, dummy.matrix);
-      }
-      fbTrunkInst.instanceMatrix.needsUpdate = true;
-      fbCrownInst.instanceMatrix.needsUpdate = true;
+      fbTrunkInst.frustumCulled = false;
+      fbCrownInst.frustumCulled = false;
       scene.add(fbTrunkInst, fbCrownInst);
+      firCulling.fbTrunkInst = fbTrunkInst;
+      firCulling.fbCrownInst = fbCrownInst;
 
-      // Load realistic high-poly fir tree (models/fir_tree.glb), merge geometries by material
-      // (tree_Material.002_0 & leaves_Material.001_0), and render strictly via THREE.InstancedMesh (no clone())
-      const gltfLoader = new GLTFLoader();
-      gltfLoader.load(
+      // Load models/fir_tree.glb via GLTFLoader, merge by material (tree_Material.002_0 & leaves_Material.001_0),
+      // DECIMATE high-poly geometry to mobile-safe triangle counts, downscale textures, and render strictly via InstancedMesh!
+      sharedGltfLoader.load(
         'models/fir_tree.glb',
         (gltf) => {
           gltf.scene.updateMatrixWorld(true);
@@ -3607,22 +3928,6 @@
           const leavesGeoms = [];
           let trunkMaterial = null;
           let leavesMaterial = null;
-
-          const normalizePartGeom = (srcGeom, worldMat) => {
-            const g = srcGeom.index ? srcGeom.toNonIndexed() : srcGeom.clone();
-            g.applyMatrix4(worldMat);
-            if (!g.attributes.normal) g.computeVertexNormals();
-            if (!g.attributes.uv) {
-              const vCount = g.attributes.position.count;
-              g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vCount * 2), 2));
-            }
-            for (const attrName of Object.keys(g.attributes)) {
-              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
-                g.deleteAttribute(attrName);
-              }
-            }
-            return g;
-          };
 
           gltf.scene.traverse((child) => {
             if (!child.isMesh || !child.geometry) return;
@@ -3656,7 +3961,6 @@
                 if (!trunkMaterial && mat) trunkMaterial = mat;
               }
             } else {
-              // Split multi-material mesh into per-material sub-geometries
               const posArr = fullNonIndexed.attributes.position.array;
               const normArr = fullNonIndexed.attributes.normal.array;
               const uvArr = fullNonIndexed.attributes.uv.array;
@@ -3666,8 +3970,7 @@
                 const grp = groups[gi];
                 const start = grp.start;
                 const end = Math.min(totalVerts, grp.start + grp.count);
-                const vLen = end - start;
-                if (vLen <= 0) continue;
+                if (end - start <= 0) continue;
 
                 const sub = new THREE.BufferGeometry();
                 sub.setAttribute('position', new THREE.BufferAttribute(posArr.slice(start * 3, end * 3), 3));
@@ -3688,10 +3991,15 @@
             }
           });
 
-          const mergedTrunk = trunkGeoms.length > 0 ? mergeGeometries(trunkGeoms, false) : null;
-          const mergedLeaves = leavesGeoms.length > 0 ? mergeGeometries(leavesGeoms, false) : null;
+          const rawTrunk = trunkGeoms.length > 0 ? mergeGeometries(trunkGeoms, false) : null;
+          const rawLeaves = leavesGeoms.length > 0 ? mergeGeometries(leavesGeoms, false) : null;
 
-          // Compute combined bounding box to normalize internal GLB scale to ~7.35m base (so scale 0.8..1.25 = 6..9m)
+          // HARDCORE MOBILE DECIMATION: cap trunk at ~450 tris and foliage at ~1050 tris per tree!
+          const mergedTrunk = rawTrunk ? decimateGeometry(rawTrunk, 450) : null;
+          const mergedLeaves = rawLeaves ? decimateFoliageGeometry(rawLeaves, 1050) : null;
+          if (mergedTrunk && mergedTrunk !== rawTrunk) rawTrunk.dispose();
+          if (mergedLeaves && mergedLeaves !== rawLeaves) rawLeaves.dispose();
+
           const totalBox = new THREE.Box3();
           if (mergedTrunk) {
             mergedTrunk.computeBoundingBox();
@@ -3706,7 +4014,7 @@
           const minY = totalBox.min.y;
           const centerX = (totalBox.min.x + totalBox.max.x) * 0.5;
           const centerZ = (totalBox.min.z + totalBox.max.z) * 0.5;
-          const baseScale = 7.35 / rawHeight; // with random 0.8..1.25 -> 5.9m..9.2m tall fir trees!
+          const baseScale = 7.35 / rawHeight; // 0.8..1.25 => 6..9m tall!
 
           if (mergedTrunk) {
             mergedTrunk.translate(-centerX, -minY, -centerZ);
@@ -3717,77 +4025,57 @@
             mergedLeaves.scale(baseScale, baseScale, baseScale);
           }
 
+          const trunkMap = (trunkMaterial && trunkMaterial.map)
+            ? downscaleTexture(trunkMaterial.map, 256, true)
+            : texBark;
+          const leavesMap = (leavesMaterial && leavesMaterial.map)
+            ? downscaleTexture(leavesMaterial.map, 512, true)
+            : null;
+
           const finalTrunkMat = new THREE.MeshLambertMaterial({
-            map: (trunkMaterial && trunkMaterial.map) ? trunkMaterial.map : texBark,
+            map: trunkMap,
             color: (trunkMaterial && trunkMaterial.map) ? 0xffffff : 0x4a3525
           });
 
           const finalLeavesMat = new THREE.MeshLambertMaterial({
-            map: (leavesMaterial && leavesMaterial.map) ? leavesMaterial.map : null,
-            color: (leavesMaterial && leavesMaterial.map) ? 0xdbe6d5 : 0x16301b,
-            alphaTest: 0.35,
+            map: leavesMap,
+            color: leavesMap ? 0xdbe6d5 : 0x16301b,
+            alphaTest: leavesMap ? 0.42 : 0,
             side: THREE.DoubleSide
           });
 
-          // Subtle GPU wind sway on fir needles (zero CPU overhead)
-          finalLeavesMat.onBeforeCompile = (shader) => {
-            shader.uniforms.uWindTime = windUniform;
-            shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader;
-            shader.vertexShader = shader.vertexShader.replace(
-              '#include <begin_vertex>',
-              `#include <begin_vertex>
-              #ifdef USE_INSTANCING
-                float wPhase = instanceMatrix[3][0] * 0.37 + instanceMatrix[3][2] * 0.29;
-                float wAmp = max(0.0, position.y - 1.2) * 0.018;
-                transformed.x += sin(uWindTime * 1.15 + wPhase) * wAmp;
-                transformed.z += cos(uWindTime * 0.9 + wPhase) * wAmp * 0.65;
-              #endif`
-            );
-          };
-
-          // Remove procedural fallback pines & dispose their buffers
           scene.remove(fbTrunkInst, fbCrownInst);
           fbTrunkGeo.dispose();
           fbCrownGeo.dispose();
+          firCulling.fbTrunkInst = null;
+          firCulling.fbCrownInst = null;
 
           if (mergedTrunk) {
             const firTrunkInst = new THREE.InstancedMesh(mergedTrunk, finalTrunkMat, count);
-            firTrunkInst.castShadow = true;
-            firTrunkInst.receiveShadow = true;
-            for (let i = 0; i < count; i++) {
-              const td = treeData[i];
-              dummy.position.set(td.x, 0, td.z);
-              dummy.rotation.set(0, td.rotY, 0);
-              dummy.scale.setScalar(td.scale);
-              dummy.updateMatrix();
-              firTrunkInst.setMatrixAt(i, dummy.matrix);
-            }
-            firTrunkInst.instanceMatrix.needsUpdate = true;
+            firTrunkInst.castShadow = false;
+            firTrunkInst.receiveShadow = false;
+            firTrunkInst.frustumCulled = false;
             scene.add(firTrunkInst);
+            firCulling.trunkInst = firTrunkInst;
           }
 
           if (mergedLeaves) {
             const firLeavesInst = new THREE.InstancedMesh(mergedLeaves, finalLeavesMat, count);
-            firLeavesInst.castShadow = true;
-            for (let i = 0; i < count; i++) {
-              const td = treeData[i];
-              dummy.position.set(td.x, 0, td.z);
-              dummy.rotation.set(0, td.rotY, 0);
-              dummy.scale.setScalar(td.scale);
-              dummy.updateMatrix();
-              firLeavesInst.setMatrixAt(i, dummy.matrix);
-            }
-            firLeavesInst.instanceMatrix.needsUpdate = true;
+            firLeavesInst.castShadow = false;
+            firLeavesInst.receiveShadow = false;
+            firLeavesInst.frustumCulled = false;
             scene.add(firLeavesInst);
+            firCulling.leavesInst = firLeavesInst;
           }
+
+          firCulling.usingGLB = true;
+          updateVisibleFirTrees(playerHolder.position.x, playerHolder.position.z, playerYaw, true);
         },
         undefined,
-        () => {
-          // Keep procedural fallback pines if fir_tree.glb is unavailable
-        }
+        () => {}
       );
 
-      // Hiding bushes in the meadow outskirts and deep forest
+      // Hiding bushes in the meadow outskirts and forest (1 InstancedMesh)
       const bushCoords = [
         [-8, -36], [9, -39], [-16, -44], [14, -45],
         [-10, -54], [8, -56], [-22, -62], [18, -64],
@@ -3817,221 +4105,34 @@
       bushInst.instanceMatrix.needsUpdate = true;
       scene.add(bushInst);
 
-      // Instanced field & forest rocks textured with textures/dry_riverbed_rock_diff_1k.jpg
-      const rockGeo = new THREE.DodecahedronGeometry(0.65, 1);
-      const rockInst = new THREE.InstancedMesh(rockGeo, dryRiverbedRockMat, 45);
-      for (let i = 0; i < 45; i++) {
-        const rx = (rand() - 0.5) * 130;
-        const rz = -125 + rand() * 98;
+      // Lightweight instanced forest rocks textured with textures/dry_riverbed_rock_diff_1k.jpg (detail 0, 24 rocks)
+      const rockGeo = new THREE.DodecahedronGeometry(0.65, 0);
+      const rockInst = new THREE.InstancedMesh(rockGeo, dryRiverbedRockMat, 24);
+      for (let i = 0; i < 24; i++) {
+        const rx = (rand() - 0.5) * 125;
+        const rz = -124 + rand() * 88;
         dummy.position.set(rx, 0.25, rz);
         dummy.rotation.set(rand(), rand(), rand());
-        dummy.scale.set(0.7 + rand() * 1.1, 0.5 + rand() * 0.7, 0.7 + rand() * 1.1);
+        dummy.scale.set(0.75 + rand() * 1.1, 0.5 + rand() * 0.7, 0.75 + rand() * 1.1);
         dummy.updateMatrix();
         rockInst.setMatrixAt(i, dummy.matrix);
       }
       rockInst.instanceMatrix.needsUpdate = true;
       scene.add(rockInst);
 
-      // Large sculpted forest boulder textured with textures/dry_riverbed_rock_diff_1k.jpg + Siren Head drawing
-      const boulderGeo = new THREE.IcosahedronGeometry(2.65, 2);
-      const bPosAttr = boulderGeo.attributes.position;
-      for (let i = 0; i < bPosAttr.count; i++) {
-        const vx = bPosAttr.getX(i);
-        const vy = bPosAttr.getY(i);
-        const vz = bPosAttr.getZ(i);
-        const n = 1.0 + 0.14 * Math.sin(vx * 1.9 + vz * 1.3) + 0.09 * Math.cos(vy * 2.4 - vx * 1.7);
-        bPosAttr.setXYZ(i, vx * n * 1.22, Math.max(-0.6, vy * n * 1.02), vz * n * 1.08);
-      }
-      boulderGeo.computeVertexNormals();
-
-      const boulderMesh = new THREE.Mesh(boulderGeo, dryRiverbedBoulderMat);
-      boulderMesh.position.set(-8.8, 1.35, -62.0);
-      boulderMesh.rotation.y = 0.35;
-      boulderMesh.castShadow = true;
-      boulderMesh.receiveShadow = true;
-      scene.add(boulderMesh);
-      boulderMesh.updateMatrixWorld(true);
-      addCircleCollider(-8.8, -62.0, 2.75);
-
-      // Load textures/siren_drawing.png (800x800 transparent) with exact specified parameters
-      const drawingTexture = new THREE.TextureLoader().load('textures/siren_drawing.png');
-      drawingTexture.colorSpace = THREE.SRGBColorSpace;
-      drawingTexture.generateMipmaps = false;
-      drawingTexture.minFilter = THREE.LinearFilter;
-
-      const drawingMaterial = new THREE.MeshStandardMaterial({
-        map: drawingTexture,
-        transparent: true,
-        opacity: 0.88,
-        roughness: 0.95,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -4
-      });
-
-      // Project DecalGeometry onto the trail-facing side (+X, +Z) of the forest boulder
-      const decalPosition = new THREE.Vector3(-6.45, 1.75, -60.2);
-      const decalTarget = new THREE.Vector3(-5.45, 1.78, -59.45);
-      const decalDummy = new THREE.Object3D();
-      decalDummy.position.copy(decalPosition);
-      decalDummy.lookAt(decalTarget);
-      const decalSize = new THREE.Vector3(2.35, 2.35, 2.2);
-
-      const decalGeo = new DecalGeometry(boulderMesh, decalPosition, decalDummy.rotation, decalSize);
-      const decalMesh = new THREE.Mesh(decalGeo, drawingMaterial);
-      scene.add(decalMesh);
-
-      // Register drawing world position for flashlight inspection trigger
-      window.sirenDrawingWorldPos = decalPosition.clone();
-
-      // ==================== REALISTIC RIBCAGE & WET BLOOD POOLS (models/ribcage.glb) ====================
-      const bloodTexture = makeCanvasTex(256, (ctx, s) => {
-        ctx.clearRect(0, 0, s, s);
-        const cx = s * 0.5;
-        const cy = s * 0.5;
-
-        // Irregular central wet blood pool
-        for (let i = 0; i < 18; i++) {
-          const ang = (i / 18) * Math.PI * 2;
-          const dist = (0.04 + Math.random() * 0.16) * s;
-          const rx = (0.14 + Math.random() * 0.14) * s;
-          const ry = (0.11 + Math.random() * 0.12) * s;
-          const bx = cx + Math.cos(ang) * dist;
-          const by = cy + Math.sin(ang) * dist;
-          const grad = ctx.createRadialGradient(bx, by, rx * 0.15, bx, by, Math.max(rx, ry));
-          grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
-          grad.addColorStop(0.72, 'rgba(235, 235, 235, 0.85)');
-          grad.addColorStop(1, 'rgba(200, 200, 200, 0.0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.ellipse(bx, by, rx, ry, ang, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Scattered blood droplets and splatter around the pool
-        for (let d = 0; d < 65; d++) {
-          const ang = Math.random() * Math.PI * 2;
-          const rad = (0.22 + Math.random() * 0.24) * s;
-          const dx = cx + Math.cos(ang) * rad;
-          const dy = cy + Math.sin(ang) * rad;
-          const r = 1.5 + Math.random() * 5.5;
-          ctx.fillStyle = `rgba(255, 255, 255, ${(0.55 + Math.random() * 0.4).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.ellipse(dx, dy, r, r * (0.7 + Math.random() * 0.6), ang, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }, 1, 1);
-
-      const bloodPoolMat = new THREE.MeshStandardMaterial({
-        map: bloodTexture,
-        color: 0x3a0303,
-        roughness: 0.08,
-        metalness: 0.15,
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -4
-      });
-
-      const ribcagePlacements = [
-        // Primary ribcage on the ground right in front of the cave drawing boulder in the forest
-        { x: -6.15, z: -59.25, rotY: 0.65, scaleMult: 1.0, poolSize: 1.45 },
-        // 2 additional copies near abandoned village houses (via cloned geometry)
-        { x: -24.8, z: 1.8,    rotY: -0.9, scaleMult: 0.95, poolSize: 1.25 },
-        { x: -37.2, z: -15.6,  rotY: 2.1,  scaleMult: 1.02, poolSize: 1.3 }
-      ];
-
-      // Create wet blood pools under each ribcage location
-      const bloodPlaneGeo = new THREE.PlaneGeometry(1, 1);
-      ribcagePlacements.forEach((rp, idx) => {
-        const poolMesh = new THREE.Mesh(bloodPlaneGeo, bloodPoolMat);
-        poolMesh.rotation.x = -Math.PI / 2;
-        poolMesh.rotation.z = idx * 1.1;
-        poolMesh.scale.set(rp.poolSize, rp.poolSize, 1);
-        poolMesh.position.set(rp.x, 0.028, rp.z);
-        scene.add(poolMesh);
-      });
-
-      // Load models/ribcage.glb via GLTFLoader, scale to ~48cm human ribcage, and place with 2 geometry clones
-      gltfLoader.load(
-        'models/ribcage.glb',
-        (gltf) => {
-          gltf.scene.updateMatrixWorld(true);
-          const boneGeoms = [];
-          let boneTex = null;
-
-          gltf.scene.traverse((child) => {
-            if (!child.isMesh || !child.geometry) return;
-            const g = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
-            g.applyMatrix4(child.matrixWorld);
-            if (!g.attributes.normal) g.computeVertexNormals();
-            if (!g.attributes.uv) {
-              const vc = g.attributes.position.count;
-              g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
-            }
-            for (const attrName of Object.keys(g.attributes)) {
-              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
-                g.deleteAttribute(attrName);
-              }
-            }
-            boneGeoms.push(g);
-
-            const m = Array.isArray(child.material) ? child.material[0] : child.material;
-            if (!boneTex && m && m.map) boneTex = m.map;
-          });
-
-          const mergedRibcageGeo = boneGeoms.length > 0 ? mergeGeometries(boneGeoms, false) : null;
-          if (!mergedRibcageGeo) return;
-
-          mergedRibcageGeo.computeBoundingBox();
-          const bb = mergedRibcageGeo.boundingBox;
-          const sx = bb.max.x - bb.min.x;
-          const sy = bb.max.y - bb.min.y;
-          const sz = bb.max.z - bb.min.z;
-          const maxDim = Math.max(0.001, sx, sy, sz);
-
-          // Scale to real human ribcage size (~0.48m = 48 cm) and rest flat on the ground (min.y = 0)
-          const ribScale = 0.48 / maxDim;
-          const cx = (bb.min.x + bb.max.x) * 0.5;
-          const cz = (bb.min.z + bb.max.z) * 0.5;
-          mergedRibcageGeo.translate(-cx, -bb.min.y, -cz);
-          mergedRibcageGeo.scale(ribScale, ribScale, ribScale);
-
-          const ribMaterial = new THREE.MeshStandardMaterial({
-            map: boneTex || null,
-            color: boneTex ? 0xe6dccb : 0xd6cab6,
-            roughness: 0.62,
-            metalness: 0.04
-          });
-
-          ribcagePlacements.forEach((rp, idx) => {
-            const geomForInstance = idx === 0 ? mergedRibcageGeo : mergedRibcageGeo.clone();
-            const mesh = new THREE.Mesh(geomForInstance, ribMaterial);
-            mesh.position.set(rp.x, 0.03, rp.z);
-            mesh.rotation.set(0.18, rp.rotY, 0.12);
-            mesh.scale.setScalar(rp.scaleMult);
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            scene.add(mesh);
-          });
-        },
-        undefined,
-        () => {
-          // Gracefully skip if models/ribcage.glb is absent
-        }
-      );
-
-      // Forest spores / fireflies
+      // Lightweight forest spores
       const dustGeo = new THREE.BufferGeometry();
       const dustPos = [];
-      for (let i = 0; i < 140; i++) {
-        dustPos.push((rand() - 0.5) * 120, 0.6 + rand() * 5.5, -125 + rand() * 95);
+      for (let i = 0; i < 65; i++) {
+        dustPos.push((rand() - 0.5) * 115, 0.6 + rand() * 5.2, -124 + rand() * 90);
       }
       dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustPos, 3));
       scene.add(new THREE.Points(
         dustGeo,
-        new THREE.PointsMaterial({ color: 0xa4d6b0, size: 0.14, transparent: true, opacity: 0.52 })
+        new THREE.PointsMaterial({ color: 0xa4d6b0, size: 0.14, transparent: true, opacity: 0.5 })
       ));
+
+      updateVisibleFirTrees(0, 7.4, 0, true);
     }
 
         buildPlayerHouse();
@@ -4040,7 +4141,6 @@
     buildForestCamp();
     buildWatchtower();
     buildRadioTower();
-    buildEscapeCar();
     buildForestAndOutskirts();
 
     // ==================== SIREN HEAD (FBX + TEXTURES FROM ./models/ + PROCEDURAL FALLBACK) ====================
@@ -4618,7 +4718,6 @@
       leftHouseOnce: false,
       talkedToViktor: false,
       sleptOnce: false,
-      hasGas: false,
       hasFuse: false,
       jammerActive: false,
       flashlightOn: true,
@@ -4682,12 +4781,9 @@
 
     function updateInventoryUI() {
       const cn = document.getElementById('chip-notes');
-      const cg = document.getElementById('chip-gas');
       const cf = document.getElementById('chip-fuse');
       cn.textContent = `📄 ${gameState.notes.length}/3`;
       cn.classList.toggle('has', gameState.notes.length > 0);
-      cg.textContent = gameState.hasGas ? '⛽ Есть' : '⛽ Нет';
-      cg.classList.toggle('has', gameState.hasGas);
       cf.textContent = gameState.hasFuse ? '⚡ Есть' : '⚡ Нет';
       cf.classList.toggle('has', gameState.hasFuse);
       document.getElementById('notes-count-tab').textContent = gameState.notes.length;
@@ -4695,9 +4791,7 @@
 
     function checkObjectiveUpdate() {
       if (gameState.hasFuse && !gameState.jammerActive) {
-        setObjective('Вставь предохранитель в радиовышку (северо-восток леса) или уезжай на машине');
-      } else if (gameState.hasGas) {
-        setObjective('Заправь машину на западной дороге деревни или найди предохранитель на вышке');
+        setObjective('Вставь предохранитель в радиовышку на северо-востоке леса (104.7 МГц)');
       }
     }
 
@@ -4880,7 +4974,6 @@
       gameState.leftHouseOnce = false;
       gameState.talkedToViktor = false;
       gameState.sleptOnce = false;
-      gameState.hasGas = false;
       gameState.hasFuse = false;
       gameState.jammerActive = false;
       gameState.flashlightOn = true;
@@ -5429,7 +5522,8 @@
             perfState.drsTimer = 0;
             const p = PRESETS[perfState.preset];
             if (perfState.fpsSmoothed < 54 && perfState.currentDpr > p.minDpr + 0.01) {
-              setCanvasResolution(Math.max(p.minDpr, +(perfState.currentDpr - 0.08).toFixed(2)));
+              const drop = perfState.fpsSmoothed < 35 ? 0.14 : 0.08;
+              setCanvasResolution(Math.max(p.minDpr, +(perfState.currentDpr - drop).toFixed(2)));
             } else if (perfState.fpsSmoothed >= 58.5 && perfState.currentDpr < p.maxDpr - 0.01) {
               setCanvasResolution(Math.min(p.maxDpr, +(perfState.currentDpr + 0.04).toFixed(2)));
             }
@@ -5555,7 +5649,8 @@
         );
 
         // Zone & Stealth Badge
-        let nextStealth = inPlayerHouse ? 'В ДОМЕ' : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ'));
+        const inAbandonedHouse = Math.abs(curPx - ABANDONED_POS.x) < 3.7 && Math.abs(curPz - ABANDONED_POS.z) < 3.2;
+        let nextStealth = inPlayerHouse ? 'В ДОМЕ' : (inAbandonedHouse ? 'В ЗАБРОШКЕ' : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ')));
         let nextStealthCls = 'stealth-badge';
         if (isPlayerStunned) {
           nextStealth = 'ОГЛУШЁН СИРЕНОЙ!';
@@ -5689,9 +5784,16 @@
         audio.updateEnvironmentAndPlayer(dt, false, false, false, false, 999, currentDayFactor, true);
       }
 
-      // Update Day-Night visuals & nearest pooled lights
+      // Update Day-Night visuals, nearest pooled lights, dynamic fir culling & abandoned interior culling
       updateDayNightCycle(gameState.timeMinutes, playerHolder.position.x, playerHolder.position.z);
       updatePooledLights(t, playerHolder.position.x, playerHolder.position.z, currentNightLevel);
+      updateVisibleFirTrees(playerHolder.position.x, playerHolder.position.z, playerYaw, false);
+
+      if (abandonedInteriorGroup) {
+        const adx = playerHolder.position.x - ABANDONED_POS.x;
+        const adz = playerHolder.position.z - ABANDONED_POS.z;
+        abandonedInteriorGroup.visible = (adx * adx + adz * adz) < 900; // cull drawing + ribcage + blood beyond 30m
+      }
 
       if (gameState.phoneOpen) {
         radarTimer += dt;

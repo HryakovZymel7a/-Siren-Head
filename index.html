@@ -1377,6 +1377,7 @@
   <script type="module">
     import * as THREE from 'three';
     import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+    import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 
     // ==================== FULLSCREEN & ORIENTATION ENFORCEMENT ====================
     const rotateOverlay = document.getElementById('rotate-overlay');
@@ -1456,6 +1457,7 @@
     });
 
     btnReenterFs.addEventListener('click', () => {
+      audio.playSelect();
       enforceFullscreenAndLandscape();
     });
 
@@ -1476,301 +1478,395 @@
       staticOverlay.style.backgroundImage = `url(${c.toDataURL('image/png')})`;
     })();
 
-    // ==================== AUDIO ENGINE (WEB AUDIO API) ====================
+    // ==================== AUDIO ENGINE (THREE.AUDIO + POSITIONAL AUDIO + MOBILE UNLOCK) ====================
     class HorrorAudio {
-      constructor() {
-        this.ctx = null;
-        this.master = null;
+      constructor(listener) {
+        this.listener = listener;
+        this.ctx = listener.context;
         this.volume = 0.85;
-        this.initialized = false;
-        this.radioGain = null;
-        this.radioPan = null;
-        this.sirenGain = null;
-        this.sirenOsc1 = null;
-        this.sirenOsc2 = null;
-        this.sirenPan = null;
-        this.heartbeatTimer = 0;
-        this.sirenPhase = 0;
+        this.unlocked = false;
+        this.buffers = {};
+        this.loader = new THREE.AudioLoader();
+
+        // Ambient, Player & UI sounds (THREE.Audio)
+        this.nightForest = new THREE.Audio(listener);
+        this.walkGrass = new THREE.Audio(listener);
+        this.heartbeat = new THREE.Audio(listener);
+        this.flashlightClick = new THREE.Audio(listener);
+        this.menuOpen = new THREE.Audio(listener);
+        this.selectSfx = new THREE.Audio(listener);
+        this.toggleSfx = new THREE.Audio(listener);
+        this.drawingStatic = new THREE.Audio(listener);
+
+        // Siren Head 3D PositionalAudio tracks (attached to Siren Head model)
+        this.monsterRadioBurst = new THREE.PositionalAudio(listener);
+        this.monsterRadioHum = new THREE.PositionalAudio(listener);
+        this.monsterUsaAlarm = new THREE.PositionalAudio(listener);
+        this.monsterSirenMain = new THREE.PositionalAudio(listener);
+
+        [
+          this.monsterRadioBurst,
+          this.monsterRadioHum,
+          this.monsterUsaAlarm,
+          this.monsterSirenMain
+        ].forEach((pa) => {
+          pa.setRefDistance(8);
+          pa.setMaxDistance(110);
+          pa.setRolloffFactor(1);
+          pa.setVolume(0);
+        });
+
+        this.monsterRadioHum.setLoop(true);
+        this.monsterUsaAlarm.setLoop(true);
+        this.monsterSirenMain.setLoop(true);
+        this.monsterRadioBurst.setLoop(false);
+
+        this.nightForest.setLoop(true);
+        this.nightForest.setVolume(0.22);
+
+        this.walkGrass.setLoop(true);
+        this.walkGrass.setVolume(0.42);
+
+        this.heartbeat.setLoop(true);
+        this.heartbeat.setVolume(0);
+
+        this.flashlightClick.setLoop(false);
+        this.flashlightClick.setVolume(0.65);
+
+        this.menuOpen.setLoop(false);
+        this.menuOpen.setVolume(0.65);
+
+        this.selectSfx.setLoop(false);
+        this.selectSfx.setVolume(0.6);
+
+        this.toggleSfx.setLoop(false);
+        this.toggleSfx.setVolume(0.6);
+
+        this.drawingStatic.setLoop(true);
+        this.drawingStatic.setVolume(0);
+
+        // Smooth crossfade state for monster positional tracks
+        this.gains = {
+          hum: 0,
+          burst: 0,
+          usa: 0,
+          siren: 0
+        };
+        this.burstTimer = 2.2;
+        this.burstRemaining = 0;
+
+        // Drawing static timer (2-3s quiet burst when shining flashlight on rock drawing)
+        this.drawingPlayTimer = 0;
+        this.drawingGain = 0;
+
+        this.preloadAllSounds();
+      }
+
+      loadBuffer(path, onReady) {
+        if (this.buffers[path]) {
+          if (onReady) onReady(this.buffers[path]);
+          return;
+        }
+        this.loader.load(
+          path,
+          (buffer) => {
+            this.buffers[path] = buffer;
+            if (onReady) onReady(buffer);
+          },
+          undefined,
+          () => {
+            // Gracefully ignore missing audio file in offline/preview environments
+          }
+        );
+      }
+
+      preloadAllSounds() {
+        // 11 sounds in sounds/ (exact filenames and casing)
+        this.loadBuffer('sounds/night_forest_sounds.mp3', (buf) => {
+          this.nightForest.setBuffer(buf);
+          if (this.unlocked && !this.nightForest.isPlaying) {
+            this.nightForest.play();
+          }
+        });
+        this.loadBuffer('sounds/walk_on_grass.mp3', (buf) => {
+          this.walkGrass.setBuffer(buf);
+        });
+        this.loadBuffer('sounds/heartbeat.mp3', (buf) => {
+          this.heartbeat.setBuffer(buf);
+        });
+        this.loadBuffer('sounds/flashlight_click.mp3', (buf) => {
+          this.flashlightClick.setBuffer(buf);
+        });
+        this.loadBuffer('sounds/menu-open.mp3', (buf) => {
+          this.menuOpen.setBuffer(buf);
+        });
+        this.loadBuffer('sounds/select.mp3', (buf) => {
+          this.selectSfx.setBuffer(buf);
+        });
+        this.loadBuffer('sounds/toggle.mp3', (buf) => {
+          this.toggleSfx.setBuffer(buf);
+        });
+
+        // Siren Head positional sounds + drawing static burst
+        this.loadBuffer('sounds/broken_radio.mp3', (buf) => {
+          this.monsterRadioBurst.setBuffer(buf);
+          this.drawingStatic.setBuffer(buf);
+        });
+        this.loadBuffer('sounds/broken_radio2.mp3', (buf) => {
+          this.monsterRadioHum.setBuffer(buf);
+        });
+        this.loadBuffer('sounds/usa_alarm.mp3', (buf) => {
+          this.monsterUsaAlarm.setBuffer(buf);
+        });
+        this.loadBuffer('sounds/sirenhead.mp3', (buf) => {
+          this.monsterSirenMain.setBuffer(buf);
+        });
+      }
+
+      attachToMonster(monsterGroup) {
+        const audioNode = new THREE.Group();
+        audioNode.position.set(0, 10.2, 0);
+        audioNode.add(this.monsterRadioBurst);
+        audioNode.add(this.monsterRadioHum);
+        audioNode.add(this.monsterUsaAlarm);
+        audioNode.add(this.monsterSirenMain);
+        monsterGroup.add(audioNode);
+      }
+
+      unlock() {
+        this.ctx = this.listener.context;
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        this.unlocked = true;
+        this.listener.setMasterVolume(this.volume);
+        if (this.nightForest.buffer && !this.nightForest.isPlaying) {
+          try { this.nightForest.play(); } catch (e) {}
+        }
       }
 
       init() {
-        if (this.initialized) {
-          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-          return;
-        }
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        this.ctx = new AudioCtx();
-        this.master = this.ctx.createGain();
-        this.master.gain.value = this.volume;
-        this.master.connect(this.ctx.destination);
-
-        const bufSize = this.ctx.sampleRate * 2;
-        const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
-        const data = noiseBuf.getChannelData(0);
-        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-        this.noiseBuf = noiseBuf;
-
-        // Ambient wind
-        const windSrc = this.ctx.createBufferSource();
-        windSrc.buffer = noiseBuf;
-        windSrc.loop = true;
-        const windFilter = this.ctx.createBiquadFilter();
-        windFilter.type = 'lowpass';
-        windFilter.frequency.value = 300;
-        const windGain = this.ctx.createGain();
-        windGain.gain.value = 0.065;
-        windSrc.connect(windFilter).connect(windGain).connect(this.master);
-        windSrc.start();
-
-        // Forest radio
-        const radioNoise = this.ctx.createBufferSource();
-        radioNoise.buffer = noiseBuf;
-        radioNoise.loop = true;
-        const radioBP = this.ctx.createBiquadFilter();
-        radioBP.type = 'bandpass';
-        radioBP.frequency.value = 1350;
-        radioBP.Q.value = 2.6;
-
-        this.radioTone = this.ctx.createOscillator();
-        this.radioTone.type = 'triangle';
-        this.radioTone.frequency.value = 440;
-        this.radioToneGain = this.ctx.createGain();
-        this.radioToneGain.gain.value = 0.12;
-
-        this.radioGain = this.ctx.createGain();
-        this.radioGain.gain.value = 0.015;
-        this.radioPan = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
-
-        radioNoise.connect(radioBP).connect(this.radioGain);
-        this.radioTone.connect(this.radioToneGain).connect(this.radioGain);
-        if (this.radioPan) {
-          this.radioGain.connect(this.radioPan).connect(this.master);
-        } else {
-          this.radioGain.connect(this.master);
-        }
-        radioNoise.start();
-        this.radioTone.start();
-
-        // Siren Head wail
-        this.sirenOsc1 = this.ctx.createOscillator();
-        this.sirenOsc2 = this.ctx.createOscillator();
-        this.sirenOsc1.type = 'sawtooth';
-        this.sirenOsc2.type = 'square';
-        this.sirenOsc1.frequency.value = 180;
-        this.sirenOsc2.frequency.value = 183;
-
-        const sirenFilter = this.ctx.createBiquadFilter();
-        sirenFilter.type = 'bandpass';
-        sirenFilter.frequency.value = 620;
-        sirenFilter.Q.value = 1.8;
-
-        this.sirenGain = this.ctx.createGain();
-        this.sirenGain.gain.value = 0.0;
-        this.sirenPan = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
-
-        this.sirenOsc1.connect(sirenFilter);
-        this.sirenOsc2.connect(sirenFilter);
-        sirenFilter.connect(this.sirenGain);
-        if (this.sirenPan) {
-          this.sirenGain.connect(this.sirenPan).connect(this.master);
-        } else {
-          this.sirenGain.connect(this.master);
-        }
-        this.sirenOsc1.start();
-        this.sirenOsc2.start();
-
-        this.initialized = true;
+        this.unlock();
       }
 
       setVolume(v) {
         this.volume = v;
-        if (this.master) this.master.gain.value = v;
+        this.listener.setMasterVolume(v);
       }
 
-      updateSpatial(dt, radioDist, radioPanVal, sirenDist, sirenPanVal, sirenState, jammerActive, dayFactor) {
-        if (!this.initialized || !this.ctx) return;
-        const now = this.ctx.currentTime;
-
-        const nightMult = 1.0 - dayFactor * 0.65;
-        const rVol = jammerActive ? 0.003 : Math.max(0.006, Math.min(0.28, (2.2 / (radioDist + 5.5)) * nightMult));
-        this.radioGain.gain.setTargetAtTime(rVol, now, 0.12);
-        if (this.radioPan) this.radioPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, radioPanVal)), now, 0.1);
-
-        const notes = [330, 392, 311, 293, 440, 349, 261, 311];
-        const idx = Math.floor(now * 1.4) % notes.length;
-        this.radioTone.frequency.setTargetAtTime(notes[idx] + Math.sin(now * 9) * 6, now, 0.06);
-        this.radioToneGain.gain.setTargetAtTime(Math.sin(now * 2.8) > -0.2 ? 0.14 : 0.02, now, 0.05);
-
-        this.sirenPhase += dt * (sirenState === 'chase' ? 2.4 : 0.9);
-        const baseFreq = sirenState === 'chase' ? 250 + Math.sin(this.sirenPhase) * 145 : 155 + Math.sin(this.sirenPhase) * 55;
-        this.sirenOsc1.frequency.setTargetAtTime(baseFreq, now, 0.08);
-        this.sirenOsc2.frequency.setTargetAtTime(baseFreq * 1.035, now, 0.08);
-
-        let sVol = 0;
-        if (sirenDist < 74) {
-          const proximity = Math.max(0, 1 - sirenDist / 74);
-          const modeBoost = sirenState === 'chase' ? 0.34 : (sirenState === 'investigate' ? 0.16 : 0.085);
-          sVol = proximity * proximity * modeBoost;
-        }
-        if (jammerActive) sVol *= 0.2;
-        this.sirenGain.gain.setTargetAtTime(sVol, now, 0.12);
-        if (this.sirenPan) this.sirenPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, sirenPanVal)), now, 0.1);
-
-        if (sirenDist < 26) {
-          this.heartbeatTimer -= dt;
-          const interval = Math.max(0.32, (sirenDist / 26) * 0.95);
-          if (this.heartbeatTimer <= 0) {
-            this.heartbeatTimer = interval;
-            this.playHeartbeat(Math.max(0.08, (1 - sirenDist / 26) * 0.36));
-          }
-        }
+      playOneShot(snd, rate = 1.0) {
+        this.unlock();
+        if (!snd || !snd.buffer) return;
+        try {
+          if (snd.isPlaying) snd.stop();
+          snd.setPlaybackRate(rate);
+          snd.play();
+        } catch (e) {}
       }
 
-      playHeartbeat(vol) {
-        if (!this.initialized) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(64, now);
-        osc.frequency.exponentialRampToValueAtTime(30, now + 0.14);
-        g.gain.setValueAtTime(vol, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.connect(g).connect(this.master);
-        osc.start(now);
-        osc.stop(now + 0.17);
+      playFlashlightClick() {
+        this.playOneShot(this.flashlightClick, 1.0);
       }
 
-      playFootstep(indoors, sprinting, crouching) {
-        if (!this.initialized) return;
-        const now = this.ctx.currentTime;
-        const src = this.ctx.createBufferSource();
-        src.buffer = this.noiseBuf;
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = indoors ? 'lowpass' : 'bandpass';
-        filter.frequency.value = indoors ? 260 : 880 + Math.random() * 240;
-        const g = this.ctx.createGain();
-        const v = crouching ? 0.045 : (sprinting ? 0.2 : 0.11);
-        g.gain.setValueAtTime(v, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        src.connect(filter).connect(g).connect(this.master);
-        src.start(now);
-        src.stop(now + 0.1);
+      playMenuOpen() {
+        this.playOneShot(this.menuOpen, 1.0);
       }
 
-      playMonsterStep(dist) {
-        if (!this.initialized || dist > 58) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(52, now);
-        osc.frequency.exponentialRampToValueAtTime(20, now + 0.28);
-        const v = Math.min(0.45, Math.max(0.02, (1 - dist / 58) * 0.42));
-        g.gain.setValueAtTime(v, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.connect(g).connect(this.master);
-        osc.start(now);
-        osc.stop(now + 0.32);
+      playSelect() {
+        this.playOneShot(this.selectSfx, 1.0);
       }
 
-      playClick(pitch = 680) {
-        if (!this.initialized) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(pitch, now);
-        osc.frequency.exponentialRampToValueAtTime(pitch * 0.4, now + 0.05);
-        g.gain.setValueAtTime(0.14, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-        osc.connect(g).connect(this.master);
-        osc.start(now);
-        osc.stop(now + 0.06);
+      playToggle() {
+        this.playOneShot(this.toggleSfx, 1.0);
       }
 
       playSmsChime(isAlert = false) {
-        if (!this.initialized) return;
-        const now = this.ctx.currentTime;
-        const freqs = isAlert ? [880, 660, 880] : [784, 1046.5];
-        freqs.forEach((freq, i) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = isAlert ? 'triangle' : 'sine';
-          osc.frequency.value = freq;
-          g.gain.setValueAtTime(0.001, now + i * 0.11);
-          g.gain.linearRampToValueAtTime(0.18, now + i * 0.11 + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.26);
-          osc.connect(g).connect(this.master);
-          osc.start(now + i * 0.11);
-          osc.stop(now + i * 0.11 + 0.28);
-        });
+        this.playOneShot(this.selectSfx, isAlert ? 1.25 : 1.08);
         if (navigator.vibrate) navigator.vibrate(isAlert ? [90, 50, 90, 50, 120] : [70, 50, 90]);
       }
 
       playDoorCreak() {
-        if (!this.initialized) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(140, now);
-        osc.frequency.linearRampToValueAtTime(220, now + 0.25);
-        osc.frequency.linearRampToValueAtTime(115, now + 0.5);
-        const f = this.ctx.createBiquadFilter();
-        f.type = 'bandpass';
-        f.frequency.value = 360;
-        g.gain.setValueAtTime(0.14, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
-        osc.connect(f).connect(g).connect(this.master);
-        osc.start(now);
-        osc.stop(now + 0.54);
+        this.playOneShot(this.toggleSfx, 0.72);
+      }
+
+      triggerDrawingStatic(durationSec = 2.5) {
+        this.drawingPlayTimer = durationSec;
+      }
+
+      updateEnvironmentAndPlayer(dt, isMoving, indoors, sprinting, crouching, sirenDist, dayFactor, isPausedOrMenu) {
+        if (!this.unlocked) return;
+
+        // 1) night_forest_sounds.mp3 — continuous background ambience at low volume
+        if (this.nightForest.buffer) {
+          if (!this.nightForest.isPlaying) {
+            try { this.nightForest.play(); } catch (e) {}
+          }
+          const targetForestVol = 0.24 * (1 - dayFactor * 0.55);
+          const curF = this.nightForest.getVolume();
+          this.nightForest.setVolume(curF + (targetForestVol - curF) * Math.min(1, dt * 3));
+        }
+
+        // 2) walk_on_grass.mp3 — plays ONLY while character is moving
+        if (this.walkGrass.buffer) {
+          if (isMoving && !isPausedOrMenu) {
+            const targetWalkVol = crouching ? 0.18 : (sprinting ? 0.55 : (indoors ? 0.24 : 0.42));
+            const targetRate = crouching ? 0.78 : (sprinting ? 1.35 : 1.0);
+            this.walkGrass.setVolume(targetWalkVol);
+            this.walkGrass.setPlaybackRate(targetRate);
+            if (!this.walkGrass.isPlaying) {
+              try { this.walkGrass.play(); } catch (e) {}
+            }
+          } else if (this.walkGrass.isPlaying) {
+            try { this.walkGrass.pause(); } catch (e) {}
+          }
+        }
+
+        // 3) heartbeat.mp3 — looped, volume 0 when calm, rises smoothly when Siren Head < 20m
+        if (this.heartbeat.buffer) {
+          const targetHb = (!isPausedOrMenu && sirenDist < 20)
+            ? Math.pow(Math.max(0, 1 - sirenDist / 20), 1.35) * 0.9
+            : 0;
+          const curHb = this.heartbeat.getVolume();
+          const nextHb = curHb + (targetHb - curHb) * Math.min(1, dt * 5);
+          this.heartbeat.setVolume(nextHb);
+          if (nextHb > 0.005) {
+            if (!this.heartbeat.isPlaying) {
+              try { this.heartbeat.play(); } catch (e) {}
+            }
+            this.heartbeat.setPlaybackRate(1.0 + (1 - Math.min(20, sirenDist) / 20) * 0.35);
+          } else if (this.heartbeat.isPlaying) {
+            try { this.heartbeat.pause(); } catch (e) {}
+          }
+        }
+
+        // 4) Quiet broken_radio.mp3 static for 2-3s when shining flashlight on the rock drawing
+        if (this.drawingStatic.buffer) {
+          if (this.drawingPlayTimer > 0 && !isPausedOrMenu) {
+            this.drawingPlayTimer = Math.max(0, this.drawingPlayTimer - dt);
+            this.drawingGain += (0.24 - this.drawingGain) * Math.min(1, dt * 8);
+          } else {
+            this.drawingGain += (0 - this.drawingGain) * Math.min(1, dt * 6);
+          }
+          this.drawingStatic.setVolume(this.drawingGain);
+          if (this.drawingGain > 0.004) {
+            if (!this.drawingStatic.isPlaying) {
+              try { this.drawingStatic.play(); } catch (e) {}
+            }
+          } else if (this.drawingStatic.isPlaying) {
+            try { this.drawingStatic.pause(); } catch (e) {}
+          }
+        }
+      }
+
+      // Smoothly crossfades Siren Head's PositionalAudio sources so they never overlap erroneously
+      updateMonsterAudio(dt, sirenState, ambushZone, jammerActive) {
+        if (!this.unlocked) return;
+
+        let targetHum = 0;
+        let targetUsa = 0;
+        let targetSiren = 0;
+        let allowRadioBurst = false;
+
+        if (!jammerActive && sirenState !== 'day_dormant' && sirenState !== 'stunned') {
+          if (sirenState === 'pole_disguise' && ambushZone === 'house') {
+            // Standing motionless as a pole right in front of the player's house:
+            // broken_radio2.mp3 loops as background pole hum + broken_radio.mp3 crackles periodically on top
+            targetHum = 0.82;
+            allowRadioBurst = true;
+          } else if (sirenState === 'pole_disguise' && ambushZone === 'road') {
+            // Standing motionless as a pole along the road / village outside the house and outside the forest:
+            // usa_alarm.mp3 looped 3D sound
+            targetUsa = 0.82;
+          } else {
+            // Standing in the forest (ambushZone === 'forest') or active in the forest:
+            // sirenhead.mp3 looped 3D main siren wail
+            targetSiren = sirenState === 'chase' ? 1.0 : 0.75;
+          }
+        }
+
+        // Periodic short bursts of broken_radio.mp3 on top of broken_radio2.mp3
+        if (allowRadioBurst) {
+          if (this.burstRemaining > 0) {
+            this.burstRemaining = Math.max(0, this.burstRemaining - dt);
+          } else {
+            this.burstTimer -= dt;
+            if (this.burstTimer <= 0) {
+              this.burstRemaining = 1.6 + Math.random() * 1.1; // 1.6 - 2.7s crackle burst
+              this.burstTimer = 4.2 + Math.random() * 3.8;
+              if (this.monsterRadioBurst.buffer) {
+                try {
+                  if (this.monsterRadioBurst.isPlaying) this.monsterRadioBurst.stop();
+                  this.monsterRadioBurst.play();
+                } catch (e) {}
+              }
+            }
+          }
+        } else {
+          this.burstRemaining = 0;
+        }
+        const targetBurst = (allowRadioBurst && this.burstRemaining > 0) ? 0.62 : 0;
+
+        const fade = Math.min(1, dt * 4.5);
+        this.gains.hum += (targetHum - this.gains.hum) * fade;
+        this.gains.burst += (targetBurst - this.gains.burst) * Math.min(1, dt * 8);
+        this.gains.usa += (targetUsa - this.gains.usa) * fade;
+        this.gains.siren += (targetSiren - this.gains.siren) * fade;
+
+        this.syncPositionalTrack(this.monsterRadioHum, this.gains.hum, true);
+        this.syncPositionalTrack(this.monsterRadioBurst, this.gains.burst, false);
+        this.syncPositionalTrack(this.monsterUsaAlarm, this.gains.usa, true);
+        this.syncPositionalTrack(this.monsterSirenMain, this.gains.siren, true);
+      }
+
+      syncPositionalTrack(snd, gain, autoLoopStart) {
+        if (!snd || !snd.buffer) return;
+        snd.setVolume(gain);
+        if (gain > 0.004) {
+          if (autoLoopStart && !snd.isPlaying) {
+            try { snd.play(); } catch (e) {}
+          }
+        } else if (snd.isPlaying) {
+          try { snd.pause(); } catch (e) {}
+        }
       }
 
       playJumpscare() {
-        if (!this.initialized) return;
-        const now = this.ctx.currentTime;
-        [190, 277, 415, 622].forEach(freq => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(freq, now);
-          osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.75);
-          g.gain.setValueAtTime(0.24, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
-          osc.connect(g).connect(this.master);
-          osc.start(now);
-          osc.stop(now + 1.2);
-        });
-        const src = this.ctx.createBufferSource();
-        src.buffer = this.noiseBuf;
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(0.45, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
-        src.connect(ng).connect(this.master);
-        src.start(now);
-        src.stop(now + 1.15);
+        this.unlock();
+        if (this.monsterSirenMain.buffer) {
+          try {
+            this.monsterSirenMain.setVolume(1.0);
+            if (!this.monsterSirenMain.isPlaying) this.monsterSirenMain.play();
+          } catch (e) {}
+        }
         if (navigator.vibrate) navigator.vibrate([220, 60, 260, 60, 350]);
       }
 
       playJammerBlast() {
-        if (!this.initialized) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(1950, now + 1.4);
-        g.gain.setValueAtTime(0.26, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
-        osc.connect(g).connect(this.master);
-        osc.start(now);
-        osc.stop(now + 1.65);
+        this.playOneShot(this.toggleSfx, 0.65);
+      }
+
+      playDeafeningSirenBlast() {
+        this.unlock();
+        this.gains.siren = 1.0;
+        if (this.monsterSirenMain.buffer) {
+          try {
+            this.monsterSirenMain.setVolume(1.0);
+            if (!this.monsterSirenMain.isPlaying) this.monsterSirenMain.play();
+          } catch (e) {}
+        }
+        if (navigator.vibrate) navigator.vibrate([260, 50, 320, 60, 220]);
       }
     }
 
-    const audio = new HorrorAudio();
+    const audio = new HorrorAudio(audioListener);
+
+    // Unlock AudioContext on first mobile touch / click / keydown anywhere
+    function handleFirstAudioUnlock() {
+      audio.unlock();
+    }
+    ['touchstart', 'pointerdown', 'mousedown', 'keydown'].forEach((evt) => {
+      window.addEventListener(evt, handleFirstAudioUnlock, { passive: true });
+    });
 
     // ==================== ENHANCED PROCEDURAL TEXTURES ====================
     function makeCanvasTex(size, drawFn, repeatX = 1, repeatY = 1) {
@@ -1963,6 +2059,8 @@
     scene.fog = new THREE.FogExp2(0x050910, 0.028);
 
     const camera = new THREE.PerspectiveCamera(72, initW / Math.max(1, initH), 0.15, 92);
+    const audioListener = new THREE.AudioListener();
+    camera.add(audioListener);
     const playerHolder = new THREE.Group();
     const cameraPitchHolder = new THREE.Group();
     playerHolder.add(cameraPitchHolder);
@@ -2756,7 +2854,7 @@
 
       // Interact with Viktor directly!
       addInteractable(talkWinFrame, 'Поговорить с Виктором', 3.8, () => {
-        audio.playClick(520);
+        audio.playSelect();
         const line = viktorDialogues[viktorTalkIndex % viktorDialogues.length];
         viktorTalkIndex++;
         showSubtitle(line, 6800);
@@ -2897,7 +2995,7 @@
           g.add(flyer);
 
           addInteractable(boardStand, 'Прочитать объявление на стенде', 3.6, () => {
-            audio.playClick(620);
+            audio.playSelect();
             showSubtitle('Объявление: «ВНИМАНИЕ! Пропал житель соседней д. Сосновка Алексей Ковалёв. Ночью ушёл на звук радио в лесной массив. При обнаружении звонить в МЧС.»', 6800);
           });
         }
@@ -2972,6 +3070,25 @@
       const wireGeo = new THREE.BufferGeometry().setFromPoints(wirePts);
       scene.add(new THREE.Line(wireGeo, new THREE.LineBasicMaterial({ color: 0x1a1e24 })));
 
+      // Real wooden utility poles with crossarms along the field & forest road (so Siren Head's T-pose disguise blends naturally!)
+      const crossArmMat = shedMat;
+      [
+        [-3.4, -34], [3.6, -48], [-4.8, -66], [2.4, -80]
+      ].forEach(([fx, fz]) => {
+        const fPole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 9.6, 6), shedMat);
+        fPole.position.set(fx, 4.8, fz);
+        scene.add(fPole);
+        addCircleCollider(fx, fz, 0.32);
+
+        const arm1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 0.14), crossArmMat);
+        arm1.position.set(fx, 8.9, fz);
+        scene.add(arm1);
+
+        const arm2 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.12), crossArmMat);
+        arm2.position.set(fx, 8.1, fz);
+        scene.add(arm2);
+      });
+
       // Outskirts Warning Sign at the Field Edge (z=-28, x=2.6) before the forest
       const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), shedMat);
       signPost.position.set(2.6, 1.1, -28);
@@ -2983,7 +3100,7 @@
       signPlate.position.set(2.6, 1.85, -28);
       scene.add(signPlate);
       addInteractable(signPlate, 'Осмотреть дорожный знак', 3.4, () => {
-        audio.playClick(580);
+        audio.playSelect();
         showSubtitle('Знак на окраине: «Впереди Лесной массив (600 м). Внимание: по ночам фиксируются аномальные радиосигналы!»');
       });
 
@@ -3044,7 +3161,7 @@
       g.add(radioBox);
 
       addInteractable(radioBox, 'Осмотреть старое радио', 3.4, () => {
-        audio.playClick(420);
+        audio.playSelect();
         showSubtitle('Радиоприёмник разбит внутри — батареек нет! Но звук всё равно идёт откуда-то СВЕРХУ, из крон деревьев...');
         sirenHead.alertAt(playerHolder.position.x, playerHolder.position.z, true);
       });
@@ -3059,7 +3176,7 @@
       addInteractable(gasCan, 'Взять канистру с бензином', 3.4, () => {
         gameState.hasGas = true;
         gasCan.visible = false;
-        audio.playClick(540);
+        audio.playSelect();
         updateInventoryUI();
         showSubtitle('Канистра с бензином взята! Можно заправить машину на западной окраине деревни.');
         checkObjectiveUpdate();
@@ -3068,7 +3185,7 @@
       const note2Mesh = createNoteMesh(-6 - 1.4, 0.22, -84 - 1.8);
       addInteractable(note2Mesh, 'Взять записку #2', 3.4, () => {
         collectNote(2, 'Записка #2 — Лесной лагерь',
-          '«Мы пытались найти источник передачи, но радио оказалось пустышкой. Сигнал не из приёмника — сигнал исходит от существа ростом с сосну. Оно слышит бег за десятки метров, но теряет след, если затаиться в густых кустах с выключенным фонарём.»',
+          '«Мы пытались найти источник передачи, но радио оказалось пустышкой. Сигнал исходит от 12-метрового существа: днём оно замирает в глухой чаще, а ночью стоит у дорог в Т-позе, притворяясь деревянным столбом. Пока не посмотришь наверх — оно не трогает.»',
           note2Mesh);
       });
     }
@@ -3120,7 +3237,7 @@
       addInteractable(fuseMesh, 'Взять силовой предохранитель', 3.4, () => {
         gameState.hasFuse = true;
         fuseMesh.visible = false;
-        audio.playClick(760);
+        audio.playSelect();
         updateInventoryUI();
         showSubtitle('Предохранитель найден! Отнеси его к радиовышке на северо-востоке леса, чтобы запустить глушилку.');
         checkObjectiveUpdate();
@@ -3178,7 +3295,7 @@
           return;
         }
         if (!gameState.hasFuse) {
-          audio.playClick(240);
+          audio.playSelect();
           showSubtitle('Щиток обесточен! Нужен силовой предохранитель — поищи на охотничьей вышке на западе леса.');
           return;
         }
@@ -3227,11 +3344,11 @@
 
       addInteractable(body, 'Завести машину и уехать', 4.0, () => {
         if (!gameState.hasGas) {
-          audio.playClick(200);
+          audio.playSelect();
           showSubtitle('Бак почти пуст! Нужна канистра с бензином — Виктор говорил, что она в лесном лагере за полем.');
           return;
         }
-        audio.playClick(620);
+        audio.playSelect();
         triggerEnding(
           'КОНЦОВКА 1 • ПОБЕГ ИЗ ДЕРЕВНИ',
           'Рассвет на трассе',
@@ -3390,6 +3507,64 @@
       rockInst.instanceMatrix.needsUpdate = true;
       scene.add(rockInst);
 
+      // Large sculpted forest boulder with Siren Head charcoal/cave drawing (textures/siren_drawing.png)
+      const boulderGeo = new THREE.IcosahedronGeometry(2.65, 2);
+      const bPosAttr = boulderGeo.attributes.position;
+      for (let i = 0; i < bPosAttr.count; i++) {
+        const vx = bPosAttr.getX(i);
+        const vy = bPosAttr.getY(i);
+        const vz = bPosAttr.getZ(i);
+        const n = 1.0 + 0.14 * Math.sin(vx * 1.9 + vz * 1.3) + 0.09 * Math.cos(vy * 2.4 - vx * 1.7);
+        bPosAttr.setXYZ(i, vx * n * 1.22, Math.max(-0.6, vy * n * 1.02), vz * n * 1.08);
+      }
+      boulderGeo.computeVertexNormals();
+
+      const boulderMat = new THREE.MeshStandardMaterial({
+        map: texConcreteFallback,
+        color: 0x5c6268,
+        roughness: 0.94,
+        metalness: 0.04
+      });
+      const boulderMesh = new THREE.Mesh(boulderGeo, boulderMat);
+      boulderMesh.position.set(-8.8, 1.35, -62.0);
+      boulderMesh.rotation.y = 0.35;
+      boulderMesh.castShadow = true;
+      boulderMesh.receiveShadow = true;
+      scene.add(boulderMesh);
+      boulderMesh.updateMatrixWorld(true);
+      addCircleCollider(-8.8, -62.0, 2.75);
+
+      // Load textures/siren_drawing.png (800x800 transparent) with exact specified parameters
+      const drawingTexture = new THREE.TextureLoader().load('textures/siren_drawing.png');
+      drawingTexture.colorSpace = THREE.SRGBColorSpace;
+      drawingTexture.generateMipmaps = false;
+      drawingTexture.minFilter = THREE.LinearFilter;
+
+      const drawingMaterial = new THREE.MeshStandardMaterial({
+        map: drawingTexture,
+        transparent: true,
+        opacity: 0.88,
+        roughness: 0.95,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4
+      });
+
+      // Project DecalGeometry onto the trail-facing side (+X, +Z) of the forest boulder
+      const decalPosition = new THREE.Vector3(-6.45, 1.75, -60.2);
+      const decalTarget = new THREE.Vector3(-5.45, 1.78, -59.45);
+      const decalDummy = new THREE.Object3D();
+      decalDummy.position.copy(decalPosition);
+      decalDummy.lookAt(decalTarget);
+      const decalSize = new THREE.Vector3(2.35, 2.35, 2.2);
+
+      const decalGeo = new DecalGeometry(boulderMesh, decalPosition, decalDummy.rotation, decalSize);
+      const decalMesh = new THREE.Mesh(decalGeo, drawingMaterial);
+      scene.add(decalMesh);
+
+      // Register drawing world position for flashlight inspection trigger
+      window.sirenDrawingWorldPos = decalPosition.clone();
+
       // Forest spores / fireflies
       const dustGeo = new THREE.BufferGeometry();
       const dustPos = [];
@@ -3416,22 +3591,41 @@
     class SirenHeadEntity {
       constructor() {
         this.root = new THREE.Group();
-        this.root.position.set(12, 0, -96);
+        this.root.position.set(-2.8, 0, -15.2);
         scene.add(this.root);
+        audio.attachToMonster(this.root);
 
         this.mixer = null;
+        this.fbxModel = null;
+        this.skinnedMeshes = [];
         this.actions = {};
         this.currentAnim = null;
         this.currentAnimName = '';
         this.isFBX = false;
         this.proceduralParts = null;
 
-        this.state = 'patrol';
+        // States: 'pole_disguise' (night frozen T-pose), 'chase', 'investigate', 'patrol', 'stunned', 'day_dormant'
+        this.state = 'pole_disguise';
+        this.ambushZone = 'house'; // 'house' | 'road' | 'forest'
         this.targetPos = new THREE.Vector3(-6, 0, -82);
         this.stunTimer = 0;
         this.searchTimer = 0;
+        this.chaseWindupTimer = 0;
         this.stepAccum = 0;
         this.animClock = 0;
+        this.inTPose = false;
+
+        // Strategic pole-ambush spots: right in front of player's house, along road/village, and inside the forest
+        this.poleAmbushSpots = [
+          { x: -2.8,  z: -15.2, yaw: 0.15,  zone: 'house' },
+          { x: 16.5,  z: -15.2, yaw: -0.25, zone: 'road' },
+          { x: -24.5, z: -15.2, yaw: 0.30,  zone: 'road' },
+          { x: 3.6,   z: -36.0, yaw: -1.40, zone: 'road' },
+          { x: -11.5, z: -74.0, yaw: 1.20,  zone: 'forest' },
+          { x: 14.5,  z: -80.0, yaw: -1.60, zone: 'forest' },
+          { x: -24.0, z: -64.0, yaw: 0.90,  zone: 'forest' },
+          { x: 24.0,  z: -68.0, yaw: -1.10, zone: 'forest' }
+        ];
 
         this.nightWaypoints = [
           new THREE.Vector3(-6, 0, -84),
@@ -3443,20 +3637,11 @@
           new THREE.Vector3(14, 0, -60)
         ];
 
-        this.dayWaypoints = [
-          new THREE.Vector3(-12, 0, -104),
-          new THREE.Vector3(28, 0, -108),
-          new THREE.Vector3(-36, 0, -96),
-          new THREE.Vector3(8, 0, -114),
-          new THREE.Vector3(36, 0, -94)
-        ];
-
         this.buildProceduralFallback();
         this.loadFBXAssets();
       }
 
       buildProceduralFallback() {
-        // Built at ~11.4m base and scaled to exact 12.0m (6.65x of 1.80m player)
         const g = new THREE.Group();
         const fleshMat = new THREE.MeshLambertMaterial({ color: 0x3b2c25 });
         const metalMat = new THREE.MeshPhongMaterial({ color: 0x4c5258, specular: 0x33383d, shininess: 28 });
@@ -3526,15 +3711,15 @@
         makeHorn(1, 1.85, -0.25);
         g.add(headGroup);
 
-        // Scale procedural fallback to exact 12.0m (6.65x player height)
         g.scale.setScalar(12.0 / 11.4);
 
         this.fallbackGroup = g;
         this.proceduralParts = { leftLeg, rightLeg, leftArm, rightArm, headGroup };
         this.root.add(g);
+        this.enterFrozenTPose();
       }
 
-      // Remove horizontal root-motion drift so looped walk FBX animations never snap back at cycle end
+      // Lock horizontal root motion so siren_walk.fbx loops seamlessly without stopping or snapping
       makeClipInPlace(clip) {
         if (!clip || !clip.tracks) return clip;
         for (let i = 0; i < clip.tracks.length; i++) {
@@ -3547,7 +3732,6 @@
               const d = Math.abs(v[j] - x0) + Math.abs(v[j + 2] - z0);
               if (d > maxDeltaXZ) maxDeltaXZ = d;
             }
-            // If root/hips bone translates horizontally across frames, lock X & Z in place while keeping vertical Y stride bob
             if (maxDeltaXZ > 0.05) {
               for (let j = 3; j < v.length; j += 3) {
                 v[j] = x0;
@@ -3557,6 +3741,28 @@
           }
         }
         return clip;
+      }
+
+      // Freeze completely motionless in exact bind-pose T-pose (disguised as a utility pole!)
+      enterFrozenTPose() {
+        this.inTPose = true;
+        this.currentAnim = null;
+        this.currentAnimName = '';
+
+        if (this.isFBX && this.mixer) {
+          this.mixer.stopAllAction();
+          for (let i = 0; i < this.skinnedMeshes.length; i++) {
+            const sm = this.skinnedMeshes[i];
+            if (sm.skeleton) sm.skeleton.pose();
+          }
+        }
+        if (this.proceduralParts) {
+          this.proceduralParts.leftLeg.rotation.set(0, 0, 0);
+          this.proceduralParts.rightLeg.rotation.set(0, 0, 0);
+          this.proceduralParts.leftArm.rotation.set(0, 0, -Math.PI / 2);
+          this.proceduralParts.rightArm.rotation.set(0, 0, Math.PI / 2);
+          this.proceduralParts.headGroup.rotation.set(0, 0, 0);
+        }
       }
 
       async loadFBXAssets() {
@@ -3585,18 +3791,19 @@
         });
 
         try {
-          const [bodyTex, headTex, standModel] = await Promise.all([
+          // Load model + siren_walk.fbx (continuous walk without pauses!)
+          const [bodyTex, headTex, standModel, walkFBX] = await Promise.all([
             loadTex('./models/siren_head_body_d.png'),
             loadTex('./models/siren_head_d.png'),
-            loadFBX('./models/siren_stand.fbx')
+            loadFBX('./models/siren_stand.fbx'),
+            loadFBX('./models/siren_walk.fbx').catch(() => null)
           ]);
 
           standModel.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(standModel);
           const size = new THREE.Vector3();
           box.getSize(size);
-          // 12.0 meters tall (~6.65x taller than 1.80m player)
-          const targetHeight = 12.0;
+          const targetHeight = 12.0; // 6.65x taller than 1.80m player
           const sc = targetHeight / (size.y || 1);
           standModel.scale.setScalar(sc);
           standModel.updateMatrixWorld(true);
@@ -3604,7 +3811,11 @@
           const boxScaled = new THREE.Box3().setFromObject(standModel);
           standModel.position.y -= boxScaled.min.y;
 
+          this.skinnedMeshes = [];
           standModel.traverse((child) => {
+            if (child.isSkinnedMesh) {
+              this.skinnedMeshes.push(child);
+            }
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = false;
@@ -3643,124 +3854,177 @@
             this.actions.stand = act;
           }
 
-          const [walkFBX, walk2FBX] = await Promise.all([
-            loadFBX('./models/siren_walk.fbx').catch(() => null),
-            loadFBX('./models/siren_walk2.fbx').catch(() => null)
-          ]);
-
           if (walkFBX && walkFBX.animations && walkFBX.animations.length > 0) {
             const walkClip = this.makeClipInPlace(walkFBX.animations[0]);
             const act = this.mixer.clipAction(walkClip);
             act.setLoop(THREE.LoopRepeat, Infinity);
             this.actions.walk = act;
           }
-          if (walk2FBX && walk2FBX.animations && walk2FBX.animations.length > 0) {
-            const walk2Clip = this.makeClipInPlace(walk2FBX.animations[0]);
-            const act = this.mixer.clipAction(walk2Clip);
-            act.setLoop(THREE.LoopRepeat, Infinity);
-            this.actions.walk2 = act;
-          }
 
+          this.fbxModel = standModel;
           this.root.remove(this.fallbackGroup);
           this.root.add(standModel);
           this.isFBX = true;
-          this.playAnim('walk', 0.72);
 
-          const loadedAnims = Object.keys(this.actions).length;
+          // Start frozen in T-pose if disguised as a pole
+          if (this.inTPose) {
+            this.enterFrozenTPose();
+          } else {
+            this.playContinuousWalk(0.82);
+          }
+
           const texOk = (bodyTex ? 1 : 0) + (headTex ? 1 : 0);
           statusDot.classList.add('ok');
-          statusText.textContent = `FBX загружен (12 м, ${loadedAnims} аним., ${texOk}/2 текст.)`;
+          statusText.textContent = `FBX загружен (12 м, непрерывный шаг, ${texOk}/2 текст.)`;
         } catch (err) {
           statusDot.classList.add('fallback');
           statusText.textContent = '3D-модель: встроенный режим 12 м (положите index.html рядом с models/)';
         }
       }
 
-      playAnim(name, timeScale = 1.0) {
+      // Continuous uninterrupted walk using siren_walk.fbx ONLY!
+      playContinuousWalk(timeScale = 0.82) {
+        this.inTPose = false;
+        if (this.proceduralParts) {
+          this.proceduralParts.leftArm.rotation.z = 0;
+          this.proceduralParts.rightArm.rotation.z = 0;
+        }
         if (!this.isFBX || !this.mixer) return;
-        const resolvedName = this.actions[name] ? name : (this.actions.walk ? 'walk' : 'stand');
-        const next = this.actions[resolvedName];
+        const next = this.actions.walk || this.actions.stand;
         if (!next) return;
 
-        // Smoothly adjust playback speed without resetting current frame
         next.setEffectiveTimeScale(timeScale);
-        if (this.currentAnim === next && this.currentAnimName === resolvedName) {
+        if (this.currentAnim === next && this.currentAnimName === 'walk' && next.isRunning()) {
           return;
         }
-
+        this.mixer.stopAllAction();
         next.enabled = true;
         next.setEffectiveWeight(1.0);
+        next.setLoop(THREE.LoopRepeat, Infinity);
         next.reset().play();
-
-        if (this.currentAnim && this.currentAnim !== next) {
-          this.currentAnim.crossFadeTo(next, 0.45, false);
-        }
         this.currentAnim = next;
-        this.currentAnimName = resolvedName;
+        this.currentAnimName = 'walk';
+      }
+
+      placeAtPoleAmbush(spotIdx) {
+        const spot = this.poleAmbushSpots[spotIdx % this.poleAmbushSpots.length];
+        this.root.position.set(spot.x, 0, spot.z);
+        this.root.rotation.set(0, spot.yaw, 0);
+        this.ambushZone = spot.zone;
+        this.state = 'pole_disguise';
+        this.chaseWindupTimer = 0;
+        this.enterFrozenTPose();
       }
 
       alertAt(x, z, aggressive = false) {
-        if (this.state === 'stunned') return;
+        if (this.state === 'stunned' || this.state === 'day_dormant') return;
         this.targetPos.set(x, 0, z);
-        this.searchTimer = aggressive ? 12 : 8;
+        this.searchTimer = aggressive ? 14 : 9;
         if (this.state !== 'chase') {
           this.state = 'investigate';
+          this.playContinuousWalk(0.85);
         }
       }
 
       stun(duration) {
         this.state = 'stunned';
         this.stunTimer = duration;
-        this.playAnim('stand', 0.6);
+        this.enterFrozenTPose();
       }
 
       reset() {
-        this.root.position.set(12, 0, -96);
-        this.state = 'patrol';
         this.stunTimer = 0;
         this.searchTimer = 0;
-        this.targetPos.copy(this.nightWaypoints[0]);
-        this.playAnim('walk', 0.72);
+        this.chaseWindupTimer = 0;
+        // Start at night disguised as a utility pole near the forest road!
+        this.placeAtPoleAmbush(0);
       }
 
-      update(dt, playerPos, playerSafeInVillage, playerHidden, playerSprinting, flashlightOn, dayFactor) {
+      update(dt, playerPos, playerSafeInVillage, playerHidden, playerSprinting, flashlightOn, dayFactor, playerYawVal, playerPitchVal) {
         const dist = Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
+        const isDay = dayFactor > 0.45;
 
-        // Smooth animation step (sub-stepped if frame dt spikes so FBX interpolation never jumps)
-        if (this.mixer) {
-          this.mixer.update(dt);
-        }
-
-        if (this.state === 'stunned') {
-          this.stunTimer -= dt;
-          if (this.stunTimer <= 0) this.state = 'patrol';
+        // 1) DAYTIME: Siren Head does NOT walk at all — stays dormant & motionless deep in the woods
+        if (isDay) {
+          if (this.state !== 'day_dormant') {
+            this.state = 'day_dormant';
+            this.root.position.set(-18, 0, -114);
+            this.enterFrozenTPose();
+          }
+          return dist;
+        } else if (this.state === 'day_dormant') {
+          // Night has fallen -> take up a utility-pole ambush position in the forest
+          this.placeAtPoleAmbush((Math.random() * this.poleAmbushSpots.length) | 0);
           return dist;
         }
 
-        const dayPenalty = dayFactor > 0.5 ? 0.65 : 1.0;
-        const detectionRange = playerSafeInVillage
-          ? 0
-          : (playerHidden
-              ? (flashlightOn ? 11 : 4.5)
-              : (playerSprinting ? 36 : (flashlightOn ? 27 : 16)) * dayPenalty);
+        // Advance animation mixer ONLY when actively walking (never when frozen in T-pose)
+        if (this.mixer && !this.inTPose) {
+          this.mixer.update(dt);
+        }
 
-        const activeWaypoints = dayFactor > 0.5 ? this.dayWaypoints : this.nightWaypoints;
+        // Stunned by radio tower jammer
+        if (this.state === 'stunned') {
+          this.stunTimer -= dt;
+          if (this.stunTimer <= 0) {
+            this.placeAtPoleAmbush((Math.random() * this.poleAmbushSpots.length) | 0);
+          }
+          return dist;
+        }
 
-        if (!playerSafeInVillage && dist < detectionRange) {
-          this.state = 'chase';
-          this.targetPos.set(playerPos.x, 0, playerPos.z);
-          this.searchTimer = 9.0;
-        } else if (this.state === 'chase') {
-          this.searchTimer -= dt;
-          if (this.searchTimer <= 0 || playerSafeInVillage) {
-            this.state = 'investigate';
-            this.searchTimer = 5.0;
+        // 2) NIGHT POLE DISGUISE: Stands completely still in T-pose like a utility pole.
+        //    Does NOT aggro when you walk past looking forward/down — ONLY triggers when you look UP!
+        if (this.state === 'pole_disguise') {
+          if (!playerSafeInVillage && dist < 32) {
+            const toMonsterX = (this.root.position.x - playerPos.x) / (dist || 1);
+            const toMonsterZ = (this.root.position.z - playerPos.z) / (dist || 1);
+            const forwardX = -Math.sin(playerYawVal);
+            const forwardZ = -Math.cos(playerYawVal);
+            const horizDot = forwardX * toMonsterX + forwardZ * toMonsterZ;
+
+            const lookedUpAtSirens = (playerPitchVal > 0.25 && horizDot > 0.38) || (playerPitchVal > 0.36 && dist < 18);
+            if (lookedUpAtSirens) {
+              this.state = 'chase';
+              this.ambushZone = 'forest';
+              this.targetPos.set(playerPos.x, 0, playerPos.z);
+              this.searchTimer = 11.0;
+              this.chaseWindupTimer = 1.25;
+              this.playContinuousWalk(0.75);
+              triggerSirenAmbushStun(this.root.position.x, this.root.position.z);
+            }
+          }
+          return dist;
+        }
+
+        // 3) ACTIVE PURSUIT / INVESTIGATION / PATROL (100% continuous uninterrupted walk!)
+        if (this.chaseWindupTimer > 0) {
+          this.chaseWindupTimer -= dt;
+        }
+
+        if (this.state === 'chase') {
+          if (!playerSafeInVillage && !playerHidden && dist < 44) {
+            this.targetPos.set(playerPos.x, 0, playerPos.z);
+            this.searchTimer = 9.5;
+          } else {
+            this.searchTimer -= dt;
+            if (this.searchTimer <= 0 || playerSafeInVillage) {
+              this.state = 'investigate';
+              this.searchTimer = 6.0;
+            }
           }
         } else if (this.state === 'investigate') {
-          this.searchTimer -= dt;
-          if (this.searchTimer <= 0) {
-            this.state = 'patrol';
-            this.targetPos.copy(activeWaypoints[(Math.random() * activeWaypoints.length) | 0]);
+          if (!playerSafeInVillage && !playerHidden && dist < (playerSprinting ? 30 : (flashlightOn ? 22 : 12))) {
+            this.state = 'chase';
+            this.targetPos.set(playerPos.x, 0, playerPos.z);
+            this.searchTimer = 9.5;
+          } else {
+            this.searchTimer -= dt;
+            if (this.searchTimer <= 0) {
+              const spot = this.poleAmbushSpots[(Math.random() * this.poleAmbushSpots.length) | 0];
+              this.pendingSpot = spot;
+              this.state = 'patrol';
+              this.targetPos.set(spot.x, 0, spot.z);
+            }
           }
         }
 
@@ -3768,54 +4032,54 @@
         let dz = this.targetPos.z - this.root.position.z;
         let distToTarget = Math.hypot(dx, dz);
 
-        // Pick next patrol waypoint immediately upon arrival so walk animation never stutters into 'stand'
-        if (distToTarget <= 1.8 && this.state === 'patrol') {
-          this.targetPos.copy(activeWaypoints[(Math.random() * activeWaypoints.length) | 0]);
-          dx = this.targetPos.x - this.root.position.x;
-          dz = this.targetPos.z - this.root.position.z;
-          distToTarget = Math.hypot(dx, dz);
+        if (this.state === 'patrol' && distToTarget <= 1.8) {
+          if (this.pendingSpot) {
+            this.root.position.set(this.pendingSpot.x, 0, this.pendingSpot.z);
+            this.root.rotation.set(0, this.pendingSpot.yaw, 0);
+            this.ambushZone = this.pendingSpot.zone;
+          } else {
+            this.ambushZone = this.root.position.z > -20 ? 'house' : (this.root.position.z > -46 ? 'road' : 'forest');
+          }
+          this.state = 'pole_disguise';
+          this.enterFrozenTPose();
+          return dist;
         }
 
-        // Slow, heavy, looming giant pace
-        let speed = dayFactor > 0.5 ? 1.15 : 1.45;
-        if (this.state === 'chase') speed = 3.45;
-        else if (this.state === 'investigate') speed = 2.05;
+        let speed = 1.65;
+        let animRate = 0.82;
+        if (this.state === 'chase') {
+          speed = this.chaseWindupTimer > 0 ? 1.35 : 3.35;
+          animRate = this.chaseWindupTimer > 0 ? 0.72 : 1.08;
+        } else if (this.state === 'investigate') {
+          speed = 2.05;
+          animRate = 0.9;
+        }
 
-        if (distToTarget > 1.6) {
+        if (distToTarget > 1.2) {
           const invD = 1 / distToTarget;
           const nx = dx * invD;
           const nz = dz * invD;
           const nextX = this.root.position.x + nx * speed * dt;
           const nextZ = this.root.position.z + nz * speed * dt;
 
-          // Siren Head hunts in the forest & outskirts (z <= -27)
-          if (nextZ <= -27) {
+          // Keep outside house interiors (z <= -13.5)
+          if (nextZ <= -13.5) {
             this.root.position.x = nextX;
             this.root.position.z = nextZ;
           } else {
+            const spot = this.poleAmbushSpots[(Math.random() * this.poleAmbushSpots.length) | 0];
+            this.pendingSpot = spot;
             this.state = 'patrol';
-            this.targetPos.copy(activeWaypoints[(Math.random() * activeWaypoints.length) | 0]);
+            this.targetPos.set(spot.x, 0, spot.z);
           }
 
           const desiredYaw = Math.atan2(nx, nz);
           let diff = desiredYaw - this.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          this.root.rotation.y += diff * Math.min(1, dt * 3.2);
+          this.root.rotation.y += diff * Math.min(1, dt * 3.4);
 
-          if (this.state === 'chase') {
-            this.playAnim('walk2', 1.0);
-          } else if (this.state === 'investigate') {
-            this.playAnim('walk2', 0.8);
-          } else {
-            this.playAnim('walk', 0.72);
-          }
-
-          this.stepAccum += speed * dt;
-          if (this.stepAccum > 4.6) {
-            this.stepAccum = 0;
-            audio.playMonsterStep(dist);
-          }
+          this.playContinuousWalk(animRate);
 
           if (!this.isFBX && this.proceduralParts) {
             this.animClock += dt * speed * 1.35;
@@ -3827,10 +4091,14 @@
             this.proceduralParts.headGroup.rotation.z = Math.sin(this.animClock * 0.5) * 0.07;
           }
         } else {
-          this.playAnim('stand', 0.85);
+          const spot = this.poleAmbushSpots[(Math.random() * this.poleAmbushSpots.length) | 0];
+          this.pendingSpot = spot;
+          this.state = 'patrol';
+          this.targetPos.set(spot.x, 0, spot.z);
+          this.playContinuousWalk(0.82);
         }
 
-        if (!playerSafeInVillage && dist < 2.85 && !gameState.ended) {
+        if (!playerSafeInVillage && this.chaseWindupTimer <= 0 && dist < 2.75 && !gameState.ended) {
           triggerJumpscare();
         }
 
@@ -3856,6 +4124,7 @@
       crouching: false,
       sprinting: false,
       stamina: 100,
+      playerStunTimer: 0,
       sensitivity: 1.1,
       timeMinutes: 168, // Starts at 02:48
       notes: [],
@@ -4004,7 +4273,7 @@
       if (gameState.notes.find(n => n.id === id)) return;
       gameState.notes.push({ id, title, body });
       mesh.visible = false;
-      audio.playClick(860);
+      audio.playSelect();
       updateInventoryUI();
       const pane = document.getElementById('pane-notes');
       pane.innerHTML = gameState.notes.map(n => `
@@ -4019,7 +4288,7 @@
     // Sleep until morning (07:30) — Viktor stays completely safe and texts you!
     function triggerSleepBranch() {
       fadeScreen.style.opacity = '1';
-      audio.playClick(300);
+      audio.playSelect();
       setTimeout(() => {
         gameState.sleptOnce = true;
         gameState.timeMinutes = 7 * 60 + 30; // 07:30 morning!
@@ -4037,7 +4306,9 @@
 
         setObjective('Утро 07:30. Поговори с Виктором у его дома или разведай лес при свете дня');
         showSubtitle('07:30. Наступило утро. Виктор в порядке и ждёт тебя у своего укреплённого дома!', 5800);
-        sirenHead.root.position.set(-16, 0, -102);
+        sirenHead.state = 'day_dormant';
+        sirenHead.root.position.set(-18, 0, -114);
+        sirenHead.enterFrozenTPose();
       }, 900);
     }
 
@@ -4072,7 +4343,8 @@
 
     document.getElementById('btn-start-game').addEventListener('click', async () => {
       gameSessionStarted = true;
-      audio.init();
+      audio.unlock();
+      audio.playSelect();
       await enforceFullscreenAndLandscape();
       titleScreen.classList.remove('show');
       introIndex = 0;
@@ -4081,7 +4353,7 @@
     });
 
     document.getElementById('btn-intro-next').addEventListener('click', () => {
-      audio.playClick(640);
+      audio.playSelect();
       introIndex++;
       if (introIndex < introSteps.length) {
         showIntroStep(introIndex);
@@ -4114,6 +4386,7 @@
       gameState.crouching = false;
       gameState.sprinting = false;
       gameState.stamina = 100;
+      gameState.playerStunTimer = 0;
       gameState.timeMinutes = 168; // 02:48
       gameState.notes = [];
       gameState.messages = [];
@@ -4149,6 +4422,22 @@
       setObjective('Поспать до утра на кровати или выйти в деревню и зайти к Виктору');
       hudEl.classList.add('visible');
       showSubtitle('На телефоне СМС от Виктора и сводка из соседней деревни. Можешь поспать до утра или выйти на улицу.', 5800);
+    }
+
+    // ==================== SIREN AMBUSH STUN (WHEN LOOKING UP AT POLE DISGUISE) ====================
+    function triggerSirenAmbushStun(sx, sz) {
+      gameState.playerStunTimer = 1.1; // 1.1 second deafening stun, then player can sprint away!
+      audio.playDeafeningSirenBlast();
+      dangerOverlay.style.opacity = '0.9';
+      staticOverlay.style.opacity = '0.55';
+      showSubtitle('ЭТО НЕ СТОЛБ!! Оглушительный рёв сирены — БЕГИ!!', 3400);
+
+      // Jerk camera toward the 12-meter giant's sirens overhead
+      const dx = sx - playerHolder.position.x;
+      const dz = sz - playerHolder.position.z;
+      const dist = Math.max(1, Math.hypot(dx, dz));
+      playerYaw = Math.atan2(-dx, -dz);
+      playerPitch = Math.min(0.85, Math.max(0.38, Math.atan2(9.2, dist)));
     }
 
     // ==================== ENDINGS & JUMPSCARE ====================
@@ -4187,6 +4476,7 @@
     }
 
     document.getElementById('btn-play-again').addEventListener('click', () => {
+      audio.playSelect();
       endingScreen.classList.remove('show');
       dangerOverlay.style.opacity = '0';
       staticOverlay.style.opacity = '0';
@@ -4346,14 +4636,14 @@
 
     function toggleFlashlight() {
       gameState.flashlightOn = !gameState.flashlightOn;
-      audio.playClick(gameState.flashlightOn ? 740 : 480);
+      audio.playFlashlightClick();
       syncActionButtons();
     }
 
     function toggleCrouch() {
       gameState.crouching = !gameState.crouching;
       if (gameState.crouching) gameState.sprinting = false;
-      audio.playClick(340);
+      audio.playToggle();
       syncActionButtons();
     }
 
@@ -4389,7 +4679,8 @@
       if (!gameState.running) return;
       gameState.phoneOpen = typeof forceState === 'boolean' ? forceState : !gameState.phoneOpen;
       phoneModal.classList.toggle('show', gameState.phoneOpen);
-      audio.playClick(gameState.phoneOpen ? 820 : 520);
+      if (gameState.phoneOpen) audio.playMenuOpen();
+      else audio.playSelect();
       if (gameState.phoneOpen) {
         smsToast.classList.remove('show');
         if (openTab) switchPhoneTab(openTab);
@@ -4409,7 +4700,10 @@
     });
 
     document.querySelectorAll('.phone-tab').forEach(btn => {
-      btn.addEventListener('click', () => switchPhoneTab(btn.dataset.tab));
+      btn.addEventListener('click', () => {
+        audio.playSelect();
+        switchPhoneTab(btn.dataset.tab);
+      });
     });
 
     // Pause / Settings
@@ -4417,14 +4711,17 @@
       if (!gameState.running) return;
       gameState.paused = typeof force === 'boolean' ? force : !gameState.paused;
       pauseModal.classList.toggle('show', gameState.paused);
+      if (gameState.paused) audio.playMenuOpen();
     }
 
     document.getElementById('btn-pause').addEventListener('click', () => togglePause(true));
     document.getElementById('btn-resume').addEventListener('click', () => {
+      audio.playSelect();
       togglePause(false);
       enforceFullscreenAndLandscape();
     });
     document.getElementById('btn-restart-pause').addEventListener('click', () => {
+      audio.playSelect();
       togglePause(false);
       enforceFullscreenAndLandscape();
       startGamePlay();
@@ -4437,17 +4734,19 @@
       audio.setVolume(parseFloat(e.target.value));
     });
 
-    document.getElementById('qual-low').addEventListener('click', () => applyQualityPreset('low'));
-    document.getElementById('qual-med').addEventListener('click', () => applyQualityPreset('med'));
-    document.getElementById('qual-high').addEventListener('click', () => applyQualityPreset('high'));
+    document.getElementById('qual-low').addEventListener('click', () => { audio.playToggle(); applyQualityPreset('low'); });
+    document.getElementById('qual-med').addEventListener('click', () => { audio.playToggle(); applyQualityPreset('med'); });
+    document.getElementById('qual-high').addEventListener('click', () => { audio.playToggle(); applyQualityPreset('high'); });
 
     const drsOn = document.getElementById('drs-on');
     const drsOff = document.getElementById('drs-off');
     drsOn.addEventListener('click', () => {
+      audio.playToggle();
       perfState.drsEnabled = true;
       drsOn.classList.add('active'); drsOff.classList.remove('active');
     });
     drsOff.addEventListener('click', () => {
+      audio.playToggle();
       perfState.drsEnabled = false;
       drsOff.classList.add('active'); drsOn.classList.remove('active');
       setCanvasResolution(PRESETS[perfState.preset].startDpr);
@@ -4456,11 +4755,13 @@
     const fpsOn = document.getElementById('fps-on');
     const fpsOff = document.getElementById('fps-off');
     fpsOn.addEventListener('click', () => {
+      audio.playToggle();
       perfState.showFps = true;
       fpsBadge.classList.remove('hidden');
       fpsOn.classList.add('active'); fpsOff.classList.remove('active');
     });
     fpsOff.addEventListener('click', () => {
+      audio.playToggle();
       perfState.showFps = false;
       fpsBadge.classList.add('hidden');
       fpsOff.classList.add('active'); fpsOn.classList.remove('active');
@@ -4655,12 +4956,19 @@
         // Advance Day-Night Clock (~0.85 in-game minutes per real second -> full 24h cycle ~28 min)
         gameState.timeMinutes = (gameState.timeMinutes + dt * 0.85) % 1440;
 
-        let moveX = joyVector.x;
-        let moveZ = joyVector.y;
-        if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
-        if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+        const isPlayerStunned = gameState.playerStunTimer > 0;
+        if (isPlayerStunned) {
+          gameState.playerStunTimer = Math.max(0, gameState.playerStunTimer - dt);
+        }
+
+        let moveX = isPlayerStunned ? 0 : joyVector.x;
+        let moveZ = isPlayerStunned ? 0 : joyVector.y;
+        if (!isPlayerStunned) {
+          if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+          if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+          if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+        }
 
         const lenSq = moveX * moveX + moveZ * moveZ;
         if (lenSq > 1) {
@@ -4691,8 +4999,9 @@
 
         const speed = gameState.crouching ? 2.15 : (wantSprint ? 6.0 : 3.65);
 
-        playerHolder.rotation.y = playerYaw;
-        cameraPitchHolder.rotation.x = playerPitch;
+        const stunShake = isPlayerStunned ? (gameState.playerStunTimer * 0.09) : 0;
+        playerHolder.rotation.y = playerYaw + (stunShake ? Math.sin(t * 58) * stunShake : 0);
+        cameraPitchHolder.rotation.x = playerPitch + (stunShake ? Math.cos(t * 64) * stunShake : 0);
 
         if (moving) {
           const sinY = Math.sin(playerYaw);
@@ -4705,8 +5014,6 @@
           stepDist += speed * dt;
           if (stepDist > (wantSprint ? 2.05 : 1.8)) {
             stepDist = 0;
-            const indoors = Math.abs(playerHolder.position.x) < 4.1 && Math.abs(playerHolder.position.z - 6) < 3.6;
-            audio.playFootstep(indoors, wantSprint, gameState.crouching);
           }
         }
 
@@ -4737,18 +5044,23 @@
         const sirenDist = sirenHead.update(
           dt,
           playerHolder.position,
-          inPlayerHouse || inVillage,
+          inPlayerHouse,
           inBush,
           wantSprint,
           gameState.flashlightOn,
-          currentDayFactor
+          currentDayFactor,
+          playerYaw,
+          playerPitch
         );
 
         // Zone & Stealth Badge
         let nextStealth = inPlayerHouse ? 'В ДОМЕ' : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ'));
         let nextStealthCls = 'stealth-badge';
-        if (sirenHead.state === 'chase') {
-          nextStealth = 'ОБНАРУЖЕН!';
+        if (isPlayerStunned) {
+          nextStealth = 'ОГЛУШЁН СИРЕНОЙ!';
+          nextStealthCls = 'stealth-badge danger';
+        } else if (sirenHead.state === 'chase') {
+          nextStealth = 'БЕГИ!';
           nextStealthCls = 'stealth-badge danger';
         } else if (inBush) {
           nextStealth = 'СКРЫТ В КУСТАХ';
@@ -4809,26 +5121,38 @@
           }
         }
 
-        audioTimer += dt;
-        if (audioTimer >= 0.05) {
-          const adt = audioTimer;
-          audioTimer = 0;
-          const radioDist = Math.hypot(curPx - RADIO_POS.x, curPz - RADIO_POS.z);
-          audio.updateSpatial(
-            adt,
-            radioDist, calcPan(RADIO_POS.x, RADIO_POS.z, curPx, curPz),
-            sirenDist, calcPan(sirenHead.root.position.x, sirenHead.root.position.z, curPx, curPz),
-            sirenHead.state,
-            gameState.jammerActive,
-            currentDayFactor
-          );
-        }
+        // Update THREE.Audio (night_forest_sounds, walk_on_grass, heartbeat, drawing static)
+        // and THREE.PositionalAudio on Siren Head (broken_radio, broken_radio2, usa_alarm, sirenhead)
+        audio.updateEnvironmentAndPlayer(
+          dt,
+          moving && !isPlayerStunned,
+          inPlayerHouse,
+          wantSprint,
+          gameState.crouching,
+          sirenDist,
+          currentDayFactor,
+          false
+        );
+        audio.updateMonsterAudio(dt, sirenHead.state, sirenHead.ambushZone, gameState.jammerActive);
 
         interactTimer += dt;
         if (interactTimer >= 0.065) {
           interactTimer = 0;
           camera.getWorldDirection(tmpDir);
           camera.getWorldPosition(tmpCamWorldPos);
+
+          // Check if player approaches the rock drawing and shines flashlight on it -> 2.5s quiet broken_radio.mp3
+          if (window.sirenDrawingWorldPos && gameState.flashlightOn) {
+            const drawDistSq = tmpCamWorldPos.distanceToSquared(window.sirenDrawingWorldPos);
+            if (drawDistSq < 90.25) { // < 9.5m
+              tmpToObj.copy(window.sirenDrawingWorldPos).sub(tmpCamWorldPos).normalize();
+              if (tmpDir.dot(tmpToObj) > 0.78 && (!window.drawingCooldown || now > window.drawingCooldown)) {
+                window.drawingCooldown = now + 8500;
+                audio.triggerDrawingStatic(2.5);
+              }
+            }
+          }
+
           let best = null;
           let bestScore = 0.72;
 
@@ -4858,6 +5182,10 @@
             btnInteract.textContent = `✋ ${best.label}`;
           }
         }
+      }
+
+      if (!gameState.running || gameState.paused || gameState.phoneOpen || guardPaused) {
+        audio.updateEnvironmentAndPlayer(dt, false, false, false, false, 999, currentDayFactor, true);
       }
 
       // Update Day-Night visuals & nearest pooled lights

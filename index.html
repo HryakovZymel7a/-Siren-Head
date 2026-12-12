@@ -173,7 +173,7 @@
       pointer-events: none;
       opacity: 0;
       z-index: 6;
-      background: radial-gradient(circle at center, transparent 34%, rgba(158, 24, 24, 0.74) 100%);
+      background: radial-gradient(circle at center, transparent 58%, rgba(158, 24, 24, 0.52) 100%);
       will-change: opacity;
     }
 
@@ -224,7 +224,7 @@
     #subtitle-box {
       position: fixed;
       left: 50%;
-      top: calc(58px + var(--safe-t));
+      top: calc(82px + var(--safe-t));
       transform: translateX(-50%);
       max-width: min(580px, 74vw);
       padding: 8px 16px;
@@ -2360,9 +2360,13 @@
         const ctx = c.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
         const small = new THREE.CanvasTexture(c);
+        small.flipY = tex.flipY;
         small.wrapS = tex.wrapS;
         small.wrapT = tex.wrapT;
         small.repeat.copy(tex.repeat);
+        small.offset.copy(tex.offset);
+        small.center.copy(tex.center);
+        small.rotation = tex.rotation;
         if (isColor) small.colorSpace = THREE.SRGBColorSpace;
         small.generateMipmaps = true;
         small.minFilter = THREE.LinearMipmapLinearFilter;
@@ -3711,6 +3715,20 @@
 
           const rawSize = new THREE.Vector3();
           totalBox.getSize(rawSize);
+
+          // Automatically lay vertical wheels/tyres/props flat onto their side on the ground
+          if (opts.layFlat && rawSize.y > Math.min(rawSize.x, rawSize.z) * 1.2) {
+            const rotAxis = rawSize.z <= rawSize.x ? 'x' : 'z';
+            totalBox.makeEmpty();
+            for (let i = 0; i < mergedParts.length; i++) {
+              if (rotAxis === 'x') mergedParts[i].geo.rotateX(Math.PI / 2);
+              else mergedParts[i].geo.rotateZ(Math.PI / 2);
+              mergedParts[i].geo.computeBoundingBox();
+              totalBox.union(mergedParts[i].geo.boundingBox);
+            }
+            totalBox.getSize(rawSize);
+          }
+
           const centerX = (totalBox.min.x + totalBox.max.x) * 0.5;
           const centerZ = (totalBox.min.z + totalBox.max.z) * 0.5;
           const minY = totalBox.min.y;
@@ -3823,6 +3841,122 @@
     // - Uses damaged_plaster_diff_1k.jpg ONLY here
     // - Knocked-out windows (no glass) and open doorway (no door) — enterable!
     // - Inside: Siren Head wall drawing (textures/siren_drawing.png) + human ribcage (models/ribcage.glb) + wet glistening blood pool
+    const smolderingEmberMats = [];
+
+    // Procedural charred ash + glowing ember cracks texture (replaces flat orange campfire disc!)
+    const texAshCoals = makeCanvasTex(128, (ctx, s) => {
+      ctx.fillStyle = '#141211';
+      ctx.fillRect(0, 0, s, s);
+      // Dark ash & soot blotches
+      for (let i = 0; i < 420; i++) {
+        const v = 14 + Math.floor(Math.random() * 28);
+        ctx.fillStyle = `rgb(${v},${v - 1},${v - 2})`;
+        ctx.fillRect(Math.random() * s, Math.random() * s, 3 + Math.random() * 7, 3 + Math.random() * 7);
+      }
+      // Subtle glowing orange-red ember cracks in the center
+      for (let i = 0; i < 42; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * s * 0.32;
+        const x = s * 0.5 + Math.cos(ang) * rad;
+        const y = s * 0.5 + Math.sin(ang) * rad;
+        const r = 1.6 + Math.random() * 3.8;
+        const g = ctx.createRadialGradient(x, y, 0.3, x, y, r);
+        g.addColorStop(0, 'rgba(255, 130, 35, 0.92)');
+        g.addColorStop(0.55, 'rgba(180, 38, 10, 0.55)');
+        g.addColorStop(1, 'rgba(20, 12, 10, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }, 1, 1);
+
+    // Reusable realistic smoldering coals pit (ash mound, stone ring, charred logs, pulsing ember chunks)
+    function createSmolderingCoals(parentGroup, lx, ly, lz, worldX, worldY, worldZ, scale = 1.0, lightIntensity = 1.8, lightDist = 14) {
+      const pit = new THREE.Group();
+      pit.position.set(lx, ly, lz);
+      pit.scale.setScalar(scale);
+      parentGroup.add(pit);
+
+      // 1) Low charred ash mound with glowing cracks
+      const ashMat = new THREE.MeshLambertMaterial({
+        map: texAshCoals,
+        color: 0xb8a89c,
+        emissive: 0x3a1004,
+        emissiveIntensity: 0.9
+      });
+      const ashMound = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.78, 0.11, 10), ashMat);
+      ashMound.position.y = 0.055;
+      pit.add(ashMound);
+
+      // 2) Ring of small dark hearth stones (merged into 1 mesh!)
+      const stoneGeoms = [];
+      const stMat = new THREE.MeshLambertMaterial({ color: 0x2f3134 });
+      for (let i = 0; i < 9; i++) {
+        const ang = (i / 9) * Math.PI * 2 + (i % 2) * 0.14;
+        const sg = new THREE.DodecahedronGeometry(0.14 + (i % 3) * 0.025, 0);
+        sg.scale(1.15, 0.68, 0.95);
+        sg.rotateY(ang);
+        sg.translate(Math.cos(ang) * 0.72, 0.07, Math.sin(ang) * 0.72);
+        stoneGeoms.push(sg);
+      }
+      const mergedStones = mergeGeometries(stoneGeoms, false);
+      stoneGeoms.forEach((g) => g.dispose());
+      if (mergedStones) {
+        pit.add(new THREE.Mesh(mergedStones, stMat));
+      }
+
+      // 3) Crossed blackened charred firewood logs (merged into 1 mesh!)
+      const logGeoms = [];
+      const charredMat = new THREE.MeshLambertMaterial({ color: 0x1a1412, emissive: 0x160502 });
+      const logSpecs = [
+        { rx: 1.42, ry: 0.4,  rz: 0.18, x: -0.06, y: 0.12, z: 0.04, len: 0.88 },
+        { rx: 1.48, ry: 1.85, rz: -0.15, x: 0.08, y: 0.13, z: -0.04, len: 0.82 },
+        { rx: 1.38, ry: -0.95, rz: 0.22, x: 0.02, y: 0.16, z: 0.08, len: 0.74 },
+        { rx: 1.52, ry: 2.7,  rz: -0.1, x: -0.1, y: 0.10, z: -0.12, len: 0.68 }
+      ];
+      for (let i = 0; i < logSpecs.length; i++) {
+        const ls = logSpecs[i];
+        const lg = new THREE.CylinderGeometry(0.055, 0.072, ls.len, 6);
+        lg.rotateX(ls.rx);
+        lg.rotateZ(ls.rz);
+        lg.rotateY(ls.ry);
+        lg.translate(ls.x, ls.y, ls.z);
+        logGeoms.push(lg);
+      }
+      const mergedLogs = mergeGeometries(logGeoms, false);
+      logGeoms.forEach((g) => g.dispose());
+      if (mergedLogs) {
+        pit.add(new THREE.Mesh(mergedLogs, charredMat));
+      }
+
+      // 4) Small glowing ember chunks nestled between the charred logs (1 merged mesh with pulsing emissive!)
+      const emberGeoms = [];
+      for (let i = 0; i < 11; i++) {
+        const ang = (i / 11) * Math.PI * 2 + i * 0.5;
+        const rad = 0.06 + (i % 4) * 0.095;
+        const eg = new THREE.DodecahedronGeometry(0.048 + (i % 3) * 0.015, 0);
+        eg.scale(1.2, 0.55, 0.9);
+        eg.translate(Math.cos(ang) * rad, 0.09 + (i % 2) * 0.025, Math.sin(ang) * rad);
+        emberGeoms.push(eg);
+      }
+      const mergedEmbers = mergeGeometries(emberGeoms, false);
+      emberGeoms.forEach((g) => g.dispose());
+      if (mergedEmbers) {
+        const emberMat = new THREE.MeshLambertMaterial({
+          color: 0x240b05,
+          emissive: 0xe63e0e,
+          emissiveIntensity: 1.0
+        });
+        smolderingEmberMats.push(emberMat);
+        pit.add(new THREE.Mesh(mergedEmbers, emberMat));
+      }
+
+      // 5) Soft flickering warm ember glow registered in the pooled light system
+      registerWorldLight(worldX, worldY + 0.55 * scale, worldZ, 0xff5a1f, lightIntensity, lightDist, { flicker: true });
+      return pit;
+    }
+
     function buildAbandonedHouse() {
       const ax = ABANDONED_POS.x;
       const az = ABANDONED_POS.z;
@@ -4010,10 +4144,21 @@
           const optimizedRibGeo = decimateGeometry(rawRibGeo, 1800);
           if (optimizedRibGeo !== rawRibGeo) rawRibGeo.dispose();
 
+          // Lay the upright human ribcage flat on its back on the floor!
           optimizedRibGeo.computeBoundingBox();
-          const bb = optimizedRibGeo.boundingBox;
+          let bb = optimizedRibGeo.boundingBox;
+          const rx = bb.max.x - bb.min.x;
+          const ry = bb.max.y - bb.min.y;
+          const rz = bb.max.z - bb.min.z;
+          if (ry >= Math.min(rx, rz)) {
+            // Rotate -90 deg around X so the spine lies flat on the ground & ribs arch upward
+            optimizedRibGeo.rotateX(-Math.PI / 2);
+            optimizedRibGeo.computeBoundingBox();
+            bb = optimizedRibGeo.boundingBox;
+          }
+
           const maxDim = Math.max(0.001, bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
-          const ribScale = 0.48 / maxDim; // ~48 cm human ribcage
+          const ribScale = 0.50 / maxDim; // ~50 cm human ribcage lying flat
           const cx = (bb.min.x + bb.max.x) * 0.5;
           const cz = (bb.min.z + bb.max.z) * 0.5;
           optimizedRibGeo.translate(-cx, -bb.min.y, -cz);
@@ -4025,8 +4170,8 @@
           });
 
           const ribMesh = new THREE.Mesh(optimizedRibGeo, ribMaterial);
-          ribMesh.position.set(0.25, 0.25, 1.95);
-          ribMesh.rotation.set(0.18, 0.72, 0.14);
+          ribMesh.position.set(0.25, 0.252, 1.95);
+          ribMesh.rotation.set(0.03, 0.72, -0.04);
           ribMesh.castShadow = false;
           ribMesh.receiveShadow = false;
           abandonedInteriorGroup.add(ribMesh);
@@ -4034,6 +4179,43 @@
         undefined,
         () => {}
       );
+
+      // 4) Smoldering coals pit inside the abandoned house (left corner on concrete floor)
+      createSmolderingCoals(
+        abandonedInteriorGroup,
+        -1.95, 0.24, 1.35,
+        ax - 1.95, 0.24, az + 1.35,
+        0.78,
+        1.25,
+        10
+      );
+
+      // 5) Dropped abandoned flashlight (models/portable_searchlight_1k.gltf) resting on the floor near the coals
+      loadMergedGltfBuckets('models/portable_searchlight_1k.gltf', {
+        targetMaxDim: 0.28,
+        maxTrisPerPart: 1600,
+        texMaxDim: 512,
+        fallbackColor: 0x3b4248
+      }, (parts, fBox) => {
+        const droppedLight = new THREE.Group();
+        parts.forEach((p) => {
+          const m = new THREE.Mesh(p.geo, p.mat);
+          m.castShadow = false;
+          m.receiveShadow = false;
+          droppedLight.add(m);
+        });
+        // Small faintly glowing bulb lens on the dropped flashlight
+        const lens = new THREE.Mesh(
+          new THREE.CircleGeometry(0.055, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffe2a3 })
+        );
+        lens.position.set(0, (fBox.max.y - fBox.min.y) * 0.55, fBox.max.z + 0.01);
+        droppedLight.add(lens);
+
+        droppedLight.position.set(-1.15, 0.245, 0.45);
+        droppedLight.rotation.set(0, 0.65, 0.14);
+        abandonedInteriorGroup.add(droppedLight);
+      });
     }
 
     function buildVillageHousesAndProps() {
@@ -4172,13 +4354,6 @@
       ];
       const poleGeo = new THREE.CylinderGeometry(0.12, 0.16, 6.4, 6);
       const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xffd27d });
-      const lampConeMat = new THREE.MeshBasicMaterial({
-        color: 0xffc66d,
-        transparent: true,
-        opacity: 0.11,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
 
       poleCoords.forEach(([px, pz], idx) => {
         const pole = new THREE.Mesh(poleGeo, dirtyConcretePoleMat);
@@ -4195,12 +4370,8 @@
           bulb.position.set(px, 5.65, pz + 1.0);
           scene.add(bulb);
 
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.5, 8, 1, true), lampConeMat);
-          cone.position.set(px, 2.9, pz + 1.0);
-          scene.add(cone);
-
           registerWorldLight(px, 5.4, pz + 1.0, 0xffbe66, 1.75, 18, { nightOnly: true });
-          nightOnlyVisuals.push({ mesh: bulb, onColor: 0xffd27d, offColor: 0x4b5259, cone });
+          nightOnlyVisuals.push({ mesh: bulb, onColor: 0xffd27d, offColor: 0x4b5259 });
         }
       });
 
@@ -4246,36 +4417,12 @@
         showSubtitle('Знак на окраине: «Впереди Лесной массив (600 м). Внимание: по ночам фиксируются аномальные радиосигналы!»');
       });
 
-      // Rustic wooden yard fences along the village street (1 lightweight InstancedMesh!)
-      const fenceSegs = [
-        { x: -12, z: -2.2, ry: 0 }, { x: -8.5, z: -2.2, ry: 0 },
-        { x: 10,  z: -2.2, ry: 0 }, { x: 13.5, z: -2.2, ry: 0 },
-        { x: -31, z: -2.2, ry: 0 }, { x: -27.5, z: -2.2, ry: 0 },
-        { x: 30,  z: -2.2, ry: 0 }, { x: 33.5, z: -2.2, ry: 0 },
-        { x: -28, z: -16.2, ry: 0 }, { x: 26, z: -16.2, ry: 0 }
-      ];
-      const fenceGeo = new THREE.BoxGeometry(3.3, 1.15, 0.12);
-      const fenceInst = new THREE.InstancedMesh(fenceGeo, shedMat, fenceSegs.length);
-      const fd = new THREE.Object3D();
-      for (let i = 0; i < fenceSegs.length; i++) {
-        fd.position.set(fenceSegs[i].x, 0.58, fenceSegs[i].z);
-        fd.rotation.set(0, fenceSegs[i].ry, 0);
-        fd.updateMatrix();
-        fenceInst.setMatrixAt(i, fd.matrix);
-      }
-      fenceInst.instanceMatrix.needsUpdate = true;
-      scene.add(fenceInst);
-
       // ==================== VILLAGE & RADIO TOWER 3D PROPS (STRICT MANUAL COORDINATES + BOX3 COLLIDERS) ====================
       // Every prop sits strictly on flat ground (y = 0) with >= 0.93m–1.26m clearance from all walls, porches, doors & slabs!
 
-      // 1) models/wooden_crate_01_1k.gltf — strict fixed positions + invisible THREE.Box3 colliders
+      // 1) models/wooden_crate_01_1k.gltf — строго ОДИН ящик возле заброшки (+ невидимый Box3 коллайдер)
       const CRATE_PLACEMENTS = [
-        { x: 29.75,  y: 0.0, z: -86.30, ry: 0.28,  s: 1.0  }, // 1. у входа на радиовышку (слева)
-        { x: 29.65,  y: 0.0, z: -88.35, ry: -0.22, s: 0.95 }, // 2. у входа на радиовышку (чуть глубже)
-        { x: -17.85, y: 0.0, z: -1.15,  ry: 0.35,  s: 0.96 }, // 3. у крыльца заброшки (с отступом > 1.1 м от крыльца и стены)
-        { x: -36.30, y: 0.0, z: 0.25,   ry: 0.42,  s: 0.95 }, // 4. перед сараем западного дома (отступ > 1.1 м)
-        { x: 32.00,  y: 0.0, z: -17.25, ry: -0.30, s: 1.0  }  // 5. перед сараем северо-восточного дома (отступ > 1.1 м)
+        { x: -17.85, y: 0.0, z: -1.15, ry: 0.35, s: 0.96 } // единственный ящик у заброшки (отступ > 1.1 м от крыльца и стены)
       ];
       spawnInstancedProp('models/wooden_crate_01_1k.gltf', CRATE_PLACEMENTS, {
         targetHeight: 0.78,
@@ -4326,6 +4473,7 @@
         targetMaxDim: 0.72,
         maxTrisPerPart: 1000,
         texMaxDim: 512,
+        layFlat: true,
         fallbackColor: 0x222428
       });
     }
@@ -4346,14 +4494,8 @@
       g.add(tent);
       addCircleCollider(-9.2, -82.4, 2.1);
 
-      registerWorldLight(-6, 0.85, -84, 0xff5e24, 2.4, 18, { flicker: true });
-
-      const embers = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.65, 0.9, 0.25, 8),
-        new THREE.MeshBasicMaterial({ color: 0xe64919 })
-      );
-      embers.position.y = 0.12;
-      g.add(embers);
+      // Realistic smoldering campfire coals with stone ring & charred logs (replaces flat orange disc)
+      createSmolderingCoals(g, 0, 0, 0, -6, 0, -84, 1.05, 2.0, 16);
 
       const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.75, 8), new THREE.MeshLambertMaterial({ map: texBark }));
       stump.position.set(1.6, 0.37, -1.1);
@@ -4790,7 +4932,7 @@
       firCulling.fbCrownInst = fbCrownInst;
 
       // Load models/fir_tree.glb via GLTFLoader, merge by material (tree_Material.002_0 & leaves_Material.001_0),
-      // DECIMATE high-poly geometry to mobile-safe triangle counts, downscale textures, and render strictly via InstancedMesh!
+      // preserve natural pine/bark coloring & GLB UV orientation, and render strictly via THREE.InstancedMesh!
       sharedGltfLoader.load(
         'models/fir_tree.glb',
         (gltf) => {
@@ -4800,6 +4942,22 @@
           let trunkMaterial = null;
           let leavesMaterial = null;
 
+          const prepGeom = (srcGeom, worldMat) => {
+            const g = srcGeom.index ? srcGeom.toNonIndexed() : srcGeom.clone();
+            g.applyMatrix4(worldMat);
+            if (!g.attributes.normal) g.computeVertexNormals();
+            if (!g.attributes.uv) {
+              const vc = g.attributes.position.count;
+              g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
+            }
+            for (const attrName of Object.keys(g.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                g.deleteAttribute(attrName);
+              }
+            }
+            return g;
+          };
+
           gltf.scene.traverse((child) => {
             if (!child.isMesh || !child.geometry) return;
             const mats = Array.isArray(child.material) ? child.material : [child.material];
@@ -4807,23 +4965,12 @@
               ? child.geometry.groups
               : [{ start: 0, count: Infinity, materialIndex: 0 }];
 
-            const fullNonIndexed = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
-            fullNonIndexed.applyMatrix4(child.matrixWorld);
-            if (!fullNonIndexed.attributes.normal) fullNonIndexed.computeVertexNormals();
-            if (!fullNonIndexed.attributes.uv) {
-              const vc = fullNonIndexed.attributes.position.count;
-              fullNonIndexed.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
-            }
-            for (const attrName of Object.keys(fullNonIndexed.attributes)) {
-              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
-                fullNonIndexed.deleteAttribute(attrName);
-              }
-            }
+            const fullNonIndexed = prepGeom(child.geometry, child.matrixWorld);
 
             if (groups.length === 1) {
               const mat = mats[groups[0].materialIndex] || mats[0];
               const mName = (mat && mat.name) ? mat.name : '';
-              const isLeaves = mName === 'leaves_Material.001_0' || /leaf|leaves|needle|foliage/i.test(mName);
+              const isLeaves = mName === 'leaves_Material.001_0' || /leaf|leaves|needle|foliage|branch|crown/i.test(mName);
               if (isLeaves) {
                 leavesGeoms.push(fullNonIndexed);
                 if (!leavesMaterial && mat) leavesMaterial = mat;
@@ -4850,7 +4997,7 @@
 
                 const mat = mats[grp.materialIndex] || mats[0];
                 const mName = (mat && mat.name) ? mat.name : '';
-                const isLeaves = mName === 'leaves_Material.001_0' || /leaf|leaves|needle|foliage/i.test(mName);
+                const isLeaves = mName === 'leaves_Material.001_0' || /leaf|leaves|needle|foliage|branch|crown/i.test(mName);
                 if (isLeaves) {
                   leavesGeoms.push(sub);
                   if (!leavesMaterial && mat) leavesMaterial = mat;
@@ -4859,15 +5006,16 @@
                   if (!trunkMaterial && mat) trunkMaterial = mat;
                 }
               }
+              fullNonIndexed.dispose();
             }
           });
 
           const rawTrunk = trunkGeoms.length > 0 ? mergeGeometries(trunkGeoms, false) : null;
           const rawLeaves = leavesGeoms.length > 0 ? mergeGeometries(leavesGeoms, false) : null;
 
-          // HARDCORE MOBILE DECIMATION: cap trunk at ~450 tris and foliage at ~1050 tris per tree!
-          const mergedTrunk = rawTrunk ? decimateGeometry(rawTrunk, 450) : null;
-          const mergedLeaves = rawLeaves ? decimateFoliageGeometry(rawLeaves, 1050) : null;
+          // Gentle geometry simplification preserving smooth canopy & UVs (no jagged black triangles)
+          const mergedTrunk = rawTrunk ? decimateGeometry(rawTrunk, 900) : null;
+          const mergedLeaves = rawLeaves ? decimateGeometry(rawLeaves, 2400) : null;
           if (mergedTrunk && mergedTrunk !== rawTrunk) rawTrunk.dispose();
           if (mergedLeaves && mergedLeaves !== rawLeaves) rawLeaves.dispose();
 
@@ -4885,7 +5033,7 @@
           const minY = totalBox.min.y;
           const centerX = (totalBox.min.x + totalBox.max.x) * 0.5;
           const centerZ = (totalBox.min.z + totalBox.max.z) * 0.5;
-          const baseScale = 7.35 / rawHeight; // 0.8..1.25 => 6..9m tall!
+          const baseScale = 7.35 / rawHeight; // with 0.8..1.25 -> 6..9m tall fir trees
 
           if (mergedTrunk) {
             mergedTrunk.translate(-centerX, -minY, -centerZ);
@@ -4896,22 +5044,36 @@
             mergedLeaves.scale(baseScale, baseScale, baseScale);
           }
 
-          const trunkMap = (trunkMaterial && trunkMaterial.map)
-            ? downscaleTexture(trunkMaterial.map, 256, true)
-            : texBark;
-          const leavesMap = (leavesMaterial && leavesMaterial.map)
-            ? downscaleTexture(leavesMaterial.map, 512, true)
-            : null;
+          // Preserve exact GLB texture orientation (flipY = false) & natural pine/bark coloration
+          let trunkMap = null;
+          if (trunkMaterial && trunkMaterial.map) {
+            trunkMaterial.map.colorSpace = THREE.SRGBColorSpace;
+            trunkMap = downscaleTexture(trunkMaterial.map, 512, true);
+          }
+          let leavesMap = null;
+          if (leavesMaterial && leavesMaterial.map) {
+            leavesMaterial.map.colorSpace = THREE.SRGBColorSpace;
+            leavesMap = downscaleTexture(leavesMaterial.map, 512, true);
+          }
+
+          const origTrunkHex = (trunkMaterial && trunkMaterial.color) ? trunkMaterial.color.getHex() : 0x5c422c;
+          const origLeavesHex = (leavesMaterial && leavesMaterial.color) ? leavesMaterial.color.getHex() : 0x2d5428;
 
           const finalTrunkMat = new THREE.MeshLambertMaterial({
-            map: trunkMap,
-            color: (trunkMaterial && trunkMaterial.map) ? 0xffffff : 0x4a3525
+            map: trunkMap || texBark,
+            color: trunkMap ? (origTrunkHex < 0x222222 ? 0xffffff : origTrunkHex) : 0x6b4e35,
+            emissive: 0x0a0705
           });
 
           const finalLeavesMat = new THREE.MeshLambertMaterial({
             map: leavesMap,
-            color: leavesMap ? 0xdbe6d5 : 0x16301b,
-            alphaTest: leavesMap ? 0.42 : 0,
+            color: leavesMap
+              ? (origLeavesHex < 0x222222 ? 0xffffff : origLeavesHex)
+              : (origLeavesHex < 0x182018 ? 0x2f5a2a : origLeavesHex),
+            emissive: 0x081608,
+            alphaTest: leavesMap ? 0.5 : 0,
+            transparent: false,
+            depthWrite: true,
             side: THREE.DoubleSide
           });
 
@@ -6282,8 +6444,8 @@
     function triggerSirenAmbushStun(sx, sz) {
       gameState.playerStunTimer = 1.1; // 1.1 second deafening stun, then player can sprint away!
       audio.playDeafeningSirenBlast();
-      dangerOverlay.style.opacity = '0.9';
-      staticOverlay.style.opacity = '0.55';
+      dangerOverlay.style.opacity = '0.34';
+      staticOverlay.style.opacity = '0.10';
       showSubtitle('ЭТО НЕ СТОЛБ!! ОГЛУШИТЕЛЬНАЯ СИРЕНА — БЕГИ!!', 3400, true);
 
       // Jerk camera toward the 12-meter giant's sirens overhead
@@ -6974,23 +7136,25 @@
           checkTimedAlerts(curPz);
         }
 
-        // Danger vignette & static noise
-        const threat = sirenDist < 28 ? (1 - sirenDist / 28) : 0;
-        const dangerStr = threat > 0.01 ? (threat * (0.45 + 0.35 * Math.sin(t * 7))).toFixed(2) : '0';
+        // Subtle edge danger vignette & light atmospheric static (kept low so Siren Head is ALWAYS clearly visible!)
+        const threat = sirenDist < 22 ? (1 - sirenDist / 22) : 0;
+        const dangerStr = threat > 0.02 ? (threat * (0.22 + 0.12 * Math.sin(t * 6))).toFixed(2) : '0';
         if (dangerStr !== lastDangerStr) {
           lastDangerStr = dangerStr;
           dangerOverlay.style.opacity = dangerStr;
         }
 
-        const staticOp = threat > 0.02 ? Math.min(0.38, threat * (sirenHead.state === 'chase' ? 0.38 : 0.22)) : 0;
-        const staticStr = staticOp > 0.01 ? staticOp.toFixed(2) : '0';
+        const staticOp = (threat > 0.05 && sirenHead.state !== 'pole_disguise')
+          ? Math.min(0.08, threat * (sirenHead.state === 'chase' ? 0.08 : 0.04))
+          : 0;
+        const staticStr = staticOp > 0.005 ? staticOp.toFixed(2) : '0';
         if (staticStr !== lastStaticStr) {
           lastStaticStr = staticStr;
           staticOverlay.style.opacity = staticStr;
         }
-        if (staticOp > 0.01) {
+        if (staticOp > 0.005) {
           staticTimer += dt;
-          if (staticTimer >= 0.065) {
+          if (staticTimer >= 0.08) {
             staticTimer = 0;
             staticOverlay.style.backgroundPosition = `${(Math.random() * 160) | 0}px ${(Math.random() * 160) | 0}px`;
           }
@@ -6998,8 +7162,8 @@
 
         if (gameState.flashlightOn) {
           const baseFlash = currentDayFactor > 0.6 ? 2.6 : 5.8;
-          if (sirenDist < 24 && Math.random() < threat * 0.22) {
-            flashlight.intensity = 0.7 + Math.random() * 2.6;
+          if (sirenDist < 18 && sirenHead.state === 'chase' && Math.random() < threat * 0.1) {
+            flashlight.intensity = 3.4 + Math.random() * 1.8;
           } else {
             flashlight.intensity = baseFlash;
           }
@@ -7077,6 +7241,13 @@
       updatePooledLights(t, playerHolder.position.x, playerHolder.position.z, currentNightLevel);
       updateVisibleFirTrees(playerHolder.position.x, playerHolder.position.z, playerYaw, false);
       updateVisibleVegetation(playerHolder.position.x, playerHolder.position.z, playerYaw, false);
+
+      if (smolderingEmberMats.length > 0) {
+        const emberPulse = 0.72 + 0.28 * Math.sin(t * 3.1) + 0.12 * Math.sin(t * 7.3);
+        for (let i = 0; i < smolderingEmberMats.length; i++) {
+          smolderingEmberMats[i].emissiveIntensity = emberPulse;
+        }
+      }
 
       if (radioBoxLed && !gameState.jammerActive) {
         // Dim blinking red indicator on electrical_box.glb at radio tower

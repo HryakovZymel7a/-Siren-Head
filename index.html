@@ -1868,6 +1868,7 @@
       }
     }
 
+    const audioListener = new THREE.AudioListener();
     const audio = new HorrorAudio(audioListener);
 
     // Unlock AudioContext on first mobile touch / click / keydown anywhere
@@ -2071,7 +2072,6 @@
     scene.fog = new THREE.FogExp2(0x050910, 0.028);
 
     const camera = new THREE.PerspectiveCamera(72, initW / Math.max(1, initH), 0.15, 92);
-    const audioListener = new THREE.AudioListener();
     camera.add(audioListener);
     const playerHolder = new THREE.Group();
     const cameraPitchHolder = new THREE.Group();
@@ -3806,7 +3806,7 @@
               () => resolve(null)
             );
           }),
-          6000,
+          25000,
           path
         ).catch(() => null);
 
@@ -3816,22 +3816,27 @@
               path,
               resolve,
               (xhr) => {
-                if (statusText && xhr && xhr.lengthComputable && xhr.total > 0) {
-                  const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
-                  statusText.textContent = `${label}: ${pct}%`;
+                if (statusText && xhr) {
+                  if (xhr.lengthComputable && xhr.total > 0) {
+                    const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+                    statusText.textContent = `${label}: ${pct}%`;
+                  } else if (xhr.loaded > 0) {
+                    const mb = (xhr.loaded / (1024 * 1024)).toFixed(1);
+                    statusText.textContent = `${label}: ${mb} МБ...`;
+                  }
                 }
               },
-              reject
+              (err) => reject(err || new Error(`Failed to load ${path}`))
             );
           }),
-          9000,
+          60000,
           path
         );
 
         try {
           if (statusText) statusText.textContent = 'Загрузка модели Сиреноголового...';
 
-          // 1) Load base FBX model + 2 textures first (fast status update in menu)
+          // 1) Load base FBX model + 2 textures first
           const [bodyTex, headTex, standModel] = await Promise.all([
             loadTex('./models/siren_head_body_d.png'),
             loadTex('./models/siren_head_d.png'),
@@ -3839,7 +3844,6 @@
           ]);
 
           if (statusText) statusText.textContent = 'Обработка 3D-модели...';
-          // Yield 1 frame so UI updates smoothly before heavy FBX geometry setup
           await new Promise((r) => setTimeout(r, 16));
 
           standModel.updateMatrixWorld(true);
@@ -3910,7 +3914,7 @@
           if (statusDot) statusDot.classList.add('ok');
           if (statusText) statusText.textContent = `Модель готова (12 м, ${texOk}/2 текст.) • Загрузка ходьбы...`;
 
-          // 2) Load siren_walk.fbx right after so menu is already unlocked and ready
+          // 2) Load siren_walk.fbx right after
           const walkFBX = await loadFBX('./models/siren_walk.fbx', 'Загрузка ходьбы').catch(() => null);
           if (walkFBX && walkFBX.animations && walkFBX.animations.length > 0) {
             const walkClip = this.makeClipInPlace(walkFBX.animations[0]);
@@ -3927,6 +3931,7 @@
             statusText.textContent = `FBX загружен (12 м, ${this.actions.walk ? 'ходьба ОК' : 'базовая аним.'}, ${texOk}/2 текст.)`;
           }
         } catch (err) {
+          console.warn('FBX fallback:', err);
           if (statusDot) statusDot.classList.add('fallback');
           if (statusText) {
             statusText.textContent = '3D-модель: встроенный режим 12 м (можно играть)';

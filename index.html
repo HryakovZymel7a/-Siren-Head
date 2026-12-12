@@ -29,6 +29,7 @@
       --accent: #d94136;
       --amber: #e8a43a;
       --green: #38c972;
+      --blue: #58a6ff;
       --panel: rgba(8, 11, 16, 0.86);
       --border: rgba(255, 255, 255, 0.15);
       --text: #eef1f4;
@@ -74,12 +75,12 @@
       touch-action: none;
     }
 
-    /* Post-FX overlays (GPU composited, zero backdrop-filter stalls) */
+    /* Post-FX overlays */
     #vignette {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at center, transparent 50%, rgba(0, 0, 0, 0.7) 100%);
+      background: radial-gradient(circle at center, transparent 52%, rgba(0, 0, 0, 0.66) 100%);
       z-index: 5;
     }
 
@@ -123,7 +124,7 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.58);
+      background: rgba(255, 255, 255, 0.62);
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 10;
@@ -136,39 +137,39 @@
       box-shadow: 0 0 8px rgba(232, 164, 58, 0.85);
     }
 
-    /* Subtitles */
+    /* Subtitles / Dialogue Box */
     #subtitle-box {
       position: fixed;
       left: 50%;
-      top: calc(54px + var(--safe-t));
+      top: calc(58px + var(--safe-t));
       transform: translateX(-50%);
-      max-width: min(540px, 72vw);
-      padding: 7px 14px;
-      border-radius: 9px;
-      background: rgba(5, 8, 12, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      max-width: min(580px, 76vw);
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: rgba(6, 9, 14, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       text-align: center;
       font-size: clamp(12px, 2.2vh, 15px);
-      line-height: 1.35;
+      line-height: 1.38;
       color: #f3f6fa;
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.25s ease;
-      z-index: 16;
+      z-index: 17;
     }
 
     #subtitle-box.show {
       opacity: 1;
     }
 
-    /* SMS Toast banner */
+    /* Push Notification Banner (SMS & Emergency Alerts) */
     #sms-toast {
       position: fixed;
       left: 50%;
       top: calc(10px + var(--safe-t));
-      transform: translate3d(-50%, -140%, 0);
-      width: min(360px, 68vw);
-      background: rgba(14, 19, 27, 0.96);
+      transform: translate3d(-50%, -150%, 0);
+      width: min(410px, 74vw);
+      background: rgba(14, 19, 27, 0.97);
       border: 1px solid rgba(56, 201, 114, 0.55);
       border-left: 4px solid var(--green);
       border-radius: 12px;
@@ -177,9 +178,14 @@
       align-items: center;
       gap: 10px;
       z-index: 25;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
       cursor: pointer;
+    }
+
+    #sms-toast.alert-type {
+      border-color: rgba(217, 65, 54, 0.7);
+      border-left-color: var(--accent);
     }
 
     #sms-toast.show {
@@ -197,6 +203,10 @@
       font-size: 15px;
     }
 
+    #sms-toast.alert-type .sms-icon {
+      background: rgba(217, 65, 54, 0.22);
+    }
+
     #sms-toast .sms-meta {
       min-width: 0;
       flex: 1;
@@ -204,9 +214,13 @@
 
     #sms-toast .sms-sender {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       color: var(--green);
       text-transform: uppercase;
+    }
+
+    #sms-toast.alert-type .sms-sender {
+      color: #ff7b72;
     }
 
     #sms-toast .sms-preview {
@@ -237,7 +251,7 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
-      max-width: 44vw;
+      max-width: 46vw;
       pointer-events: none;
     }
 
@@ -268,12 +282,12 @@
     .status-row {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .stamina-wrap {
-      width: 110px;
+      width: 98px;
       height: 7px;
       border-radius: 99px;
       background: rgba(255, 255, 255, 0.14);
@@ -297,7 +311,7 @@
       background: rgba(12, 18, 26, 0.88);
       border: 1px solid var(--border);
       color: var(--muted);
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
     }
 
     .stealth-badge.hidden-bush {
@@ -310,6 +324,17 @@
       color: #ff6b63;
       border-color: rgba(217, 65, 54, 0.75);
       background: rgba(65, 12, 12, 0.9);
+    }
+
+    .time-badge {
+      font-size: 10px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(12, 18, 28, 0.88);
+      border: 1px solid rgba(110, 168, 254, 0.35);
+      color: #b6d4fe;
     }
 
     #fps-badge {
@@ -553,8 +578,8 @@
       left: 50%;
       bottom: calc(20px + var(--safe-b));
       transform: translate3d(-50%, 0, 0);
-      min-width: clamp(138px, 32vh, 180px);
-      max-width: 44vw;
+      min-width: clamp(144px, 34vh, 195px);
+      max-width: 46vw;
       height: clamp(44px, 10.5vh, 52px);
       padding: 0 18px;
       border-radius: 999px;
@@ -767,23 +792,23 @@
     }
 
     .phone-frame {
-      width: min(640px, 90vw);
-      height: min(320px, 84dvh);
+      width: min(660px, 92vw);
+      height: min(335px, 86dvh);
       background: #0c1118;
       border: 2px solid #273240;
       border-radius: 20px;
       display: grid;
-      grid-template-columns: 155px 1fr;
+      grid-template-columns: 168px 1fr;
       overflow: hidden;
     }
 
     .phone-sidebar {
       background: #080c11;
       border-right: 1px solid rgba(255, 255, 255, 0.09);
-      padding: 12px;
+      padding: 11px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
 
     .phone-header-time {
@@ -791,18 +816,18 @@
       color: var(--muted);
       display: flex;
       justify-content: space-between;
-      padding-bottom: 6px;
+      padding-bottom: 5px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .phone-tab {
       width: 100%;
-      padding: 9px 10px;
+      padding: 8px 9px;
       border-radius: 10px;
       border: 1px solid transparent;
       background: rgba(255, 255, 255, 0.04);
       color: #c2cdd9;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       text-align: left;
       cursor: pointer;
@@ -817,9 +842,23 @@
       color: #ffe0a3;
     }
 
+    .tab-pill {
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 99px;
+      display: none;
+    }
+
+    .tab-pill.show {
+      display: inline-block;
+    }
+
     .phone-close-btn {
       margin-top: auto;
-      padding: 9px;
+      padding: 8px;
       border-radius: 10px;
       border: 1px solid rgba(217, 65, 54, 0.45);
       background: rgba(217, 65, 54, 0.16);
@@ -830,12 +869,12 @@
     }
 
     .phone-content {
-      padding: 14px 16px;
+      padding: 13px 15px;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .phone-pane {
@@ -857,6 +896,12 @@
       padding: 9px 12px;
     }
 
+    .sms-bubble.alert-card {
+      background: #1f1417;
+      border-left-color: var(--accent);
+      border-color: rgba(217, 65, 54, 0.35);
+    }
+
     .sms-bubble .from {
       font-size: 11px;
       font-weight: 700;
@@ -866,8 +911,12 @@
       margin-bottom: 3px;
     }
 
+    .sms-bubble.alert-card .from {
+      color: #ff857d;
+    }
+
     .sms-bubble .msg {
-      font-size: 13px;
+      font-size: 12.5px;
       line-height: 1.4;
       color: #edf2f7;
     }
@@ -1097,10 +1146,10 @@
   <div id="fade-screen"></div>
   <div id="crosshair"></div>
 
-  <!-- Subtitle & SMS Toast -->
+  <!-- Subtitle / Dialogue & Notification Toast -->
   <div id="subtitle-box"></div>
   <div id="sms-toast" title="Открыть телефон">
-    <div class="sms-icon">💬</div>
+    <div class="sms-icon" id="sms-toast-icon">💬</div>
     <div class="sms-meta">
       <div class="sms-sender" id="sms-toast-sender">Виктор (Сосед)</div>
       <div class="sms-preview" id="sms-toast-text">Не иди туда. Завтра всё объясню.</div>
@@ -1112,11 +1161,12 @@
     <div class="hud-top-left">
       <div class="objective-pill">
         <div class="objective-label">Текущая цель</div>
-        <div class="objective-text" id="objective-text">Проверить СМС от соседа или выйти в лес</div>
+        <div class="objective-text" id="objective-text">Проверить СМС от соседа или выйти в деревню</div>
       </div>
       <div class="status-row">
         <div class="stamina-wrap"><div id="stamina-bar"></div></div>
-        <div class="stealth-badge" id="stealth-badge">ТИХО</div>
+        <div class="stealth-badge" id="stealth-badge">В ДОМЕ</div>
+        <div class="time-badge" id="time-badge">02:48 • НОЧЬ</div>
         <div id="fps-badge">60 FPS</div>
       </div>
     </div>
@@ -1171,10 +1221,10 @@
   <div id="title-screen" class="overlay-screen show">
     <div class="title-layout">
       <div>
-        <div class="title-kicker">3D Хоррор • Оптимизация 60-120+ FPS</div>
+        <div class="title-kicker">3D Хоррор • Деревня и Лес • День / Ночь</div>
         <h1 class="title-main">СИРЕНОГОЛОВЫЙ:<br>ЧАСТОТА ЛЕСА</h1>
         <p class="title-sub">
-          Переезд из города в тихую деревню должен был принести покой. Но среди ночи из глубины леса донёсся хриплый голос старого радио — и телефон вспыхнул сообщением от соседа.
+          Переезд из города в тихую деревню должен был принести покой. Но среди ночи из глубины соседнего леса донёсся хриплый голос старого радио — и телефон вспыхнул сообщением от соседа.
         </p>
         <div class="asset-status">
           <span class="asset-dot" id="asset-dot"></span>
@@ -1185,10 +1235,10 @@
       <div class="title-card">
         <button class="btn-primary" id="btn-start-game">Начать игру</button>
         <div class="controls-mini">
-          <div><b>Левый стик</b>Плавающий джойстик</div>
-          <div><b>Правая часть</b>Плавный обзор</div>
-          <div><b>Кнопка «Тихо»</b>Прячься в кустах</div>
-          <div><b>Авто-FPS</b>Подстройка под GPU</div>
+          <div><b>Деревня (12 домов)</b>Свет фонарей и сосед Виктор</div>
+          <div><b>Лес за полем</b>Опушка, лагерь и вышка</div>
+          <div><b>День и Ночь</b>Живой цикл времени</div>
+          <div><b>Сводки и Чат</b>Оповещения о пропажах</div>
         </div>
         <div style="font-size:10px;color:#7f8ea0;text-align:center;" id="device-tier-hint">
           Полноэкранный и горизонтальный режимы включаются автоматически
@@ -1216,18 +1266,30 @@
       <div class="phone-sidebar">
         <div class="phone-header-time">
           <span id="phone-clock">02:48</span>
-          <span>📶 1/4</span>
+          <span>📶 2/4</span>
         </div>
-        <button class="phone-tab active" data-tab="sms">💬 Сообщения</button>
-        <button class="phone-tab" data-tab="notes">📄 Записки (<span id="notes-count-tab">0</span>/3)</button>
-        <button class="phone-tab" data-tab="radar">📡 Пеленгатор</button>
+        <button class="phone-tab active" data-tab="sms">
+          <span>💬 Виктор</span>
+          <span class="tab-pill" id="pill-sms">0</span>
+        </button>
+        <button class="phone-tab" data-tab="alerts">
+          <span>🚨 Сводки</span>
+          <span class="tab-pill" id="pill-alerts">0</span>
+        </button>
+        <button class="phone-tab" data-tab="notes">
+          <span>📄 Записки (<span id="notes-count-tab">0</span>/3)</span>
+        </button>
+        <button class="phone-tab" data-tab="radar">
+          <span>📡 Пеленгатор</span>
+        </button>
         <button class="phone-close-btn" id="btn-phone-close">Закрыть телефон</button>
       </div>
 
       <div class="phone-content">
         <div class="phone-pane active" id="pane-sms"></div>
+        <div class="phone-pane" id="pane-alerts"></div>
         <div class="phone-pane" id="pane-notes">
-          <div style="color:#8d9aaa;font-size:13px;">Записок пока нет. Осмотрите дом Виктора, лагерь у радио и охотничью вышку.</div>
+          <div style="color:#8d9aaa;font-size:13px;">Записок пока нет. Загляни к Виктору, в лесной лагерь у радио и на охотничью вышку.</div>
         </div>
         <div class="phone-pane" id="pane-radar">
           <div class="radar-wrap">
@@ -1245,7 +1307,7 @@
   <!-- Pause / Settings Modal -->
   <div id="pause-modal" class="overlay-screen">
     <div class="settings-card">
-      <h2>Пауза и оптимизация</h2>
+      <h2>Пауза и графика</h2>
       <div class="setting-row">
         <span>Чувствительность обзора</span>
         <input type="range" id="sens-slider" min="0.4" max="2.4" step="0.1" value="1.1" />
@@ -1255,7 +1317,7 @@
         <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.85" />
       </div>
       <div class="setting-row">
-        <span>Графика</span>
+        <span>Качество графики</span>
         <div class="seg-group">
           <button class="seg-btn" id="qual-low">Низкая (60+)</button>
           <button class="seg-btn" id="qual-med">Средняя</button>
@@ -1397,7 +1459,7 @@
       enforceFullscreenAndLandscape();
     });
 
-    // ==================== PRE-GENERATED STATIC NOISE TEXTURE (ZERO PER-FRAME ALLOCATION) ====================
+    // ==================== PRE-GENERATED STATIC NOISE TEXTURE ====================
     const staticOverlay = document.getElementById('static-overlay');
     (function initStaticNoiseTexture() {
       const c = document.createElement('canvas');
@@ -1455,9 +1517,9 @@
         windSrc.loop = true;
         const windFilter = this.ctx.createBiquadFilter();
         windFilter.type = 'lowpass';
-        windFilter.frequency.value = 320;
+        windFilter.frequency.value = 300;
         const windGain = this.ctx.createGain();
-        windGain.gain.value = 0.075;
+        windGain.gain.value = 0.065;
         windSrc.connect(windFilter).connect(windGain).connect(this.master);
         windSrc.start();
 
@@ -1526,11 +1588,12 @@
         if (this.master) this.master.gain.value = v;
       }
 
-      updateSpatial(dt, radioDist, radioPanVal, sirenDist, sirenPanVal, sirenState, jammerActive) {
+      updateSpatial(dt, radioDist, radioPanVal, sirenDist, sirenPanVal, sirenState, jammerActive, dayFactor) {
         if (!this.initialized || !this.ctx) return;
         const now = this.ctx.currentTime;
 
-        const rVol = jammerActive ? 0.004 : Math.max(0.012, Math.min(0.28, 1.8 / (radioDist + 4.5)));
+        const nightMult = 1.0 - dayFactor * 0.65;
+        const rVol = jammerActive ? 0.003 : Math.max(0.006, Math.min(0.28, (2.2 / (radioDist + 5.5)) * nightMult));
         this.radioGain.gain.setTargetAtTime(rVol, now, 0.12);
         if (this.radioPan) this.radioPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, radioPanVal)), now, 0.1);
 
@@ -1545,9 +1608,9 @@
         this.sirenOsc2.frequency.setTargetAtTime(baseFreq * 1.035, now, 0.08);
 
         let sVol = 0;
-        if (sirenDist < 68) {
-          const proximity = Math.max(0, 1 - sirenDist / 68);
-          const modeBoost = sirenState === 'chase' ? 0.34 : (sirenState === 'investigate' ? 0.16 : 0.09);
+        if (sirenDist < 74) {
+          const proximity = Math.max(0, 1 - sirenDist / 74);
+          const modeBoost = sirenState === 'chase' ? 0.34 : (sirenState === 'investigate' ? 0.16 : 0.085);
           sVol = proximity * proximity * modeBoost;
         }
         if (jammerActive) sVol *= 0.2;
@@ -1597,14 +1660,14 @@
       }
 
       playMonsterStep(dist) {
-        if (!this.initialized || dist > 55) return;
+        if (!this.initialized || dist > 58) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(52, now);
         osc.frequency.exponentialRampToValueAtTime(20, now + 0.28);
-        const v = Math.min(0.45, Math.max(0.02, (1 - dist / 55) * 0.42));
+        const v = Math.min(0.45, Math.max(0.02, (1 - dist / 58) * 0.42));
         g.gain.setValueAtTime(v, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
         osc.connect(g).connect(this.master);
@@ -1627,22 +1690,23 @@
         osc.stop(now + 0.06);
       }
 
-      playSmsChime() {
+      playSmsChime(isAlert = false) {
         if (!this.initialized) return;
         const now = this.ctx.currentTime;
-        [784, 1046.5].forEach((freq, i) => {
+        const freqs = isAlert ? [880, 660, 880] : [784, 1046.5];
+        freqs.forEach((freq, i) => {
           const osc = this.ctx.createOscillator();
           const g = this.ctx.createGain();
-          osc.type = 'sine';
+          osc.type = isAlert ? 'triangle' : 'sine';
           osc.frequency.value = freq;
           g.gain.setValueAtTime(0.001, now + i * 0.11);
           g.gain.linearRampToValueAtTime(0.18, now + i * 0.11 + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.28);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.26);
           osc.connect(g).connect(this.master);
           osc.start(now + i * 0.11);
-          osc.stop(now + i * 0.11 + 0.3);
+          osc.stop(now + i * 0.11 + 0.28);
         });
-        if (navigator.vibrate) navigator.vibrate([70, 50, 90]);
+        if (navigator.vibrate) navigator.vibrate(isAlert ? [90, 50, 90, 50, 120] : [70, 50, 90]);
       }
 
       playDoorCreak() {
@@ -1708,7 +1772,7 @@
 
     const audio = new HorrorAudio();
 
-    // ==================== LIGHTWEIGHT PROCEDURAL TEXTURES (VRAM-OPTIMIZED) ====================
+    // ==================== ENHANCED PROCEDURAL TEXTURES ====================
     function makeCanvasTex(size, drawFn, repeatX = 1, repeatY = 1) {
       const c = document.createElement('canvas');
       c.width = size;
@@ -1726,46 +1790,97 @@
     }
 
     const texGround = makeCanvasTex(256, (ctx, s) => {
-      ctx.fillStyle = '#1b2618';
+      ctx.fillStyle = '#263820';
       ctx.fillRect(0, 0, s, s);
-      for (let i = 0; i < 2000; i++) {
-        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(38,54,28,0.48)' : 'rgba(16,20,12,0.52)';
+      for (let i = 0; i < 2400; i++) {
+        const r = Math.random();
+        ctx.fillStyle = r > 0.55 ? 'rgba(54,82,38,0.48)' : (r > 0.22 ? 'rgba(28,42,22,0.5)' : 'rgba(68,54,34,0.34)');
         ctx.fillRect(Math.random() * s, Math.random() * s, 2 + Math.random() * 4, 2 + Math.random() * 4);
       }
-      for (let i = 0; i < 320; i++) {
-        ctx.fillStyle = 'rgba(54,42,26,0.35)';
-        ctx.fillRect(Math.random() * s, Math.random() * s, 3 + Math.random() * 6, 2);
-      }
-    }, 28, 28);
+    }, 38, 38);
 
-    const texWood = makeCanvasTex(128, (ctx, s) => {
-      ctx.fillStyle = '#4e3724';
+    const texRoad = makeCanvasTex(128, (ctx, s) => {
+      ctx.fillStyle = '#473d31';
       ctx.fillRect(0, 0, s, s);
-      const planks = 5;
-      const h = s / planks;
-      for (let i = 0; i < planks; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#553c27' : '#483220';
-        ctx.fillRect(0, i * h, s, h - 2);
-        ctx.fillStyle = '#24160c';
-        ctx.fillRect(0, (i + 1) * h - 2, s, 2);
+      for (let i = 0; i < 900; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(84,74,60,0.42)' : 'rgba(38,31,24,0.45)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 2 + Math.random() * 3, 2 + Math.random() * 3);
+      }
+      // Subtle wheel ruts
+      ctx.fillStyle = 'rgba(30,24,18,0.28)';
+      ctx.fillRect(s * 0.22, 0, s * 0.14, s);
+      ctx.fillRect(s * 0.64, 0, s * 0.14, s);
+    }, 2, 16);
+
+    function makePlankTex(baseHex, altHex, seamHex) {
+      return makeCanvasTex(128, (ctx, s) => {
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, s, s);
+        const planks = 6;
+        const h = s / planks;
+        for (let i = 0; i < planks; i++) {
+          ctx.fillStyle = i % 2 === 0 ? baseHex : altHex;
+          ctx.fillRect(0, i * h, s, h - 2);
+          ctx.fillStyle = seamHex;
+          ctx.fillRect(0, (i + 1) * h - 2, s, 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          ctx.fillRect(0, i * h, s, 1);
+          for (let g = 0; g < 16; g++) {
+            ctx.fillStyle = 'rgba(0,0,0,0.12)';
+            ctx.fillRect(0, i * h + Math.random() * h, s, 1);
+          }
+        }
+      }, 2, 2);
+    }
+
+    const texWood = makePlankTex('#5e422b', '#523824', '#26170c');
+    const texLogDark = makePlankTex('#3d2b1d', '#332317', '#1a110a');
+    const texSidingBlue = makePlankTex('#3c5b73', '#345066', '#1e2f3d');
+    const texSidingGreen = makePlankTex('#3d5943', '#344d39', '#1c2b20');
+    const texSidingOchre = makePlankTex('#7d6338', '#6e5630', '#382b16');
+    const texSidingTerracotta = makePlankTex('#784235', '#69382c', '#361b15');
+    const texSidingCream = makePlankTex('#857d6e', '#766f61', '#3d3830');
+
+    const texBrick = makeCanvasTex(128, (ctx, s) => {
+      ctx.fillStyle = '#6b362b';
+      ctx.fillRect(0, 0, s, s);
+      const rows = 8, cols = 4;
+      const rh = s / rows, cw = s / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (cw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#753c30' : '#5e2e24';
+          ctx.fillRect(c * cw + off + 1, r * rh + 1, cw - 2, rh - 2);
+        }
       }
     }, 2, 2);
 
-    const texInteriorWall = makeCanvasTex(128, (ctx, s) => {
-      ctx.fillStyle = '#63594a';
+    const texRoofSlate = makeCanvasTex(128, (ctx, s) => {
+      ctx.fillStyle = '#2a2e33';
       ctx.fillRect(0, 0, s, s);
-      for (let i = 0; i < s; i += 12) {
-        ctx.fillStyle = 'rgba(42,36,28,0.18)';
-        ctx.fillRect(i, 0, 2, s);
+      for (let x = 0; x < s; x += 12) {
+        ctx.fillStyle = 'rgba(255,255,255,0.07)';
+        ctx.fillRect(x, 0, 3, s);
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillRect(x + 3, 0, 3, s);
       }
-    }, 2, 1);
+    }, 3, 3);
 
     const texBark = makeCanvasTex(64, (ctx, s) => {
-      ctx.fillStyle = '#2f2218';
+      ctx.fillStyle = '#332419';
       ctx.fillRect(0, 0, s, s);
-      for (let i = 0; i < 90; i++) {
-        ctx.fillStyle = Math.random() > 0.5 ? '#1f150e' : '#402f22';
+      for (let i = 0; i < 95; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? '#21160f' : '#463324';
         ctx.fillRect(Math.random() * s, Math.random() * s, 2, 8 + Math.random() * 14);
+      }
+    }, 1, 2);
+
+    const texBirch = makeCanvasTex(64, (ctx, s) => {
+      ctx.fillStyle = '#cfd4d8';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 42; i++) {
+        ctx.fillStyle = '#232629';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 6 + Math.random() * 14, 2 + Math.random() * 3);
       }
     }, 1, 2);
 
@@ -1798,64 +1913,113 @@
     renderer.shadowMap.enabled = false;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.1;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x04070c);
-    scene.fog = new THREE.FogExp2(0x050910, 0.034);
+    scene.fog = new THREE.FogExp2(0x050910, 0.028);
 
-    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.15, 76);
+    const camera = new THREE.PerspectiveCamera(72, initW / Math.max(1, initH), 0.15, 92);
     const playerHolder = new THREE.Group();
     const cameraPitchHolder = new THREE.Group();
     playerHolder.add(cameraPitchHolder);
     cameraPitchHolder.add(camera);
     scene.add(playerHolder);
 
-    // ==================== OPTIMIZED LIGHTING (FIXED BUDGET: 1 HEMI + 1 DIR + 1 SPOT + 2 POOLED POINT LIGHTS) ====================
-    const hemiLight = new THREE.HemisphereLight(0x415987, 0x121b12, 0.52);
-    scene.add(hemiLight);
+    // ==================== ATMOSPHERIC SKY DOME + DAY/NIGHT CELESTIAL BODIES ====================
+    const skyUniforms = {
+      uTopColor: { value: new THREE.Color(0x04070e) },
+      uHorizonColor: { value: new THREE.Color(0x0c1524) },
+      uSunDir: { value: new THREE.Vector3(0.4, -0.5, -0.7).normalize() },
+      uSunGlow: { value: new THREE.Color(0xff9b4a) },
+      uGlowStrength: { value: 0.0 }
+    };
 
-    const moonLight = new THREE.DirectionalLight(0x82a3da, 0.72);
-    moonLight.position.set(38, 62, -26);
-    moonLight.castShadow = false;
-    moonLight.shadow.mapSize.set(1024, 1024);
-    moonLight.shadow.camera.near = 10;
-    moonLight.shadow.camera.far = 140;
-    const dShadow = 52;
-    moonLight.shadow.camera.left = -dShadow;
-    moonLight.shadow.camera.right = dShadow;
-    moonLight.shadow.camera.top = dShadow;
-    moonLight.shadow.camera.bottom = -dShadow;
-    moonLight.shadow.bias = -0.0006;
-    scene.add(moonLight);
-
-    // Moon & Stars (zero lighting cost)
-    const moonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(3.8, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0xdbe8ff, fog: false })
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(86, 18, 12),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec3 vWorldDir;
+          void main() {
+            vWorldDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTopColor;
+          uniform vec3 uHorizonColor;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunGlow;
+          uniform float uGlowStrength;
+          varying vec3 vWorldDir;
+          void main() {
+            vec3 d = normalize(vWorldDir);
+            float h = clamp(d.y * 1.45, 0.0, 1.0);
+            vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.65));
+            float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
+            col += uSunGlow * pow(sunAmt, 6.0) * uGlowStrength;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      })
     );
-    moonMesh.position.set(44, 52, -40);
+    scene.add(skyDome);
+
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(3.4, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xe3eeff, fog: false })
+    );
     scene.add(moonMesh);
+
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(4.4, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff0c2, fog: false })
+    );
+    scene.add(sunMesh);
 
     const starGeo = new THREE.BufferGeometry();
     const starPos = [];
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 240; i++) {
       const th = Math.random() * Math.PI * 2;
-      const ph = Math.random() * Math.PI * 0.4;
-      const r = 60;
-      starPos.push(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) + 8, r * Math.sin(ph) * Math.sin(th));
+      const ph = Math.random() * Math.PI * 0.44;
+      const r = 78;
+      starPos.push(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) + 6, r * Math.sin(ph) * Math.sin(th));
     }
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xd9e6ff, size: 0.45, fog: false })));
+    const starMat = new THREE.PointsMaterial({ color: 0xd9e6ff, size: 0.48, transparent: true, opacity: 0.9, fog: false });
+    const starField = new THREE.Points(starGeo, starMat);
+    scene.add(starField);
 
-    // Flashlight (1 SpotLight; shadows enabled on Med/High)
-    const flashlight = new THREE.SpotLight(0xfff1d6, 5.8, 44, Math.PI / 5.0, 0.52, 1.25);
+    // ==================== OPTIMIZED LIGHTING (1 HEMI + 1 DIR + 1 SPOT + 2 POOLED POINT LIGHTS) ====================
+    const hemiLight = new THREE.HemisphereLight(0x466090, 0x162115, 0.54);
+    scene.add(hemiLight);
+
+    const celestLight = new THREE.DirectionalLight(0x88a8e0, 0.74);
+    celestLight.position.set(38, 62, -26);
+    celestLight.castShadow = false;
+    celestLight.shadow.mapSize.set(1024, 1024);
+    celestLight.shadow.camera.near = 10;
+    celestLight.shadow.camera.far = 160;
+    const dShadow = 62;
+    celestLight.shadow.camera.left = -dShadow;
+    celestLight.shadow.camera.right = dShadow;
+    celestLight.shadow.camera.top = dShadow;
+    celestLight.shadow.camera.bottom = -dShadow;
+    celestLight.shadow.bias = -0.0006;
+    scene.add(celestLight);
+
+    // Flashlight
+    const flashlight = new THREE.SpotLight(0xfff1d6, 5.8, 46, Math.PI / 5.0, 0.52, 1.25);
     flashlight.position.set(0.16, -0.14, 0.05);
     flashlight.castShadow = false;
     flashlight.shadow.mapSize.set(512, 512);
     flashlight.shadow.camera.near = 0.5;
-    flashlight.shadow.camera.far = 42;
+    flashlight.shadow.camera.far = 44;
     flashlight.shadow.bias = -0.0006;
     const flashTarget = new THREE.Object3D();
     flashTarget.position.set(0, -0.08, -10);
@@ -1863,14 +2027,16 @@
     camera.add(flashTarget);
     flashlight.target = flashTarget;
 
-    // Fixed Pool of 2 reusable PointLights for all world lamps/fire/beacons (cuts shader cost ~4x!)
+    // Pooled PointLights (2 active nearest sources)
     const pooledLights = [
-      new THREE.PointLight(0xffb86b, 0, 15),
-      new THREE.PointLight(0xffb86b, 0, 15)
+      new THREE.PointLight(0xffb86b, 0, 16),
+      new THREE.PointLight(0xffb86b, 0, 16)
     ];
     pooledLights.forEach(l => scene.add(l));
 
-    const worldLightSources = []; // { x, y, z, color, base, distance, flicker, blink, phase }
+    const worldLightSources = []; // { x, y, z, color, base, distance, flicker, blink, nightOnly, phase }
+    const nightOnlyVisuals = []; // { mesh, onColor, offColor }
+
     function registerWorldLight(x, y, z, color, base, distance, opts = {}) {
       worldLightSources.push({
         x, y, z,
@@ -1879,20 +2045,22 @@
         distance,
         flicker: !!opts.flicker,
         blink: !!opts.blink,
+        nightOnly: !!opts.nightOnly,
         phase: Math.random() * 10
       });
     }
 
-    function updatePooledLights(t, px, pz) {
+    function updatePooledLights(t, px, pz, nightLevel) {
       let best1 = null, d1 = 1e9;
       let best2 = null, d2 = 1e9;
 
       for (let i = 0; i < worldLightSources.length; i++) {
         const s = worldLightSources[i];
+        if (s.nightOnly && nightLevel < 0.08) continue;
         const dx = px - s.x;
         const dz = pz - s.z;
         const dSq = dx * dx + dz * dz;
-        if (dSq > 900) continue; // > 30m away -> ignore
+        if (dSq > 1024) continue;
         if (dSq < d1) {
           d2 = d1; best2 = best1;
           d1 = dSq; best1 = s;
@@ -1914,10 +2082,10 @@
         l.color.setHex(s.color);
         l.distance = s.distance;
         const dist = Math.sqrt(dSqs[i]);
-        const fade = dist < 20 ? 1 : Math.max(0, 1 - (dist - 20) / 10);
-        let inten = s.base;
+        const fade = dist < 22 ? 1 : Math.max(0, 1 - (dist - 22) / 10);
+        let inten = s.base * (s.nightOnly ? nightLevel : 1);
         if (s.flicker) {
-          inten += Math.sin(t * 17 + s.phase) * 0.18 + Math.sin(t * 31 + s.phase) * 0.12;
+          inten += Math.sin(t * 17 + s.phase) * 0.16 + Math.sin(t * 31 + s.phase) * 0.11;
         } else if (s.blink) {
           inten = Math.sin(t * 2.8 + s.phase) > 0.2 ? s.base : 0.1;
         }
@@ -1932,7 +2100,7 @@
         minDpr: 0.58,
         maxDpr: 0.92,
         startDpr: 0.78,
-        far: 70,
+        far: 86,
         shadows: false,
         flashShadow: false,
         moonShadow: false,
@@ -1943,7 +2111,7 @@
         minDpr: 0.72,
         maxDpr: Math.min(window.devicePixelRatio || 1, 1.25),
         startDpr: Math.min(window.devicePixelRatio || 1, 1.05),
-        far: 86,
+        far: 102,
         shadows: true,
         flashShadow: true,
         moonShadow: false,
@@ -1954,7 +2122,7 @@
         minDpr: 0.95,
         maxDpr: Math.min(window.devicePixelRatio || 1, 1.85),
         startDpr: Math.min(window.devicePixelRatio || 1, 1.5),
-        far: 112,
+        far: 128,
         shadows: true,
         flashShadow: true,
         moonShadow: true,
@@ -2016,7 +2184,7 @@
 
       renderer.shadowMap.enabled = p.shadows;
       flashlight.castShadow = p.flashShadow;
-      moonLight.castShadow = p.moonShadow;
+      celestLight.castShadow = p.moonShadow;
 
       if (flashlight.shadow.mapSize.width !== p.flashShadowSize) {
         flashlight.shadow.mapSize.set(p.flashShadowSize, p.flashShadowSize);
@@ -2027,6 +2195,7 @@
       }
 
       camera.far = p.far;
+      skyDome.scale.setScalar(p.far / 92);
       camera.updateProjectionMatrix();
       setCanvasResolution(p.startDpr);
 
@@ -2039,7 +2208,6 @@
         });
       }
 
-      // Sync UI buttons
       ['low', 'med', 'high'].forEach(k => {
         const btn = document.getElementById('qual-' + k);
         if (btn) btn.classList.toggle('active', k === key);
@@ -2072,6 +2240,121 @@
       });
     }
 
+    // ==================== DAY-NIGHT CYCLE ENGINE ====================
+    // 02:48 = 168 minutes from midnight
+    const cNightTop = new THREE.Color(0x04070e);
+    const cNightHor = new THREE.Color(0x0b1424);
+    const cNightFog = new THREE.Color(0x060a12);
+
+    const cDawnTop = new THREE.Color(0x283659);
+    const cDawnHor = new THREE.Color(0xd97d54);
+    const cDawnFog = new THREE.Color(0x52454c);
+
+    const cDayTop = new THREE.Color(0x5c84b8);
+    const cDayHor = new THREE.Color(0xa6bdd4);
+    const cDayFog = new THREE.Color(0x8ea3b8);
+
+    const cDuskTop = new THREE.Color(0x232a4a);
+    const cDuskHor = new THREE.Color(0xc95f3e);
+    const cDuskFog = new THREE.Color(0x47363d);
+
+    const cMoonLight = new THREE.Color(0x88a8e0);
+    const cSunLight = new THREE.Color(0xfff1d6);
+    const cDawnLight = new THREE.Color(0xffb078);
+
+    const tmpSkyTop = new THREE.Color();
+    const tmpSkyHor = new THREE.Color();
+    const tmpFogCol = new THREE.Color();
+
+    let currentDayFactor = 0; // 0 = full night, 1 = full day
+    let currentNightLevel = 1; // 1 = night, 0 = day
+
+    function updateDayNightCycle(minutesOfDay, px, pz) {
+      const hour = (minutesOfDay / 60) % 24;
+      let dayFactor = 0;
+      let twilightFactor = 0;
+
+      if (hour >= 5.0 && hour < 7.5) {
+        const k = (hour - 5.0) / 2.5;
+        dayFactor = k;
+        twilightFactor = Math.sin(k * Math.PI);
+      } else if (hour >= 7.5 && hour < 18.0) {
+        dayFactor = 1.0;
+        twilightFactor = 0.0;
+      } else if (hour >= 18.0 && hour < 21.0) {
+        const k = (hour - 18.0) / 3.0;
+        dayFactor = 1.0 - k;
+        twilightFactor = Math.sin(k * Math.PI);
+      } else {
+        dayFactor = 0.0;
+        twilightFactor = 0.0;
+      }
+
+      currentDayFactor = dayFactor;
+      currentNightLevel = Math.max(0, 1.0 - dayFactor * 1.15);
+
+      // Sky & Fog colors
+      tmpSkyTop.copy(cNightTop).lerp(cDayTop, dayFactor);
+      tmpSkyHor.copy(cNightHor).lerp(cDayHor, dayFactor);
+      tmpFogCol.copy(cNightFog).lerp(cDayFog, dayFactor);
+
+      if (twilightFactor > 0.01) {
+        const isMorning = hour < 12;
+        tmpSkyTop.lerp(isMorning ? cDawnTop : cDuskTop, twilightFactor * 0.65);
+        tmpSkyHor.lerp(isMorning ? cDawnHor : cDuskHor, twilightFactor * 0.85);
+        tmpFogCol.lerp(isMorning ? cDawnFog : cDuskFog, twilightFactor * 0.65);
+      }
+
+      skyUniforms.uTopColor.value.copy(tmpSkyTop);
+      skyUniforms.uHorizonColor.value.copy(tmpSkyHor);
+      skyUniforms.uGlowStrength.value = twilightFactor * 0.65;
+      scene.fog.color.copy(tmpFogCol);
+
+      // Thicker fog at night and in the deep forest!
+      const inDeepForest = pz < -48 ? Math.min(1, (-48 - pz) / 35) : 0;
+      const baseDensity = 0.028 * (1 - dayFactor) + 0.014 * dayFactor;
+      scene.fog.density = baseDensity + inDeepForest * 0.009;
+
+      // Ambient & Directional Celestial Light
+      hemiLight.intensity = 0.52 + dayFactor * 0.68;
+      hemiLight.color.setHex(dayFactor > 0.5 ? 0x9ec0eb : 0x466090);
+      hemiLight.groundColor.setHex(dayFactor > 0.5 ? 0x3b4d34 : 0x162115);
+
+      const angle = ((hour - 6) / 24) * Math.PI * 2;
+      const sunY = Math.sin(angle);
+      const sunX = Math.cos(angle);
+
+      // Move sky dome & stars with player so horizon never clips
+      skyDome.position.set(px, 0, pz);
+      starField.position.set(px, 0, pz);
+      starMat.opacity = Math.max(0, 0.92 * (1 - dayFactor * 1.4));
+      starField.visible = starMat.opacity > 0.03;
+
+      if (dayFactor > 0.25) {
+        sunMesh.visible = true;
+        sunMesh.position.set(px + sunX * 64, Math.max(6, sunY * 62), pz - 42);
+        celestLight.position.set(sunX * 48, Math.max(18, sunY * 68), -28);
+        celestLight.color.copy(cSunLight).lerp(cDawnLight, twilightFactor);
+        celestLight.intensity = 0.75 + dayFactor * 0.85;
+        skyUniforms.uSunDir.value.set(sunX, Math.max(0.05, sunY), -0.65).normalize();
+      } else {
+        sunMesh.visible = false;
+        celestLight.position.set(36, 60, -26);
+        celestLight.color.copy(cMoonLight);
+        celestLight.intensity = 0.72;
+      }
+
+      moonMesh.visible = currentNightLevel > 0.12;
+      moonMesh.position.set(px + 42, 48 + currentNightLevel * 8, pz - 46);
+
+      // Toggle village windows & streetlamps at night vs day
+      for (let i = 0; i < nightOnlyVisuals.length; i++) {
+        const nv = nightOnlyVisuals[i];
+        nv.mesh.material.color.setHex(currentNightLevel > 0.35 ? nv.onColor : nv.offColor);
+        if (nv.cone) nv.cone.visible = currentNightLevel > 0.35;
+      }
+    }
+
     // ==================== WORLD COLLIDERS & INTERACTABLES ====================
     const colliders = [];
     const interactables = [];
@@ -2098,24 +2381,27 @@
       return item;
     }
 
-    // Fast Lambert materials (3x-5x faster fragment shader on mobile GPUs than PBR StandardMaterial!)
+    // Shared fast Lambert materials
     const woodMat = new THREE.MeshLambertMaterial({ map: texWood });
-    const innerMat = new THREE.MeshLambertMaterial({ map: texInteriorWall });
-    const roofMat = new THREE.MeshLambertMaterial({ color: 0x241d1a });
-    const darkWoodMat = new THREE.MeshLambertMaterial({ color: 0x2d1e14 });
+    const logDarkMat = new THREE.MeshLambertMaterial({ map: texLogDark });
+    const roofSlateMat = new THREE.MeshLambertMaterial({ map: texRoofSlate });
+    const roofBrownMat = new THREE.MeshLambertMaterial({ color: 0x3b2419 });
+    const roofGreenMat = new THREE.MeshLambertMaterial({ color: 0x1e3b2b });
+    const roofRustMat = new THREE.MeshLambertMaterial({ color: 0x4d2a20 });
     const groundMat = new THREE.MeshLambertMaterial({ map: texGround });
-    const pathMat = new THREE.MeshLambertMaterial({ color: 0x352c21 });
+    const roadMat = new THREE.MeshLambertMaterial({ map: texRoad });
 
-    // Ground
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), groundMat);
+    // Ground (covers Village + Meadow + Deep Forest)
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 260), groundMat);
+    ground.position.set(0, 0, -45);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    function addPath(x1, z1, x2, z2, width = 2.8) {
+    function addRoad(x1, z1, x2, z2, width = 4.2) {
       const dx = x2 - x1, dz = z2 - z1;
       const len = Math.hypot(dx, dz);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, len), pathMat);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, len), roadMat);
       mesh.rotation.x = -Math.PI / 2;
       mesh.rotation.z = -Math.atan2(dx, dz);
       mesh.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2);
@@ -2123,14 +2409,16 @@
       scene.add(mesh);
     }
 
-    addPath(0, 5, 0, -14, 3.0);
-    addPath(-26, -14, 24, -14, 3.6);
-    addPath(18, -14, 18, -6, 2.5);
-    addPath(0, -14, -4, -50, 2.5);
-    addPath(-4, -50, 26, -54, 2.2);
-    addPath(-4, -50, -30, -42, 2.2);
+    // Village Roads & Outskirts Trail to the Forest
+    addRoad(-56, -12, 54, -12, 4.8);     // Main Village Street (East-West)
+    addRoad(0, 38, 0, -12, 4.2);         // Central Village Lane (North-South)
+    addRoad(-32, 34, -32, -12, 3.2);     // West Village Lane
+    addRoad(32, 34, 32, -12, 3.2);       // East Village Lane
+    addRoad(0, -12, -6, -84, 2.7);       // Field & Forest Dirt Road -> Camp Radio
+    addRoad(-6, -84, 34, -90, 2.3);      // Forest Trail -> Radio Tower
+    addRoad(-6, -84, -38, -74, 2.3);     // Forest Trail -> Watchtower
 
-    // ==================== PLAYER HOUSE (x=0, z=0) ====================
+    // ==================== 1. PLAYER HOUSE (x=0, z=+6) ====================
     let frontDoorPivot = null;
     let frontDoorOpen = false;
     let frontDoorCollider = null;
@@ -2139,6 +2427,7 @@
 
     function buildPlayerHouse() {
       const g = new THREE.Group();
+      g.position.set(0, 0, 6);
       scene.add(g);
 
       const floor = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.25, 7.4), woodMat);
@@ -2161,28 +2450,31 @@
       makeWall(3.2, 3.2, 0.28, -2.5, 1.7, -3.6, woodMat);
       makeWall(3.2, 3.2, 0.28, 2.5, 1.7, -3.6, woodMat);
       makeWall(1.8, 0.85, 0.28, 0, 2.88, -3.6, woodMat);
-      makeWall(8.8, 0.22, 8.2, 0, 3.35, -0.2, darkWoodMat);
+      makeWall(8.8, 0.22, 8.2, 0, 3.35, -0.2, logDarkMat);
 
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(6.6, 2.6, 4), roofMat);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(6.6, 2.6, 4), roofSlateMat);
       roof.position.set(0, 4.65, 0);
       roof.rotation.y = Math.PI / 4;
       g.add(roof);
+
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.6, 0.75), new THREE.MeshLambertMaterial({ map: texBrick }));
+      chimney.position.set(2.1, 5.1, 1.2);
+      g.add(chimney);
 
       const porch = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.22, 2.2), woodMat);
       porch.position.set(0, 0.11, -4.8);
       porch.receiveShadow = true;
       g.add(porch);
 
-      // Pooled world lights + cheap visual bulbs
-      registerWorldLight(-1.6, 2.6, 1.0, 0xffb86b, 1.5, 12);
-      registerWorldLight(0, 2.9, -4.3, 0xffcb80, 1.4, 14);
+      registerWorldLight(-1.6, 2.6, 6 + 1.0, 0xffb86b, 1.5, 12);
+      registerWorldLight(0, 2.9, 6 - 4.3, 0xffcb80, 1.4, 14, { nightOnly: true });
 
-      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffd28e });
-      const porchBulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), bulbMat);
+      const porchBulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd28e }));
       porchBulb.position.set(0, 2.95, -4.2);
       g.add(porchBulb);
+      nightOnlyVisuals.push({ mesh: porchBulb, onColor: 0xffd28e, offColor: 0x555555 });
 
-      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 2.6), darkWoodMat);
+      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 2.6), logDarkMat);
       bedFrame.position.set(-2.4, 0.5, 1.6);
       g.add(bedFrame);
 
@@ -2200,22 +2492,23 @@
       pillow.position.set(-2.4, 1.04, 2.45);
       g.add(pillow);
 
-      const nightstand = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.85), darkWoodMat);
+      const nightstand = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.85), logDarkMat);
       nightstand.position.set(-0.7, 0.6, 2.6);
       g.add(nightstand);
 
-      const table = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.85, 1.1), darkWoodMat);
+      const table = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.85, 1.1), logDarkMat);
       table.position.set(2.4, 0.65, 1.5);
       g.add(table);
 
-      const win1 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshBasicMaterial({ color: 0x344a63 }));
+      const win1 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshBasicMaterial({ color: 0xf0a848 }));
       win1.position.set(-2.5, 1.85, -3.76);
       win1.rotation.y = Math.PI;
       g.add(win1);
+      nightOnlyVisuals.push({ mesh: win1, onColor: 0xf0a848, offColor: 0x2f4359 });
 
       frontDoorPivot = new THREE.Group();
       frontDoorPivot.position.set(-0.88, 0.25, -3.6);
-      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.74, 2.25, 0.12), darkWoodMat);
+      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.74, 2.25, 0.12), logDarkMat);
       doorMesh.position.set(0.87, 1.12, 0);
       const knob = new THREE.Mesh(
         new THREE.SphereGeometry(0.07, 6, 6),
@@ -2226,14 +2519,15 @@
       frontDoorPivot.add(doorMesh);
       g.add(frontDoorPivot);
 
-      addBoxCollider(-4.4, 4.4, 3.3, 3.9);
-      addBoxCollider(-4.4, -3.8, -3.9, 3.9);
-      addBoxCollider(3.8, 4.4, -3.9, 3.9);
-      addBoxCollider(-4.4, -0.95, -3.9, -3.3);
-      addBoxCollider(0.95, 4.4, -3.9, -3.3);
-      addBoxCollider(-3.55, -1.25, 0.25, 3.0);
-      addBoxCollider(1.45, 3.35, 0.85, 2.15);
-      frontDoorCollider = addBoxCollider(-0.95, 0.95, -3.85, -3.35);
+      // Colliders shifted to z=+6
+      addBoxCollider(-4.4, 4.4, 6 + 3.3, 6 + 3.9);
+      addBoxCollider(-4.4, -3.8, 6 - 3.9, 6 + 3.9);
+      addBoxCollider(3.8, 4.4, 6 - 3.9, 6 + 3.9);
+      addBoxCollider(-4.4, -0.95, 6 - 3.9, 6 - 3.3);
+      addBoxCollider(0.95, 4.4, 6 - 3.9, 6 - 3.3);
+      addBoxCollider(-3.55, -1.25, 6 + 0.25, 6 + 3.0);
+      addBoxCollider(1.45, 3.35, 6 + 0.85, 6 + 2.15);
+      frontDoorCollider = addBoxCollider(-0.95, 0.95, 6 - 3.85, 6 - 3.35);
 
       frontDoorInteractable = addInteractable(doorMesh, 'Открыть дверь', 3.4, () => {
         frontDoorOpen = !frontDoorOpen;
@@ -2242,71 +2536,360 @@
         audio.playDoorCreak();
         if (frontDoorOpen && !gameState.leftHouseOnce) {
           gameState.leftHouseOnce = true;
-          setObjective('Иди на звук радио в лесу или проверь дом соседа Виктора');
-          showSubtitle('Холодный ночной воздух обжигает лицо. В глубине леса всё отчётливее шумит радио...');
+          setObjective('Загляни к Виктору (дом справа по улице) или иди к лесу за полем');
+          showSubtitle('Ты вышел на деревенскую улицу. Справа светится укреплённый дом соседа Виктора, а далеко за полем шумит ночной лес...');
           setTimeout(() => {
-            if (!gameState.ended && !gameState.sleptUntilDawn) {
-              pushSms('Виктор (Сосед)', 'Я видел, как открылась твоя дверь! Если пошёл — НЕ свети ему в сирены и прячься в кустах! Загляни ко мне на крыльцо.');
+            if (!gameState.ended) {
+              pushSms('Виктор (Сосед)', 'Вижу, вышел всё-таки! Я у себя заколотился, окна укрепил — загляни ко мне на веранду, объясню, что к чему. К лесу без подготовки не суйся!');
             }
-          }, 5500);
+          }, 4200);
         }
       }, true);
 
-      bedInteractable = addInteractable(mattress, 'Лечь спать (послушаться соседа)', 3.1, () => {
-        if (gameState.sleptUntilDawn) {
-          showSubtitle('Сейчас уже не до сна — нужно узнать, что случилось с Виктором.');
-          return;
-        }
+      bedInteractable = addInteractable(mattress, 'Поспать до утра (07:30)', 3.1, () => {
         triggerSleepBranch();
       });
     }
 
-    // ==================== VIKTOR'S HOUSE (x=18, z=-2) ====================
+    // ==================== 2. VIKTOR'S FORTIFIED HOUSE (x=+21, z=+4) — SAVVY & ALWAYS SAFE ====================
+    const viktorDialogues = [
+      'Виктор: «Здорово, сосед. Хорошо, что зашёл. Я тут уже третий год живу и сразу понял, что это за чертовщина — окна досками зашил, прожектор поставил, так что я в полной безопасности.»',
+      'Виктор: «Эта тварь имитирует старое радио и голоса людей, чтобы выманивать из деревни к лесу. В соседней Сосновке вчера так мужик ушёл за околицу и сгинул...»',
+      'Виктор: «Я заранее раскидал припасы: в старом лесном лагере за полем лежит канистра бензина для машины на западной дороге, а на охотничьей вышке — силовой предохранитель.»',
+      'Виктор: «Если соберёшь все три мои записки и запустишь глушилку на радиовышке (частота 104.7 МГц) — мы отобьём у неё охоту сюда лезть. Днём в лесу поспокойнее, ночью прячься в кустах без фонаря!»'
+    ];
+    let viktorTalkIndex = 0;
+
     function buildViktorHouse() {
       const g = new THREE.Group();
-      g.position.set(18, 0, -2);
+      g.position.set(21, 0, 4);
       scene.add(g);
 
-      const body = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.4, 6.4), woodMat);
-      body.position.set(0, 1.7, 0);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.5, 6.6), logDarkMat);
+      body.position.set(0, 1.75, 0);
       body.castShadow = true;
       body.receiveShadow = true;
       g.add(body);
 
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 4), roofMat);
-      roof.position.set(0, 4.6, 0);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(5.9, 2.5, 4), roofGreenMat);
+      roof.position.set(0, 4.75, 0);
       roof.rotation.y = Math.PI / 4;
       g.add(roof);
 
-      const porch = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 2.2), darkWoodMat);
-      porch.position.set(0, 0.11, -4.2);
+      // Roof radio scanner antenna
+      const antMast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 3.2, 5), new THREE.MeshLambertMaterial({ color: 0x8a949e }));
+      antMast.position.set(1.8, 6.2, -1.2);
+      g.add(antMast);
+
+      // Covered fortified porch
+      const porch = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.24, 2.5), woodMat);
+      porch.position.set(0, 0.12, -4.4);
       g.add(porch);
 
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffb861 }));
-      bulb.position.set(0, 2.75, -4.0);
-      g.add(bulb);
-      registerWorldLight(18, 2.7, -6.0, 0xffa74f, 1.6, 15, { flicker: true });
+      const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 2.7), roofGreenMat);
+      porchRoof.position.set(0, 2.95, -4.4);
+      g.add(porchRoof);
 
-      addBoxCollider(18 - 3.9, 18 + 3.9, -2 - 3.5, -2 + 3.5);
+      // Boarded-up lower windows (showing Viktor is savvy & prepared)
+      const boardMat = new THREE.MeshLambertMaterial({ color: 0x694c33 });
+      [-2.3, 2.3].forEach(wx => {
+        const winBg = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1), new THREE.MeshBasicMaterial({ color: 0xd98a36 }));
+        winBg.position.set(wx, 1.85, -3.32);
+        winBg.rotation.y = Math.PI;
+        g.add(winBg);
+        nightOnlyVisuals.push({ mesh: winBg, onColor: 0xd98a36, offColor: 0x2a3642 });
 
-      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.75, 0.8), darkWoodMat);
-      crate.position.set(1.1, 0.5, -4.1);
+        for (let b = 0; b < 3; b++) {
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 0.08), boardMat);
+          plank.position.set(wx, 1.52 + b * 0.32, -3.36);
+          plank.rotation.z = (b % 2 === 0 ? 0.06 : -0.05);
+          g.add(plank);
+        }
+      });
+
+      // Viktor's reinforced viewing window & Viktor NPC standing safely inside!
+      const talkWinFrame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 0.2), boardMat);
+      talkWinFrame.position.set(0, 1.85, -3.32);
+      g.add(talkWinFrame);
+
+      const warmInterior = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.05), new THREE.MeshBasicMaterial({ color: 0xffb454 }));
+      warmInterior.position.set(0, 1.85, -3.34);
+      warmInterior.rotation.y = Math.PI;
+      g.add(warmInterior);
+
+      // Viktor 3D Character Model (safe behind fortified slats!)
+      const viktorGroup = new THREE.Group();
+      viktorGroup.position.set(0, 1.25, -3.44);
+      const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.72, 8), new THREE.MeshLambertMaterial({ color: 0x2c4738 }));
+      jacket.position.y = 0.36;
+      viktorGroup.add(jacket);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 8), new THREE.MeshLambertMaterial({ color: 0xd9a886 }));
+      head.position.y = 0.88;
+      viktorGroup.add(head);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.1, 8), new THREE.MeshLambertMaterial({ color: 0x1e262c }));
+      cap.position.y = 0.99;
+      viktorGroup.add(cap);
+      g.add(viktorGroup);
+
+      // Protective horizontal bars across Viktor's window
+      for (let s = 0; s < 3; s++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.07, 0.06), boardMat);
+        bar.position.set(0, 1.52 + s * 0.32, -3.43);
+        g.add(bar);
+      }
+
+      // Bright floodlight over Viktor's porch
+      const floodBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe09e }));
+      floodBulb.position.set(0, 2.75, -5.4);
+      g.add(floodBulb);
+      registerWorldLight(21, 2.7, -1.3, 0xffb35c, 1.8, 17);
+
+      addBoxCollider(21 - 4.1, 21 + 4.1, 4 - 3.6, 4 + 3.6);
+
+      // Interact with Viktor directly!
+      addInteractable(talkWinFrame, 'Поговорить с Виктором', 3.8, () => {
+        audio.playClick(520);
+        const line = viktorDialogues[viktorTalkIndex % viktorDialogues.length];
+        viktorTalkIndex++;
+        showSubtitle(line, 6800);
+        if (!gameState.talkedToViktor) {
+          gameState.talkedToViktor = true;
+          pushSms('Виктор (Сосед)', 'Держись подальше от леса ночью без укрытий. Мои заметки лежат на крыльце, в лесном лагере и на вышке. Если что — пиши, я на связи.');
+        }
+      });
+
+      // Note #1 on Viktor's porch crate
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.85), boardMat);
+      crate.position.set(1.35, 0.5, -4.3);
       g.add(crate);
 
-      const note1Mesh = createNoteMesh(19.1, 0.92, -6.1);
+      const note1Mesh = createNoteMesh(22.35, 0.92, -0.3);
       addInteractable(note1Mesh, 'Взять записку Виктора #1', 3.4, () => {
         collectNote(1, 'Записка #1 — Дом Виктора',
-          '«Если ты это читаешь, значит оно уже вышло к опушке. Эта тварь имитирует старое радио, чтобы выманивать новичков в лес. У старого лагеря я оставил канистру с бензином для машины на дороге. А на охотничьей вышке — предохранитель от радиоглушилки.»',
+          '«Сосед, раз уж решил разобраться: тварь не заходит в освещённые дома и боится мощного радиоподавления. В лесу за полем у старого костра я оставил канистру с бензином для машины на западной дороге. А на охотничьей вышке — предохранитель от радиоглушилки.»',
           note1Mesh);
-        setObjective('Найди источник радио в лесу (канистра) и вышку (предохранитель)');
+        setObjective('Иди через поле к лесу: найди канистру в лагере и предохранитель на вышке');
       });
     }
 
-    // ==================== FOREST RADIO CAMP (x=-4, z=-50) ====================
-    const RADIO_POS = new THREE.Vector3(-4, 0.6, -50);
+    // ==================== 3. TEN MORE VARIED VILLAGE HOUSES (12 HOUSES TOTAL!) ====================
+    const houseConfigs = [
+      // { x, z, w, d, h, wallTex, roofMat, rotY, hasShed, hasFence, label }
+      { x: -21, z: 4,   w: 7.4, d: 6.4, h: 3.3, tex: texSidingBlue,       roof: roofSlateMat, rotY: 0,           shed: true,  fence: true },
+      { x: -42, z: 3,   w: 6.8, d: 6.0, h: 3.1, tex: texSidingOchre,      roof: roofBrownMat, rotY: 0,           shed: true,  fence: true },
+      { x: 42,  z: 3,   w: 7.8, d: 6.6, h: 3.5, tex: texBrick,            roof: roofGreenMat, rotY: 0,           shed: false, fence: true },
+      { x: -21, z: 26,  w: 7.2, d: 6.2, h: 3.2, tex: texSidingGreen,      roof: roofBrownMat, rotY: Math.PI,     shed: true,  fence: true },
+      { x: 21,  z: 26,  w: 7.5, d: 6.5, h: 3.3, tex: texWood,             roof: roofSlateMat, rotY: Math.PI,     shed: false, fence: true },
+      { x: -42, z: 26,  w: 6.6, d: 5.8, h: 3.0, tex: texSidingCream,      roof: roofRustMat,  rotY: Math.PI / 2, shed: true,  fence: false },
+      { x: 42,  z: 26,  w: 7.0, d: 6.2, h: 3.2, tex: texSidingTerracotta, roof: roofSlateMat, rotY: -Math.PI / 2,shed: true,  fence: true },
+      { x: -38, z: -20, w: 7.2, d: 6.0, h: 3.2, tex: texSidingGreen,      roof: roofSlateMat, rotY: Math.PI,     shed: false, fence: true },
+      { x: 38,  z: -20, w: 7.4, d: 6.2, h: 3.3, tex: texSidingTerracotta, roof: roofBrownMat, rotY: Math.PI,     shed: true,  fence: true },
+      { x: -13, z: -20, w: 8.2, d: 6.2, h: 3.4, tex: texSidingCream,      roof: roofGreenMat, rotY: Math.PI,     shed: false, fence: false, isStore: true }
+    ];
+
+    function buildVillageHousesAndProps() {
+      const trimMat = new THREE.MeshLambertMaterial({ color: 0xd9d4c7 });
+      const shedMat = new THREE.MeshLambertMaterial({ map: texLogDark });
+
+      houseConfigs.forEach((cfg, idx) => {
+        const g = new THREE.Group();
+        g.position.set(cfg.x, 0, cfg.z);
+        g.rotation.y = cfg.rotY;
+        scene.add(g);
+
+        const wallMat = new THREE.MeshLambertMaterial({ map: cfg.tex });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), wallMat);
+        body.position.y = cfg.h * 0.5;
+        body.castShadow = idx % 2 === 0;
+        body.receiveShadow = true;
+        g.add(body);
+
+        // Pitched roof
+        const roofR = Math.max(cfg.w, cfg.d) * 0.78;
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(roofR, 2.3, 4), cfg.roof);
+        roof.position.y = cfg.h + 1.15;
+        roof.rotation.y = Math.PI / 4;
+        g.add(roof);
+
+        // Porch steps
+        const porch = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.5), woodMat);
+        porch.position.set(0, 0.11, -cfg.d * 0.5 - 0.7);
+        g.add(porch);
+
+        // Front door
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.05, 0.12), shedMat);
+        door.position.set(0, 1.05, -cfg.d * 0.5 - 0.04);
+        g.add(door);
+
+        // Windows with warm night glow
+        const winOffsets = [-cfg.w * 0.28, cfg.w * 0.28];
+        winOffsets.forEach((wx, wi) => {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 0.1), trimMat);
+          frame.position.set(wx, cfg.h * 0.55, -cfg.d * 0.5 - 0.03);
+          g.add(frame);
+
+          const lit = (idx + wi) % 2 === 0;
+          const glass = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.95, 0.85),
+            new THREE.MeshBasicMaterial({ color: lit ? 0xe0983c : 0x263442 })
+          );
+          glass.position.set(wx, cfg.h * 0.55, -cfg.d * 0.5 - 0.09);
+          glass.rotation.y = Math.PI;
+          g.add(glass);
+          if (lit) {
+            nightOnlyVisuals.push({ mesh: glass, onColor: 0xe0983c, offColor: 0x2b3e52 });
+          }
+        });
+
+        // Optional Barn / Shed next to house
+        if (cfg.shed) {
+          const shed = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 3.6), shedMat);
+          shed.position.set(cfg.w * 0.5 + 2.3, 1.2, 0.6);
+          g.add(shed);
+          const sRoof = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.2, 3.9), roofRustMat);
+          sRoof.position.set(cfg.w * 0.5 + 2.3, 2.48, 0.6);
+          sRoof.rotation.z = -0.14;
+          g.add(sRoof);
+        }
+
+        // Village General Store / Notice Board
+        if (cfg.isStore) {
+          const signBoard = new THREE.Mesh(
+            new THREE.BoxGeometry(3.6, 0.65, 0.14),
+            new THREE.MeshLambertMaterial({ color: 0x1e3852 })
+          );
+          signBoard.position.set(0, cfg.h - 0.35, -cfg.d * 0.5 - 0.1);
+          g.add(signBoard);
+
+          // Bulletin Board with Missing Person Flyer
+          const boardStand = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.5, 0.15), shedMat);
+          boardStand.position.set(-2.9, 1.15, -cfg.d * 0.5 - 1.1);
+          g.add(boardStand);
+
+          const flyer = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.85, 0.95),
+            new THREE.MeshBasicMaterial({ color: 0xf2e8cf })
+          );
+          flyer.position.set(-2.9, 1.25, -cfg.d * 0.5 - 1.19);
+          flyer.rotation.y = Math.PI;
+          g.add(flyer);
+
+          addInteractable(boardStand, 'Прочитать объявление на стенде', 3.6, () => {
+            audio.playClick(620);
+            showSubtitle('Объявление: «ВНИМАНИЕ! Пропал житель соседней д. Сосновка Алексей Ковалёв. Ночью ушёл на звук радио в лесной массив. При обнаружении звонить в МЧС.»', 6800);
+          });
+        }
+
+        // Axis-aligned bounding box collider accounting for rotation
+        const swap = Math.abs(Math.sin(cfg.rotY)) > 0.5;
+        const hw = (swap ? cfg.d : cfg.w) * 0.5 + 0.35;
+        const hd = (swap ? cfg.w : cfg.d) * 0.5 + 0.35;
+        addBoxCollider(cfg.x - hw, cfg.x + hw, cfg.z - hd, cfg.z + hd);
+      });
+
+      // Village Well (x=+10, z=+16)
+      const wellG = new THREE.Group();
+      wellG.position.set(10, 0, 16);
+      scene.add(wellG);
+      const wellBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 1.0, 10), new THREE.MeshLambertMaterial({ map: texBrick }));
+      wellBase.position.y = 0.5;
+      wellG.add(wellBase);
+      const wellRoof = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.1, 4), roofBrownMat);
+      wellRoof.position.y = 2.45;
+      wellRoof.rotation.y = Math.PI / 4;
+      wellG.add(wellRoof);
+      addCircleCollider(10, 16, 1.15);
+
+      // Street Utility Poles + Overhead Wires + Automatic Night Streetlamps
+      const poleCoords = [
+        [-46, -15], [-24, -15], [-4, -15], [16, -15], [38, -15],
+        [-3.2, 6], [-3.2, 26]
+      ];
+      const poleGeo = new THREE.CylinderGeometry(0.12, 0.16, 6.4, 6);
+      const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xffd27d });
+      const lampConeMat = new THREE.MeshBasicMaterial({
+        color: 0xffc66d,
+        transparent: true,
+        opacity: 0.11,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+
+      poleCoords.forEach(([px, pz], idx) => {
+        const pole = new THREE.Mesh(poleGeo, shedMat);
+        pole.position.set(px, 3.2, pz);
+        scene.add(pole);
+        addCircleCollider(px, pz, 0.28);
+
+        if (idx % 2 === 0 || idx === 2 || idx === 3) {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 1.2), shedMat);
+          arm.position.set(px, 5.8, pz + 0.5);
+          scene.add(arm);
+
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), lampBulbMat.clone());
+          bulb.position.set(px, 5.65, pz + 1.0);
+          scene.add(bulb);
+
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.5, 10, 1, true), lampConeMat);
+          cone.position.set(px, 2.9, pz + 1.0);
+          scene.add(cone);
+
+          registerWorldLight(px, 5.4, pz + 1.0, 0xffbe66, 1.75, 18, { nightOnly: true });
+          nightOnlyVisuals.push({ mesh: bulb, onColor: 0xffd27d, offColor: 0x4b5259, cone });
+        }
+      });
+
+      // Overhead wires along main village road
+      const wirePts = [
+        new THREE.Vector3(-46, 6.1, -15),
+        new THREE.Vector3(-24, 6.1, -15),
+        new THREE.Vector3(-4, 6.1, -15),
+        new THREE.Vector3(16, 6.1, -15),
+        new THREE.Vector3(38, 6.1, -15)
+      ];
+      const wireGeo = new THREE.BufferGeometry().setFromPoints(wirePts);
+      scene.add(new THREE.Line(wireGeo, new THREE.LineBasicMaterial({ color: 0x1a1e24 })));
+
+      // Outskirts Warning Sign at the Field Edge (z=-28, x=2.6) before the forest
+      const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), shedMat);
+      signPost.position.set(2.6, 1.1, -28);
+      scene.add(signPost);
+      const signPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.75, 0.08),
+        new THREE.MeshLambertMaterial({ color: 0xb88428 })
+      );
+      signPlate.position.set(2.6, 1.85, -28);
+      scene.add(signPlate);
+      addInteractable(signPlate, 'Осмотреть дорожный знак', 3.4, () => {
+        audio.playClick(580);
+        showSubtitle('Знак на окраине: «Впереди Лесной массив (600 м). Внимание: по ночам фиксируются аномальные радиосигналы!»');
+      });
+
+      // Decorative Village Birches in yards (keeping the street & meadow open!)
+      const birchCoords = [
+        [-15, 6], [14, 8], [-28, 18], [28, 18], [-48, 12], [48, 12], [-8, 30], [12, 32]
+      ];
+      const bTrunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 3.8, 6);
+      const bTrunkMat = new THREE.MeshLambertMaterial({ map: texBirch });
+      const bCrownGeo = new THREE.DodecahedronGeometry(1.75, 1);
+      const bCrownMat = new THREE.MeshLambertMaterial({ color: 0x2b4a24 });
+      birchCoords.forEach(([bx, bz]) => {
+        const tr = new THREE.Mesh(bTrunkGeo, bTrunkMat);
+        tr.position.set(bx, 1.9, bz);
+        scene.add(tr);
+        const cr = new THREE.Mesh(bCrownGeo, bCrownMat);
+        cr.position.set(bx, 4.3, bz);
+        cr.scale.set(1.0, 1.35, 1.0);
+        scene.add(cr);
+        addCircleCollider(bx, bz, 0.35);
+      });
+    }
+
+    // ==================== 4. FOREST RADIO CAMP (x=-6, z=-84) ====================
+    const RADIO_POS = new THREE.Vector3(-6, 0.6, -84);
     function buildForestCamp() {
       const g = new THREE.Group();
-      g.position.set(-4, 0, -50);
+      g.position.set(-6, 0, -84);
       scene.add(g);
 
       const tent = new THREE.Mesh(
@@ -2316,9 +2899,9 @@
       tent.position.set(-3.2, 1.05, 1.6);
       tent.rotation.y = 0.5;
       g.add(tent);
-      addCircleCollider(-7.2, -48.4, 2.1);
+      addCircleCollider(-9.2, -82.4, 2.1);
 
-      registerWorldLight(-4, 0.85, -50, 0xff5e24, 2.4, 17, { flicker: true });
+      registerWorldLight(-6, 0.85, -84, 0xff5e24, 2.4, 18, { flicker: true });
 
       const embers = new THREE.Mesh(
         new THREE.CylinderGeometry(0.65, 0.9, 0.25, 8),
@@ -2348,7 +2931,7 @@
         new THREE.BoxGeometry(0.42, 0.56, 0.26),
         new THREE.MeshLambertMaterial({ color: 0xc42820, emissive: 0x450906 })
       );
-      gasCan.position.set(-4 + 2.4, 0.32, -50 + 1.5);
+      gasCan.position.set(-6 + 2.4, 0.32, -84 + 1.5);
       scene.add(gasCan);
 
       addInteractable(gasCan, 'Взять канистру с бензином', 3.4, () => {
@@ -2356,11 +2939,11 @@
         gasCan.visible = false;
         audio.playClick(540);
         updateInventoryUI();
-        showSubtitle('Канистра с бензином взята! Можно заправить машину на дороге к западу от дома.');
+        showSubtitle('Канистра с бензином взята! Можно заправить машину на западной окраине деревни.');
         checkObjectiveUpdate();
       });
 
-      const note2Mesh = createNoteMesh(-4 - 1.4, 0.22, -50 - 1.8);
+      const note2Mesh = createNoteMesh(-6 - 1.4, 0.22, -84 - 1.8);
       addInteractable(note2Mesh, 'Взять записку #2', 3.4, () => {
         collectNote(2, 'Записка #2 — Лесной лагерь',
           '«Мы пытались найти источник передачи, но радио оказалось пустышкой. Сигнал не из приёмника — сигнал исходит от существа ростом с сосну. Оно слышит бег за десятки метров, но теряет след, если затаиться в густых кустах с выключенным фонарём.»',
@@ -2368,18 +2951,18 @@
       });
     }
 
-    // ==================== WATCHTOWER (x=-30, z=-42) ====================
+    // ==================== 5. WATCHTOWER (x=-38, z=-74) ====================
     function buildWatchtower() {
       const g = new THREE.Group();
-      g.position.set(-30, 0, -42);
+      g.position.set(-38, 0, -74);
       scene.add(g);
 
       const legGeo = new THREE.BoxGeometry(0.32, 8.2, 0.32);
       [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(([lx, lz]) => {
-        const leg = new THREE.Mesh(legGeo, darkWoodMat);
+        const leg = new THREE.Mesh(legGeo, logDarkMat);
         leg.position.set(lx, 4.1, lz);
         g.add(leg);
-        addCircleCollider(-30 + lx, -42 + lz, 0.45);
+        addCircleCollider(-38 + lx, -74 + lz, 0.45);
       });
 
       const deck = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 4.2), woodMat);
@@ -2393,9 +2976,9 @@
       const beaconBulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3228 }));
       beaconBulb.position.set(0, 11.1, 0);
       g.add(beaconBulb);
-      registerWorldLight(-30, 11.2, -42, 0xff2c22, 2.2, 22, { blink: true });
+      registerWorldLight(-38, 11.2, -74, 0xff2c22, 2.2, 22, { blink: true });
 
-      const crate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 0.9), darkWoodMat);
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 0.9), logDarkMat);
       crate.position.set(0, 0.38, 0);
       g.add(crate);
 
@@ -2403,7 +2986,7 @@
         new THREE.CylinderGeometry(0.14, 0.14, 0.46, 8),
         new THREE.MeshLambertMaterial({ color: 0x3ec9ff, emissive: 0x1680b8 })
       );
-      fuseMesh.position.set(-30 + 0.25, 0.92, -42);
+      fuseMesh.position.set(-38 + 0.25, 0.92, -74);
       fuseMesh.rotation.z = Math.PI / 2;
       scene.add(fuseMesh);
 
@@ -2412,23 +2995,23 @@
         fuseMesh.visible = false;
         audio.playClick(760);
         updateInventoryUI();
-        showSubtitle('Предохранитель найден! Отнеси его к радиовышке на северо-востоке, чтобы запустить глушилку.');
+        showSubtitle('Предохранитель найден! Отнеси его к радиовышке на северо-востоке леса, чтобы запустить глушилку.');
         checkObjectiveUpdate();
       });
 
-      const note3Mesh = createNoteMesh(-30 - 0.3, 0.8, -42 + 0.1);
+      const note3Mesh = createNoteMesh(-38 - 0.3, 0.8, -74 + 0.1);
       addInteractable(note3Mesh, 'Взять записку #3', 3.4, () => {
         collectNote(3, 'Записка #3 — Охотничья вышка',
-          '«Виктор выяснил частоту резонанса — 104.7 МГц. Старая радиовышка на краю леса способна подавить её импульсом. Если вставить предохранитель и включить глушилку, чудовище отступит в чащу, и деревня снова станет тихой.»',
+          '«Виктор выяснил частоту резонанса — 104.7 МГц. Старая радиовышка на северо-востоке леса способна подавить её импульсом. Если вставить предохранитель и включить глушилку, чудовище отступит в чащу, и деревня снова станет тихой.»',
           note3Mesh);
       });
     }
 
-    // ==================== RADIO TOWER / JAMMER (x=26, z=-54) ====================
+    // ==================== 6. RADIO TOWER / JAMMER (x=+34, z=-90) ====================
     let radioBoxLed = null;
     function buildRadioTower() {
       const g = new THREE.Group();
-      g.position.set(26, 0, -54);
+      g.position.set(34, 0, -90);
       scene.add(g);
 
       const rustMat = new THREE.MeshLambertMaterial({ map: texRust });
@@ -2442,25 +3025,25 @@
       );
       bulb.position.set(0, 22.4, 0);
       g.add(bulb);
-      registerWorldLight(26, 22.5, -54, 0xff2020, 3.0, 26, { blink: true });
+      registerWorldLight(34, 22.5, -90, 0xff2020, 3.0, 26, { blink: true });
 
       const box = new THREE.Mesh(
         new THREE.BoxGeometry(1.1, 1.5, 0.8),
         new THREE.MeshLambertMaterial({ color: 0x26313a })
       );
-      box.position.set(26, 0.8, -54 + 2.5);
+      box.position.set(34, 0.8, -90 + 2.5);
       scene.add(box);
 
       const boxLed = new THREE.Mesh(
         new THREE.BoxGeometry(0.28, 0.14, 0.05),
         new THREE.MeshBasicMaterial({ color: 0xff3b30 })
       );
-      boxLed.position.set(26, 1.25, -54 + 2.92);
+      boxLed.position.set(34, 1.25, -90 + 2.92);
       scene.add(boxLed);
       radioBoxLed = boxLed;
 
-      addCircleCollider(26, -54, 2.2);
-      addBoxCollider(25.3, 26.7, -52.1, -50.9);
+      addCircleCollider(34, -90, 2.2);
+      addBoxCollider(33.3, 34.7, -88.1, -86.9);
 
       addInteractable(box, 'Активировать радиоглушилку', 3.6, () => {
         if (gameState.jammerActive) {
@@ -2482,20 +3065,20 @@
             triggerEnding(
               'СЕКРЕТНАЯ КОНЦОВКА • ТИШИНА В ЭФИРЕ',
               'Частота 104.7 МГц подавлена',
-              'Собрав все записи Виктора и запустив глушилку на полную мощность, вы разорвали акустическую ловушку. Искажённый вой Сиреноголового оборвался, и гигантская тень растворилась в глухой чаще. На рассвете Виктор вышел из укрытия — вы спасли не только себя, но и всю деревню.'
+              'Собрав все записи Виктора и запустив глушилку на полную мощность, вы разорвали акустическую ловушку. Искажённый вой Сиреноголового оборвался, и гигантская тень растворилась в глухой чаще. Вы вернулись в деревню — Виктор встретил вас на крыльце: угроза миновала.'
             );
           }, 2600);
         } else {
           sirenHead.stun(14);
-          setObjective('Беги к машине на дороге или собери все 3 записки!');
+          setObjective('Беги к машине в деревне или собери все 3 записки!');
         }
       });
     }
 
-    // ==================== ESCAPE CAR (x=-26, z=-14) ====================
+    // ==================== 7. ESCAPE CAR IN VILLAGE (x=-48, z=-12) ====================
     function buildEscapeCar() {
       const g = new THREE.Group();
-      g.position.set(-26, 0, -14);
+      g.position.set(-48, 0, -12);
       g.rotation.y = Math.PI / 2;
       scene.add(g);
 
@@ -2511,21 +3094,21 @@
       const hlMesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 0.08), new THREE.MeshBasicMaterial({ color: 0xfff1c4 }));
       hlMesh.position.set(0, 0.82, -2.22);
       g.add(hlMesh);
-      registerWorldLight(-23.5, 0.95, -14, 0xfff1c4, 1.9, 17);
+      registerWorldLight(-45.5, 0.95, -12, 0xfff1c4, 1.9, 17, { nightOnly: true });
 
-      addBoxCollider(-28.4, -23.6, -15.4, -12.6);
+      addBoxCollider(-50.4, -45.6, -13.4, -10.6);
 
       addInteractable(body, 'Завести машину и уехать', 4.0, () => {
         if (!gameState.hasGas) {
           audio.playClick(200);
-          showSubtitle('Бак почти пуст! Нужна канистра с бензином — Виктор писал, что оставил её в лесном лагере.');
+          showSubtitle('Бак почти пуст! Нужна канистра с бензином — Виктор говорил, что она в лесном лагере за полем.');
           return;
         }
         audio.playClick(620);
         triggerEnding(
           'КОНЦОВКА 1 • ПОБЕГ ИЗ ДЕРЕВНИ',
           'Рассвет на трассе',
-          'Вы залили бензин, двигатель с надрывом завёлся, и фары выхватили из тумана две уходящие в небо опоры... Машина рванула по грунтовке прочь от проклятого леса. В зеркале заднего вида силуэт растворился в темноте, но в динамиках магнитолы ещё долго шипела чужая частота.'
+          'Вы залили бензин, двигатель с надрывом завёлся, и фары выхватили из темноты пустую деревенскую улицу... Машина рванула по трассе прочь от проклятого леса. Виктор успел прислать напоследок: «Правильно сделал, сосед. Я тут справлюсь.»'
         );
       });
     }
@@ -2541,27 +3124,25 @@
       return mesh;
     }
 
-    // ==================== INSTANCED FOREST & BUSHES (4 DRAW CALLS INSTEAD OF ~530!) ====================
+    // ==================== 8. SEPARATE FOREST ZONE (z < -46) + INSTANCED GRAPHICS ====================
     const windUniform = { value: 0 };
 
-    function buildForest() {
+    function buildForestAndOutskirts() {
       const clearZones = [
-        { x: 0, z: 0, r: 9.5 },
-        { x: 18, z: -2, r: 8.5 },
-        { x: -4, z: -50, r: 7.5 },
-        { x: -30, z: -42, r: 6.5 },
-        { x: 26, z: -54, r: 7.0 },
-        { x: -26, z: -14, r: 7.0 },
-        { x: 0, z: -14, r: 5.5 }
+        { x: -6, z: -84, r: 8.5 },   // Camp
+        { x: -38, z: -74, r: 7.5 },  // Watchtower
+        { x: 34, z: -90, r: 8.0 }    // Radio tower
       ];
 
-      function isClear(x, z) {
+      function isClearForest(x, z) {
+        // Forest starts AFTER the village & meadow buffer (z < -46)
+        if (z > -46) return false;
         for (let i = 0; i < clearZones.length; i++) {
           const c = clearZones[i];
           if (Math.hypot(x - c.x, z - c.z) < c.r) return false;
         }
-        if (z > -17.5 && z < -10.5 && x > -28 && x < 24) return false;
-        if (x > -3.2 && x < 3.2 && z > -50 && z < 4) return false;
+        // Keep main forest dirt road passable
+        if (x > -9.2 && x < 2.2 && z > -86 && z <= -46) return false;
         return true;
       }
 
@@ -2572,11 +3153,11 @@
       };
 
       const treeData = [];
-      for (let i = 0; i < 165; i++) {
-        const x = (rand() - 0.5) * 145;
-        const z = -82 + rand() * 108;
-        if (!isClear(x, z)) continue;
-        const scale = 0.85 + rand() * 0.75;
+      for (let i = 0; i < 245; i++) {
+        const x = (rand() - 0.5) * 155;
+        const z = -132 + rand() * 86; // z in [-132, -46]
+        if (!isClearForest(x, z)) continue;
+        const scale = 0.88 + rand() * 0.82;
         const rotY = rand() * Math.PI * 2;
         treeData.push({ x, z, scale, rotY });
         addCircleCollider(x, z, 0.45 * scale);
@@ -2585,11 +3166,10 @@
       const count = treeData.length;
       const trunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 4.2, 5);
       const trunkMat = new THREE.MeshLambertMaterial({ map: texBark });
-      const crownGeo1 = new THREE.ConeGeometry(2.3, 5.4, 6);
-      const crownGeo2 = new THREE.ConeGeometry(1.75, 4.4, 6);
-      const crownMat = new THREE.MeshLambertMaterial({ color: 0x102214 });
+      const crownGeo1 = new THREE.ConeGeometry(2.35, 5.5, 6);
+      const crownGeo2 = new THREE.ConeGeometry(1.78, 4.5, 6);
+      const crownMat = new THREE.MeshLambertMaterial({ color: 0x112615 });
 
-      // 100% GPU wind sway for instanced pine crowns (0 CPU loop overhead!)
       crownMat.onBeforeCompile = (shader) => {
         shader.uniforms.uWindTime = windUniform;
         shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader;
@@ -2637,19 +3217,21 @@
       crown2Inst.instanceMatrix.needsUpdate = true;
       scene.add(trunkInst, crown1Inst, crown2Inst);
 
-      // Instanced hiding bushes (1 draw call for all 32 bush clusters!)
+      // Hiding bushes in the meadow outskirts and deep forest
       const bushCoords = [
-        [-6, -18], [7, -21], [-10, -32], [6, -34], [-18, -28], [16, -34],
-        [-14, -46], [8, -48], [-22, -39], [18, -49], [-2, -38], [22, -26],
-        [-18, -19], [11, -11], [-12, -55], [14, -56]
+        [-8, -36], [9, -39], [-16, -44], [14, -45],
+        [-10, -54], [8, -56], [-22, -62], [18, -64],
+        [-14, -72], [10, -74], [-28, -68], [24, -78],
+        [-2, -68], [28, -60], [-18, -88], [16, -92],
+        [-30, -84], [22, -98]
       ];
-      const bushGeo = new THREE.DodecahedronGeometry(1.3, 0);
-      const bushMat = new THREE.MeshLambertMaterial({ color: 0x162f19 });
+      const bushGeo = new THREE.DodecahedronGeometry(1.32, 0);
+      const bushMat = new THREE.MeshLambertMaterial({ color: 0x18331c });
       const bushInst = new THREE.InstancedMesh(bushGeo, bushMat, bushCoords.length * 2);
       let bi = 0;
       for (let i = 0; i < bushCoords.length; i++) {
         const [bx, bz] = bushCoords[i];
-        bushes.push({ x: bx, z: bz, r: 1.85 });
+        bushes.push({ x: bx, z: bz, r: 1.88 });
 
         dummy.position.set(bx, 0.72, bz);
         dummy.rotation.set(0, i * 0.7, 0);
@@ -2665,32 +3247,49 @@
       bushInst.instanceMatrix.needsUpdate = true;
       scene.add(bushInst);
 
-      // Lightweight forest spores
+      // Instanced field & forest rocks for extra visual richness (1 draw call!)
+      const rockGeo = new THREE.DodecahedronGeometry(0.65, 0);
+      const rockMat = new THREE.MeshLambertMaterial({ color: 0x454b52 });
+      const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, 45);
+      for (let i = 0; i < 45; i++) {
+        const rx = (rand() - 0.5) * 130;
+        const rz = -125 + rand() * 98;
+        dummy.position.set(rx, 0.25, rz);
+        dummy.rotation.set(rand(), rand(), rand());
+        dummy.scale.set(0.7 + rand() * 1.1, 0.5 + rand() * 0.7, 0.7 + rand() * 1.1);
+        dummy.updateMatrix();
+        rockInst.setMatrixAt(i, dummy.matrix);
+      }
+      rockInst.instanceMatrix.needsUpdate = true;
+      scene.add(rockInst);
+
+      // Forest spores / fireflies
       const dustGeo = new THREE.BufferGeometry();
       const dustPos = [];
-      for (let i = 0; i < 120; i++) {
-        dustPos.push((rand() - 0.5) * 105, 0.6 + rand() * 5.5, -72 + rand() * 88);
+      for (let i = 0; i < 140; i++) {
+        dustPos.push((rand() - 0.5) * 120, 0.6 + rand() * 5.5, -125 + rand() * 95);
       }
       dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustPos, 3));
       scene.add(new THREE.Points(
         dustGeo,
-        new THREE.PointsMaterial({ color: 0xa4d6b0, size: 0.14, transparent: true, opacity: 0.5 })
+        new THREE.PointsMaterial({ color: 0xa4d6b0, size: 0.14, transparent: true, opacity: 0.52 })
       ));
     }
 
     buildPlayerHouse();
     buildViktorHouse();
+    buildVillageHousesAndProps();
     buildForestCamp();
     buildWatchtower();
     buildRadioTower();
     buildEscapeCar();
-    buildForest();
+    buildForestAndOutskirts();
 
     // ==================== SIREN HEAD (FBX + TEXTURES FROM ./models/ + PROCEDURAL FALLBACK) ====================
     class SirenHeadEntity {
       constructor() {
         this.root = new THREE.Group();
-        this.root.position.set(8, 0, -64);
+        this.root.position.set(12, 0, -96);
         scene.add(this.root);
 
         this.mixer = null;
@@ -2700,20 +3299,28 @@
         this.proceduralParts = null;
 
         this.state = 'patrol';
-        this.targetPos = new THREE.Vector3(-6, 0, -48);
+        this.targetPos = new THREE.Vector3(-6, 0, -82);
         this.stunTimer = 0;
         this.searchTimer = 0;
         this.stepAccum = 0;
         this.animClock = 0;
 
-        this.waypoints = [
-          new THREE.Vector3(-4, 0, -52),
-          new THREE.Vector3(16, 0, -44),
-          new THREE.Vector3(-22, 0, -36),
-          new THREE.Vector3(4, 0, -28),
-          new THREE.Vector3(24, 0, -50),
-          new THREE.Vector3(-18, 0, -22),
-          new THREE.Vector3(12, 0, -18)
+        this.nightWaypoints = [
+          new THREE.Vector3(-6, 0, -84),
+          new THREE.Vector3(24, 0, -76),
+          new THREE.Vector3(-32, 0, -68),
+          new THREE.Vector3(4, 0, -56),
+          new THREE.Vector3(32, 0, -88),
+          new THREE.Vector3(-24, 0, -54),
+          new THREE.Vector3(14, 0, -60)
+        ];
+
+        this.dayWaypoints = [
+          new THREE.Vector3(-12, 0, -104),
+          new THREE.Vector3(28, 0, -108),
+          new THREE.Vector3(-36, 0, -96),
+          new THREE.Vector3(8, 0, -114),
+          new THREE.Vector3(36, 0, -94)
         ];
 
         this.buildProceduralFallback();
@@ -2836,12 +3443,11 @@
           const boxScaled = new THREE.Box3().setFromObject(standModel);
           standModel.position.y -= boxScaled.min.y;
 
-          // Fast mobile-friendly Lambert/Phong materials preserving user diffuse textures
           standModel.traverse((child) => {
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = false;
-              child.frustumCulled = false; // prevents skinned mesh pop-out when close
+              child.frustumCulled = false;
               const applyMat = (mat, idxName) => {
                 const nameLower = ((child.name || '') + ' ' + (mat?.name || '') + ' ' + idxName).toLowerCase();
                 const isHead = /head|siren|horn|speaker|megaphone|pole/.test(nameLower);
@@ -2929,18 +3535,17 @@
       }
 
       reset() {
-        this.root.position.set(8, 0, -64);
+        this.root.position.set(12, 0, -96);
         this.state = 'patrol';
         this.stunTimer = 0;
         this.searchTimer = 0;
-        this.targetPos.copy(this.waypoints[0]);
+        this.targetPos.copy(this.nightWaypoints[0]);
         this.playAnim('walk', 1.0);
       }
 
-      update(dt, playerPos, playerInHouse, playerHidden, playerSprinting, flashlightOn) {
+      update(dt, playerPos, playerSafeInVillage, playerHidden, playerSprinting, flashlightOn, dayFactor) {
         const dist = Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
 
-        // Update animation mixer (always when visible/close; throttled slightly if very far in fog)
         if (this.mixer) this.mixer.update(dt);
 
         if (this.state === 'stunned') {
@@ -2949,25 +3554,31 @@
           return dist;
         }
 
-        const detectionRange = playerInHouse
+        // Day vs Night detection sensitivity (during day it stays deeper in woods & less sensitive)
+        const dayPenalty = dayFactor > 0.5 ? 0.65 : 1.0;
+        const detectionRange = playerSafeInVillage
           ? 0
-          : (playerHidden ? (flashlightOn ? 11 : 4.5) : (playerSprinting ? 36 : (flashlightOn ? 27 : 16)));
+          : (playerHidden
+              ? (flashlightOn ? 11 : 4.5)
+              : (playerSprinting ? 36 : (flashlightOn ? 27 : 16)) * dayPenalty);
 
-        if (!playerInHouse && dist < detectionRange) {
+        const activeWaypoints = dayFactor > 0.5 ? this.dayWaypoints : this.nightWaypoints;
+
+        if (!playerSafeInVillage && dist < detectionRange) {
           this.state = 'chase';
           this.targetPos.set(playerPos.x, 0, playerPos.z);
           this.searchTimer = 8.5;
         } else if (this.state === 'chase') {
           this.searchTimer -= dt;
-          if (this.searchTimer <= 0 || playerInHouse) {
+          if (this.searchTimer <= 0 || playerSafeInVillage) {
             this.state = 'investigate';
-            this.searchTimer = 5.0;
+            this.searchTimer = 4.5;
           }
         } else if (this.state === 'investigate') {
           this.searchTimer -= dt;
           if (this.searchTimer <= 0) {
             this.state = 'patrol';
-            this.targetPos.copy(this.waypoints[(Math.random() * this.waypoints.length) | 0]);
+            this.targetPos.copy(activeWaypoints[(Math.random() * activeWaypoints.length) | 0]);
           }
         }
 
@@ -2975,9 +3586,9 @@
         const dz = this.targetPos.z - this.root.position.z;
         const distToTarget = Math.hypot(dx, dz);
 
-        let speed = 3.2;
-        if (this.state === 'chase') speed = 5.75;
-        else if (this.state === 'investigate') speed = 4.1;
+        let speed = dayFactor > 0.5 ? 2.7 : 3.3;
+        if (this.state === 'chase') speed = 5.85;
+        else if (this.state === 'investigate') speed = 4.15;
 
         if (distToTarget > 1.5) {
           const invD = 1 / distToTarget;
@@ -2986,13 +3597,13 @@
           const nextX = this.root.position.x + nx * speed * dt;
           const nextZ = this.root.position.z + nz * speed * dt;
 
-          const insideHouseZone = nextX > -5.5 && nextX < 5.5 && nextZ > -5.2 && nextZ < 5.2;
-          if (!insideHouseZone) {
+          // Siren Head never enters the illuminated village core (z > -27); it hunts in the forest & outskirts!
+          if (nextZ <= -27) {
             this.root.position.x = nextX;
             this.root.position.z = nextZ;
           } else {
             this.state = 'patrol';
-            this.targetPos.set(10, 0, -24);
+            this.targetPos.copy(activeWaypoints[(Math.random() * activeWaypoints.length) | 0]);
           }
 
           const desiredYaw = Math.atan2(nx, nz);
@@ -3026,12 +3637,12 @@
           }
         } else {
           if (this.state === 'patrol') {
-            this.targetPos.copy(this.waypoints[(Math.random() * this.waypoints.length) | 0]);
+            this.targetPos.copy(activeWaypoints[(Math.random() * activeWaypoints.length) | 0]);
           }
           this.playAnim('stand', 1.0);
         }
 
-        if (!playerInHouse && dist < 2.65 && !gameState.ended) {
+        if (!playerSafeInVillage && dist < 2.65 && !gameState.ended) {
           triggerJumpscare();
         }
 
@@ -3041,14 +3652,15 @@
 
     const sirenHead = new SirenHeadEntity();
 
-    // ==================== GAME STATE & UI ====================
+    // ==================== GAME STATE, PHONE ALERTS & UI ====================
     const gameState = {
       running: false,
       paused: false,
       ended: false,
       phoneOpen: false,
       leftHouseOnce: false,
-      sleptUntilDawn: false,
+      talkedToViktor: false,
+      sleptOnce: false,
       hasGas: false,
       hasFuse: false,
       jammerActive: false,
@@ -3057,9 +3669,13 @@
       sprinting: false,
       stamina: 100,
       sensitivity: 1.1,
+      timeMinutes: 168, // Starts at 02:48
       notes: [],
       messages: [],
-      unreadSms: 0
+      alerts: [],
+      unreadSms: 0,
+      unreadAlerts: 0,
+      triggeredAlertIds: new Set()
     };
 
     const hudEl = document.getElementById('hud');
@@ -3073,13 +3689,29 @@
     const objectiveText = document.getElementById('objective-text');
     const staminaBar = document.getElementById('stamina-bar');
     const stealthBadge = document.getElementById('stealth-badge');
+    const timeBadge = document.getElementById('time-badge');
     const fpsBadge = document.getElementById('fps-badge');
     const crosshair = document.getElementById('crosshair');
     const btnInteract = document.getElementById('btn-interact');
     const dangerOverlay = document.getElementById('danger-overlay');
 
+    function formatClock(mins) {
+      const total = Math.floor(mins) % 1440;
+      const hh = String(Math.floor(total / 60)).padStart(2, '0');
+      const mm = String(total % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function getPeriodName(mins) {
+      const h = (mins / 60) % 24;
+      if (h >= 5 && h < 7.5) return 'РАССВЕТ';
+      if (h >= 7.5 && h < 18) return 'ДЕНЬ';
+      if (h >= 18 && h < 21) return 'ЗАКАТ';
+      return 'НОЧЬ';
+    }
+
     let subtitleTimeout = null;
-    function showSubtitle(text, ms = 4800) {
+    function showSubtitle(text, ms = 5200) {
       subtitleBox.textContent = text;
       subtitleBox.classList.add('show');
       clearTimeout(subtitleTimeout);
@@ -3105,36 +3737,59 @@
 
     function checkObjectiveUpdate() {
       if (gameState.hasFuse && !gameState.jammerActive) {
-        setObjective('Вставь предохранитель в радиовышку (северо-восток) или уезжай на машине');
+        setObjective('Вставь предохранитель в радиовышку (северо-восток леса) или уезжай на машине');
       } else if (gameState.hasGas) {
-        setObjective('Заправь машину на дороге (запад) или найди предохранитель на вышке');
+        setObjective('Заправь машину на западной дороге деревни или найди предохранитель на вышке');
       }
     }
 
     const smsToast = document.getElementById('sms-toast');
     let smsToastTimer = null;
 
+    function showBanner(sender, text, isAlert = false) {
+      audio.playSmsChime(isAlert);
+      smsToast.classList.toggle('alert-type', isAlert);
+      document.getElementById('sms-toast-icon').textContent = isAlert ? '🚨' : '💬';
+      document.getElementById('sms-toast-sender').textContent = sender;
+      document.getElementById('sms-toast-text').textContent = text;
+      smsToast.classList.add('show');
+      clearTimeout(smsToastTimer);
+      smsToastTimer = setTimeout(() => smsToast.classList.remove('show'), 5200);
+    }
+
+    function updatePhoneBadges() {
+      const total = gameState.unreadSms + gameState.unreadAlerts;
+      const badge = document.getElementById('phone-badge');
+      badge.textContent = total;
+      badge.classList.toggle('show', total > 0);
+
+      const pSms = document.getElementById('pill-sms');
+      pSms.textContent = gameState.unreadSms;
+      pSms.classList.toggle('show', gameState.unreadSms > 0);
+
+      const pAl = document.getElementById('pill-alerts');
+      pAl.textContent = gameState.unreadAlerts;
+      pAl.classList.toggle('show', gameState.unreadAlerts > 0);
+    }
+
     function pushSms(sender, text, silent = false) {
-      const nowStr = gameState.sleptUntilDawn ? '05:14' : '02:48';
+      const nowStr = formatClock(gameState.timeMinutes);
       gameState.messages.unshift({ sender, text, time: nowStr });
       gameState.unreadSms++;
       renderPhoneSMS();
-      updatePhoneBadge();
-
-      if (!silent) {
-        audio.playSmsChime();
-        document.getElementById('sms-toast-sender').textContent = sender;
-        document.getElementById('sms-toast-text').textContent = text;
-        smsToast.classList.add('show');
-        clearTimeout(smsToastTimer);
-        smsToastTimer = setTimeout(() => smsToast.classList.remove('show'), 4600);
-      }
+      updatePhoneBadges();
+      if (!silent) showBanner(sender, text, false);
     }
 
-    function updatePhoneBadge() {
-      const badge = document.getElementById('phone-badge');
-      badge.textContent = gameState.unreadSms;
-      badge.classList.toggle('show', gameState.unreadSms > 0);
+    function pushAlert(id, source, text, silent = false) {
+      if (gameState.triggeredAlertIds.has(id)) return;
+      gameState.triggeredAlertIds.add(id);
+      const nowStr = formatClock(gameState.timeMinutes);
+      gameState.alerts.unshift({ source, text, time: nowStr });
+      gameState.unreadAlerts++;
+      renderPhoneAlerts();
+      updatePhoneBadges();
+      if (!silent) showBanner(source, text, true);
     }
 
     function renderPhoneSMS() {
@@ -3143,6 +3798,16 @@
         <div class="sms-bubble">
           <div class="from"><span>${m.sender}</span><span>${m.time}</span></div>
           <div class="msg">${m.text}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderPhoneAlerts() {
+      const pane = document.getElementById('pane-alerts');
+      pane.innerHTML = gameState.alerts.map(a => `
+        <div class="sms-bubble alert-card">
+          <div class="from"><span>🚨 ${a.source}</span><span>${a.time}</span></div>
+          <div class="msg">${a.text}</div>
         </div>
       `).join('');
     }
@@ -3163,40 +3828,46 @@
       showSubtitle(`Найдена ${title} (${gameState.notes.length}/3). Прочитать можно в телефоне.`);
     }
 
+    // Sleep until morning (07:30) — Viktor stays completely safe and texts you!
     function triggerSleepBranch() {
-      gameState.sleptUntilDawn = true;
-      bedInteractable.active = false;
       fadeScreen.style.opacity = '1';
       audio.playClick(300);
       setTimeout(() => {
-        scene.background.setHex(0x0b121c);
-        scene.fog.color.setHex(0x101926);
-        scene.fog.density = 0.036;
-        hemiLight.intensity = 0.68;
-        document.getElementById('phone-clock').textContent = '05:14';
+        gameState.sleptOnce = true;
+        gameState.timeMinutes = 7 * 60 + 30; // 07:30 morning!
         fadeScreen.style.opacity = '0';
-        pushSms('Виктор (Сосед)', 'Прости... я не успел добежать к тебе. Оно кружит у леса. Ключевые подсказки на моём крыльце и в лагере. Беги или заглуши вышку!');
-        setObjective('Виктор пропал! Выйди на улицу и осмотри его дом');
-        showSubtitle('05:14. Ты послушался соседа, но проснулся от глухого воя за окном. На телефоне новое СМС...');
-        sirenHead.root.position.set(-14, 0, -34);
-      }, 950);
+
+        pushSms(
+          'Виктор (Сосед)',
+          'Доброе утро! Вижу, ты послушался и не полез ночью в лес — голова на плечах есть. Я у себя заколотился, всё спокойно. Загляни ко мне на веранду, пока светло, обсудим план.'
+        );
+        pushAlert(
+          'morning_sosnovka',
+          'Чат соседней д. Сосновка',
+          'Поисковый отряд нашёл у лесного лагеря только разбитый фонарик пропавшего Алексея Ковалёва. Вглубь чащи спасатели идти боятся — там странный гул...'
+        );
+
+        setObjective('Утро 07:30. Поговори с Виктором у его дома или разведай лес при свете дня');
+        showSubtitle('07:30. Наступило утро. Виктор в порядке и ждёт тебя у своего укреплённого дома!', 5800);
+        sirenHead.root.position.set(-16, 0, -102);
+      }, 900);
     }
 
     // ==================== INTRO STORY SEQUENCE ====================
     const introSteps = [
       {
         label: 'ПРОЛОГ • ПЕРЕЕЗД',
-        text: 'Обстоятельства вынудили тебя оставить шумный город и перебраться в старый дом на краю глухой деревни. Первая ночь казалась удивительно спокойной...',
+        text: 'Обстоятельства вынудили тебя оставить шумный город и перебраться в старый дом на краю деревни Нижние Ключи. Первая ночь казалась удивительно спокойной...',
         sms: false
       },
       {
         label: '02:47 • ГОЛОС В ЛЕСУ',
-        text: 'Ты спокойно спал, пока тишину не нарушил далёкий треск. Где-то в глубине леса, совсем неподалёку, играло старое радио — обрывки музыки, помехи и странный гул.',
+        text: 'Ты спокойно спал, пока тишину не нарушил далёкий треск. Где-то вдалеке в лесу, который начинался за полем неподалёку от деревни, играло старое радио.',
         sms: false
       },
       {
         label: '02:48 • ПРЕДУПРЕЖДЕНИЕ',
-        text: 'Ты уже встал и собирался выйти проверить, кто шумит среди ночи, как вдруг экран телефона вспыхнул в темноте...',
+        text: 'Ты уже встал и собирался идти к лесу, как вдруг экран телефона вспыхнул сообщением от соседа...',
         sms: true
       }
     ];
@@ -3208,7 +3879,7 @@
       document.getElementById('intro-text').textContent = step.text;
       document.getElementById('intro-sms-card').classList.toggle('show', step.sms);
       document.getElementById('btn-intro-next').textContent = idx === introSteps.length - 1 ? 'Очнуться в доме' : 'Далее';
-      if (step.sms) audio.playSmsChime();
+      if (step.sms) audio.playSmsChime(false);
     }
 
     document.getElementById('btn-start-game').addEventListener('click', async () => {
@@ -3234,7 +3905,7 @@
     });
 
     function startGamePlay() {
-      playerHolder.position.set(0, 0, 1.4);
+      playerHolder.position.set(0, 0, 7.4); // Inside player's house at (0, 0, 6)
       playerYaw = 0;
       playerPitch = 0;
       playerHolder.rotation.y = 0;
@@ -3246,7 +3917,8 @@
       gameState.ended = false;
       gameState.phoneOpen = false;
       gameState.leftHouseOnce = false;
-      gameState.sleptUntilDawn = false;
+      gameState.talkedToViktor = false;
+      gameState.sleptOnce = false;
       gameState.hasGas = false;
       gameState.hasFuse = false;
       gameState.jammerActive = false;
@@ -3254,15 +3926,19 @@
       gameState.crouching = false;
       gameState.sprinting = false;
       gameState.stamina = 100;
+      gameState.timeMinutes = 168; // 02:48
       gameState.notes = [];
       gameState.messages = [];
+      gameState.alerts = [];
       gameState.unreadSms = 0;
+      gameState.unreadAlerts = 0;
+      gameState.triggeredAlertIds.clear();
+      viktorTalkIndex = 0;
 
       frontDoorOpen = false;
       if (frontDoorPivot) frontDoorPivot.rotation.y = 0;
       if (frontDoorCollider) frontDoorCollider.enabled = true;
       if (frontDoorInteractable) frontDoorInteractable.label = 'Открыть дверь';
-      if (bedInteractable) bedInteractable.active = true;
       if (radioBoxLed) radioBoxLed.material.color.setHex(0xff3b30);
 
       interactables.forEach(it => {
@@ -3270,20 +3946,21 @@
         if (it.mesh) it.mesh.visible = true;
       });
 
-      scene.background.setHex(0x04070c);
-      scene.fog.color.setHex(0x050910);
-      scene.fog.density = 0.034;
-      hemiLight.intensity = 0.52;
-      document.getElementById('phone-clock').textContent = '02:48';
-      document.getElementById('pane-notes').innerHTML = '<div style="color:#8d9aaa;font-size:13px;">Записок пока нет. Осмотрите дом Виктора, лагерь у радио и охотничью вышку.</div>';
+      document.getElementById('pane-notes').innerHTML = '<div style="color:#8d9aaa;font-size:13px;">Записок пока нет. Загляни к Виктору, в лесной лагерь у радио и на охотничью вышку.</div>';
 
       sirenHead.reset();
       updateInventoryUI();
       syncActionButtons();
       pushSms('Виктор (Сосед)', 'Не иди туда. Завтра всё объясню.', true);
-      setObjective('Послушаться соседа (лечь на кровать) или выйти к радио в лесу');
+      pushAlert(
+        'init_missing',
+        'Чат соседней д. Сосновка',
+        'Внимание! Вечером в соседней Сосновке пропал местный житель Алексей Ковалёв (34 года) — пошёл в сторону леса на странный звук радио и не вернулся.',
+        true
+      );
+      setObjective('Поспать до утра на кровати или выйти в деревню и зайти к Виктору');
       hudEl.classList.add('visible');
-      showSubtitle('Из леса доносится еле слышный треск радио. Можешь лечь спать или открыть дверь и выйти.', 5500);
+      showSubtitle('На телефоне СМС от Виктора и сводка из соседней деревни. Можешь поспать до утра или выйти на улицу.', 5800);
     }
 
     // ==================== ENDINGS & JUMPSCARE ====================
@@ -3305,7 +3982,7 @@
         triggerEnding(
           'КОНЦОВКА 3 • ПОГЛОЩЁН ЧАСТОТОЙ',
           'Радио умолкло',
-          'Оглушительный рёв двух металлических рупоров разорвал ночную тишину. Последнее, что ты услышал перед темнотой — твой собственный голос, повторяемый чужим динамиком в глубине леса. Совет: выключай фонарик и приседай в кустах, когда слышишь сирену рядом.'
+          'Оглушительный рёв двух металлических рупоров разорвал тишину леса. Последнее, что ты услышал перед темнотой — твой собственный голос, повторяемый чужим динамиком в чаще. Совет: разведывай лес днём, а ночью выключай фонарик и приседай в кустах.'
         );
       }, 1150);
     }
@@ -3343,7 +4020,6 @@
       if (joyTouchId !== null) return;
       const t = e.changedTouches[0];
       joyTouchId = t.identifier;
-      // Compute rect ONLY once on touchstart (zero layout reflow during touchmove!)
       const zoneRect = joyZone.getBoundingClientRect();
       const baseW = joyBase.offsetWidth || 114;
       const half = baseW * 0.5;
@@ -3403,7 +4079,6 @@
       joyKnob.style.transform = `translate3d(calc(-50% + ${dx | 0}px), calc(-50% + ${dy | 0}px), 0)`;
     }
 
-    // Touch camera look
     let lookTouchId = null;
     let lastLookX = 0, lastLookY = 0;
     let playerYaw = 0;
@@ -3446,7 +4121,6 @@
     lookZone.addEventListener('touchend', endLook);
     lookZone.addEventListener('touchcancel', endLook);
 
-    // PC fallback controls
     const keys = {};
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
@@ -3471,7 +4145,6 @@
       playerPitch = Math.max(-1.25, Math.min(1.25, playerPitch - dy * sens));
     });
 
-    // Action Buttons
     const btnFlash = document.getElementById('btn-flash');
     const btnCrouch = document.getElementById('btn-crouch');
     const btnSprint = document.getElementById('btn-sprint');
@@ -3516,32 +4189,42 @@
     });
 
     // Phone UI
-    function togglePhone(forceState) {
+    function switchPhoneTab(tabName) {
+      document.querySelectorAll('.phone-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.phone-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + tabName));
+      if (tabName === 'sms') gameState.unreadSms = 0;
+      if (tabName === 'alerts') gameState.unreadAlerts = 0;
+      updatePhoneBadges();
+    }
+
+    function togglePhone(forceState, openTab) {
       if (!gameState.running) return;
       gameState.phoneOpen = typeof forceState === 'boolean' ? forceState : !gameState.phoneOpen;
       phoneModal.classList.toggle('show', gameState.phoneOpen);
       audio.playClick(gameState.phoneOpen ? 820 : 520);
       if (gameState.phoneOpen) {
-        gameState.unreadSms = 0;
-        updatePhoneBadge();
         smsToast.classList.remove('show');
+        if (openTab) switchPhoneTab(openTab);
+        else {
+          gameState.unreadSms = 0;
+          gameState.unreadAlerts = 0;
+          updatePhoneBadges();
+        }
       }
     }
 
     document.getElementById('btn-phone').addEventListener('click', () => togglePhone(true));
     document.getElementById('btn-phone-close').addEventListener('click', () => togglePhone(false));
-    smsToast.addEventListener('click', () => togglePhone(true));
-
-    document.querySelectorAll('.phone-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.phone-tab').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.phone-pane').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
-      });
+    smsToast.addEventListener('click', () => {
+      const isAlert = smsToast.classList.contains('alert-type');
+      togglePhone(true, isAlert ? 'alerts' : 'sms');
     });
 
-    // Pause / Optimization Settings UI
+    document.querySelectorAll('.phone-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchPhoneTab(btn.dataset.tab));
+    });
+
+    // Pause / Settings
     function togglePause(force) {
       if (!gameState.running) return;
       gameState.paused = typeof force === 'boolean' ? force : !gameState.paused;
@@ -3595,10 +4278,10 @@
       fpsOff.classList.add('active'); fpsOn.classList.remove('active');
     });
 
-    // ==================== FAST COLLISION RESOLUTION ====================
+    // ==================== COLLISION RESOLUTION ====================
     function resolveCollisions(pos, radius = 0.45) {
-      pos.x = Math.max(-64, Math.min(64, pos.x));
-      pos.z = Math.max(-72, Math.min(20, pos.z));
+      pos.x = Math.max(-72, Math.min(72, pos.x));
+      pos.z = Math.max(-128, Math.min(44, pos.z));
       const rSq = radius * radius;
 
       for (let i = 0; i < colliders.length; i++) {
@@ -3631,7 +4314,7 @@
       }
     }
 
-    // ==================== RADAR CANVAS DRAWING (THROTTLED) ====================
+    // ==================== RADAR CANVAS DRAWING ====================
     const radarCanvas = document.getElementById('radar-canvas');
     const radarCtx = radarCanvas.getContext('2d');
     const radarDistEl = document.getElementById('radar-dist');
@@ -3648,7 +4331,7 @@
       for (let y = 0; y < h; y += 25) { radarCtx.moveTo(0, y); radarCtx.lineTo(w, y); }
       radarCtx.stroke();
 
-      const threat = Math.max(0, 1 - sirenDist / 48);
+      const threat = Math.max(0, 1 - sirenDist / 52);
       const amp = 10 + threat * 46;
       radarCtx.strokeStyle = threat > 0.45 ? '#ff5147' : '#38c972';
       radarCtx.lineWidth = 2.2;
@@ -3675,27 +4358,27 @@
       radarCtx.lineTo(cx - Math.sin(angleToRadio) * 18, cy - Math.cos(angleToRadio) * 18);
       radarCtx.stroke();
 
-      radarDistEl.textContent = sirenDist < 22 ? 'ОПАСНОСТЬ: ПОМЕХИ РЯДОМ!' : `РАДИО: ~${Math.round(radioDist)} м`;
+      radarDistEl.textContent = sirenDist < 24 ? 'ОПАСНОСТЬ: ПОМЕХИ РЯДОМ!' : `РАДИО: ~${Math.round(radioDist)} м`;
     }
 
-    // ==================== ZERO-ALLOCATION MAIN GAME LOOP (UNLOCKED 60/90/120+ FPS) ====================
+    // ==================== MAIN GAME LOOP ====================
     let prevTime = performance.now();
     let bobPhase = 0;
     let camHeight = 1.68;
     let stepDist = 0;
 
-    // Pre-allocated scratch vectors (zero GC pressure per frame!)
     const tmpDir = new THREE.Vector3();
     const tmpToObj = new THREE.Vector3();
     const tmpCamWorldPos = new THREE.Vector3();
 
-    // Throttlers & DOM dirty-caches
     let audioTimer = 0;
     let interactTimer = 0;
     let staticTimer = 0;
     let radarTimer = 0;
+    let clockUiTimer = 0;
     let lastStaminaScale = -1;
     let lastStealthText = '';
+    let lastClockStr = '';
     let lastDangerStr = '';
     let lastStaticStr = '';
     let lastInteractLabel = '';
@@ -3710,6 +4393,25 @@
       return (rx * rightX + rz * rightZ) / dLen;
     }
 
+    function checkTimedAlerts(curPz) {
+      // MCHS radio interference alert after ~20 in-game mins (03:08)
+      if (gameState.timeMinutes >= 188 && !gameState.sleptOnce) {
+        pushAlert(
+          'mchs_freq',
+          'МЧС • Экстренное оповещение',
+          'В лесном массиве между д. Нижние Ключи и с. Сосновка фиксируются сильные радиопомехи (104.7 МГц) и пропажа человека. Воздержитесь от выхода в лес ночью!'
+        );
+      }
+      // Village chat alert when walking across the field towards the forest
+      if (curPz < -30) {
+        pushAlert(
+          'field_chat',
+          'Чат д. Нижние Ключи',
+          'Кто идёт по полю к лесу — вернитесь! Из соседней Сосновки передали, что пропавший Алексей тоже слышал радио со стороны старой вышки!'
+        );
+      }
+    }
+
     function animate(now) {
       requestAnimationFrame(animate);
       const rawDt = (now - prevTime) * 0.001;
@@ -3717,7 +4419,7 @@
       const dt = rawDt > 0.05 ? 0.05 : (rawDt > 0 ? rawDt : 0.016);
       const t = now * 0.001;
 
-      // FPS counter & Dynamic Resolution Scaler (DRS)
+      // FPS counter & DRS
       perfState.frameCount++;
       perfState.fpsTimer += rawDt;
       if (perfState.fpsTimer >= 0.5) {
@@ -3731,7 +4433,6 @@
         perfState.frameCount = 0;
         perfState.fpsTimer = 0;
 
-        // Adjust DPR smoothly only during active gameplay
         if (perfState.drsEnabled && gameState.running && !gameState.paused && !gameState.phoneOpen && !guardPaused) {
           perfState.drsTimer += 0.5;
           if (perfState.drsTimer >= 1.5) {
@@ -3746,7 +4447,6 @@
         }
       }
 
-      // Single float uniform drives all 165 swaying pine trees on GPU!
       windUniform.value = t;
 
       if (frontDoorPivot) {
@@ -3760,10 +4460,10 @@
       const px = playerHolder.position.x;
       const pz = playerHolder.position.z;
 
-      // Update 2 nearest pooled lights smoothly
-      updatePooledLights(t, px, pz);
-
       if (gameState.running && !gameState.paused && !gameState.phoneOpen && !guardPaused) {
+        // Advance Day-Night Clock (~0.85 in-game minutes per real second -> full 24h cycle ~28 min)
+        gameState.timeMinutes = (gameState.timeMinutes + dt * 0.85) % 1440;
+
         let moveX = joyVector.x;
         let moveZ = joyVector.y;
         if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
@@ -3798,7 +4498,7 @@
           staminaBar.style.transform = `scaleX(${(stamRounded * 0.01).toFixed(2)})`;
         }
 
-        const speed = gameState.crouching ? 2.15 : (wantSprint ? 5.95 : 3.55);
+        const speed = gameState.crouching ? 2.15 : (wantSprint ? 6.0 : 3.65);
 
         playerHolder.rotation.y = playerYaw;
         cameraPitchHolder.rotation.x = playerPitch;
@@ -3814,7 +4514,7 @@
           stepDist += speed * dt;
           if (stepDist > (wantSprint ? 2.05 : 1.8)) {
             stepDist = 0;
-            const indoors = Math.abs(playerHolder.position.x) < 4.1 && Math.abs(playerHolder.position.z) < 3.6;
+            const indoors = Math.abs(playerHolder.position.x) < 4.1 && Math.abs(playerHolder.position.z - 6) < 3.6;
             audio.playFootstep(indoors, wantSprint, gameState.crouching);
           }
         }
@@ -3825,7 +4525,12 @@
 
         const curPx = playerHolder.position.x;
         const curPz = playerHolder.position.z;
-        const inHouse = Math.abs(curPx) < 4.1 && Math.abs(curPz) < 3.6;
+
+        // Zone checks: Player House, Village, Meadow Outskirts, or Forest
+        const inPlayerHouse = Math.abs(curPx) < 4.1 && Math.abs(curPz - 6) < 3.6;
+        const inVillage = curPz > -25;
+        const inMeadow = curPz <= -25 && curPz > -46;
+
         let inBush = false;
         if (gameState.crouching) {
           for (let i = 0; i < bushes.length; i++) {
@@ -3838,10 +4543,18 @@
           }
         }
 
-        const sirenDist = sirenHead.update(dt, playerHolder.position, inHouse, inBush, wantSprint, gameState.flashlightOn);
+        const sirenDist = sirenHead.update(
+          dt,
+          playerHolder.position,
+          inPlayerHouse || inVillage,
+          inBush,
+          wantSprint,
+          gameState.flashlightOn,
+          currentDayFactor
+        );
 
-        // Stealth HUD badge (dirty-checked!)
-        let nextStealth = inHouse ? 'В ДОМЕ' : 'В ЛЕСУ';
+        // Zone & Stealth Badge
+        let nextStealth = inPlayerHouse ? 'В ДОМЕ' : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ'));
         let nextStealthCls = 'stealth-badge';
         if (sirenHead.state === 'chase') {
           nextStealth = 'ОБНАРУЖЕН!';
@@ -3851,7 +4564,7 @@
           nextStealthCls = 'stealth-badge hidden-bush';
         } else if (gameState.crouching) {
           nextStealth = 'КРАДЁТСЯ';
-        } else if (wantSprint) {
+        } else if (wantSprint && !inVillage) {
           nextStealth = 'ШУМНО (БЕГ)';
           nextStealthCls = 'stealth-badge danger';
         }
@@ -3861,7 +4574,20 @@
           stealthBadge.className = nextStealthCls;
         }
 
-        // Danger vignette & zero-allocation CSS static noise
+        // Clock UI & Timed Alerts
+        clockUiTimer += dt;
+        if (clockUiTimer >= 0.4) {
+          clockUiTimer = 0;
+          const cStr = `${formatClock(gameState.timeMinutes)} • ${getPeriodName(gameState.timeMinutes)}`;
+          if (cStr !== lastClockStr) {
+            lastClockStr = cStr;
+            timeBadge.textContent = cStr;
+            document.getElementById('phone-clock').textContent = formatClock(gameState.timeMinutes);
+          }
+          checkTimedAlerts(curPz);
+        }
+
+        // Danger vignette & static noise
         const threat = sirenDist < 28 ? (1 - sirenDist / 28) : 0;
         const dangerStr = threat > 0.01 ? (threat * (0.45 + 0.35 * Math.sin(t * 7))).toFixed(2) : '0';
         if (dangerStr !== lastDangerStr) {
@@ -3884,14 +4610,14 @@
         }
 
         if (gameState.flashlightOn) {
+          const baseFlash = currentDayFactor > 0.6 ? 2.6 : 5.8;
           if (sirenDist < 24 && Math.random() < threat * 0.22) {
             flashlight.intensity = 0.7 + Math.random() * 2.6;
           } else {
-            flashlight.intensity = 5.8;
+            flashlight.intensity = baseFlash;
           }
         }
 
-        // Throttled spatial audio update (~20 Hz)
         audioTimer += dt;
         if (audioTimer >= 0.05) {
           const adt = audioTimer;
@@ -3902,11 +4628,11 @@
             radioDist, calcPan(RADIO_POS.x, RADIO_POS.z, curPx, curPz),
             sirenDist, calcPan(sirenHead.root.position.x, sirenHead.root.position.z, curPx, curPz),
             sirenHead.state,
-            gameState.jammerActive
+            gameState.jammerActive,
+            currentDayFactor
           );
         }
 
-        // Throttled interactable ray/cone check (~15 Hz, zero Vector3 allocations!)
         interactTimer += dt;
         if (interactTimer >= 0.065) {
           interactTimer = 0;
@@ -3943,12 +4669,16 @@
         }
       }
 
+      // Update Day-Night visuals & nearest pooled lights
+      updateDayNightCycle(gameState.timeMinutes, playerHolder.position.x, playerHolder.position.z);
+      updatePooledLights(t, playerHolder.position.x, playerHolder.position.z, currentNightLevel);
+
       if (gameState.phoneOpen) {
         radarTimer += dt;
         if (radarTimer >= 0.05) {
           radarTimer = 0;
-          const sDist = Math.hypot(px - sirenHead.root.position.x, pz - sirenHead.root.position.z);
-          const rDist = Math.hypot(px - RADIO_POS.x, pz - RADIO_POS.z);
+          const sDist = Math.hypot(playerHolder.position.x - sirenHead.root.position.x, playerHolder.position.z - sirenHead.root.position.z);
+          const rDist = Math.hypot(playerHolder.position.x - RADIO_POS.x, playerHolder.position.z - RADIO_POS.z);
           drawRadar(t, sDist, rDist);
         }
       }
@@ -3959,7 +4689,6 @@
       renderer.render(scene, camera);
     }
 
-    // Apply auto-detected tier on boot
     applyQualityPreset(detectDeviceTier());
     checkGuards();
     requestAnimationFrame(animate);

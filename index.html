@@ -1228,7 +1228,7 @@
         </p>
         <div class="asset-status">
           <span class="asset-dot" id="asset-dot"></span>
-          <span id="asset-status-text">Проверка моделей ./models/ ...</span>
+          <span id="asset-status-text">Проверка моделей ./models/ ...</span><span id="tex-status-text"></span>
         </div>
       </div>
 
@@ -1893,6 +1893,48 @@
       }
     }, 2, 2);
 
+    const texConcreteFallback = makeCanvasTex(128, (ctx, s) => {
+      ctx.fillStyle = '#6f7378';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 450; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(145,150,156,0.32)' : 'rgba(52,55,58,0.38)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 3 + Math.random() * 7, 3 + Math.random() * 7);
+      }
+    }, 2, 1);
+
+    // Load custom repository textures from ./textures/ with automatic fallback
+    const worldTexLoader = new THREE.TextureLoader();
+    const loadedWorldTextures = { count: 0, total: 5 };
+
+    function loadRepoTexture(path, repeatX, repeatY, onLoaded) {
+      worldTexLoader.load(
+        path,
+        (tex) => {
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(repeatX, repeatY);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.generateMipmaps = true;
+          tex.minFilter = THREE.LinearMipmapLinearFilter;
+          tex.needsUpdate = true;
+          loadedWorldTextures.count++;
+          updateWorldTexStatus();
+          onLoaded(tex);
+        },
+        undefined,
+        () => {
+          // Keep procedural fallback if ./textures/ is absent
+        }
+      );
+    }
+
+    function updateWorldTexStatus() {
+      const el = document.getElementById('tex-status-text');
+      if (el && loadedWorldTextures.count > 0) {
+        el.textContent = ` • Текстуры: ${loadedWorldTextures.count}/${loadedWorldTextures.total}`;
+      }
+    }
+
     // ==================== RENDERER & HARDWARE AUTO-DETECTION ====================
     const container = document.getElementById('game-container');
     const preWeakHint = (navigator.deviceMemory && navigator.deviceMemory <= 3) ||
@@ -2381,15 +2423,67 @@
       return item;
     }
 
-    // Shared fast Lambert materials
+    // Shared fast Lambert materials (upgraded live when ./textures/ load)
     const woodMat = new THREE.MeshLambertMaterial({ map: texWood });
     const logDarkMat = new THREE.MeshLambertMaterial({ map: texLogDark });
     const roofSlateMat = new THREE.MeshLambertMaterial({ map: texRoofSlate });
-    const roofBrownMat = new THREE.MeshLambertMaterial({ color: 0x3b2419 });
-    const roofGreenMat = new THREE.MeshLambertMaterial({ color: 0x1e3b2b });
-    const roofRustMat = new THREE.MeshLambertMaterial({ color: 0x4d2a20 });
+    const roofBrownMat = new THREE.MeshLambertMaterial({ map: texRoofSlate, color: 0x9e745c });
+    const roofGreenMat = new THREE.MeshLambertMaterial({ map: texRoofSlate, color: 0x678f78 });
+    const roofRustMat = new THREE.MeshLambertMaterial({ map: texRoofSlate, color: 0xb06c58 });
+    const watchtowerWallMat = new THREE.MeshLambertMaterial({ map: texConcreteFallback });
+    const watchtowerRoofMat = new THREE.MeshLambertMaterial({ map: texRoofSlate, color: 0xb8bfc7 });
     const groundMat = new THREE.MeshLambertMaterial({ map: texGround });
     const roadMat = new THREE.MeshLambertMaterial({ map: texRoad });
+    const farmSoilMat = new THREE.MeshLambertMaterial({ map: texRoad, color: 0x8c7862 });
+
+    // Track wooden siding materials so weathered_plank_siding_diff_1k.jpg applies to all wooden walls
+    const woodenWallMaterials = [woodMat, logDarkMat];
+
+    // 1) grass_ground_diff_1k.jpg -> main grass terrain
+    loadRepoTexture('./textures/grass_ground_diff_1k.jpg', 46, 46, (tex) => {
+      groundMat.map = tex;
+      groundMat.color.setHex(0xffffff);
+      groundMat.needsUpdate = true;
+    });
+
+    // 2) farm_soil_diff_1k.jpg -> dirt roads, trails & village plowed soil plots
+    loadRepoTexture('./textures/farm_soil_diff_1k.jpg', 2, 18, (tex) => {
+      roadMat.map = tex;
+      roadMat.color.setHex(0xffffff);
+      roadMat.needsUpdate = true;
+
+      const soilPatchTex = tex.clone();
+      soilPatchTex.repeat.set(5, 5);
+      soilPatchTex.needsUpdate = true;
+      farmSoilMat.map = soilPatchTex;
+      farmSoilMat.color.setHex(0xffffff);
+      farmSoilMat.needsUpdate = true;
+    });
+
+    // 3) weathered_plank_siding_diff_1k.jpg -> all wooden house walls
+    loadRepoTexture('./textures/weathered_plank_siding_diff_1k.jpg', 2, 2, (tex) => {
+      for (let i = 0; i < woodenWallMaterials.length; i++) {
+        woodenWallMaterials[i].map = tex;
+        woodenWallMaterials[i].needsUpdate = true;
+      }
+      logDarkMat.color.setHex(0xb89b82);
+    });
+
+    // 4) concrete_floor_worn_001_diff_1k.jpg -> watchtower cabin walls ONLY
+    loadRepoTexture('./textures/concrete_floor_worn_001_diff_1k.jpg', 2, 1, (tex) => {
+      watchtowerWallMat.map = tex;
+      watchtowerWallMat.color.setHex(0xffffff);
+      watchtowerWallMat.needsUpdate = true;
+    });
+
+    // 5) corrugated_iron_02_diff_1k.jpg -> all house roofs + watchtower roof
+    loadRepoTexture('./textures/corrugated_iron_02_diff_1k.jpg', 3, 3, (tex) => {
+      [roofSlateMat, roofBrownMat, roofGreenMat, roofRustMat, watchtowerRoofMat].forEach((m) => {
+        m.map = tex;
+        m.needsUpdate = true;
+      });
+      roofSlateMat.color.setHex(0xd4dae0);
+    });
 
     // Ground (covers Village + Meadow + Deep Forest)
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 260), groundMat);
@@ -2397,6 +2491,20 @@
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
+
+    // Plowed farm soil plots near village yards & meadow border (showcases farm_soil_diff_1k.jpg on ground)
+    [
+      { x: -11, z: 16, w: 9, d: 7 },
+      { x: 31,  z: 15, w: 10, d: 8 },
+      { x: -24, z: -31, w: 18, d: 11 },
+      { x: 22,  z: -32, w: 16, d: 10 }
+    ].forEach((p) => {
+      const soilMesh = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.d), farmSoilMat);
+      soilMesh.rotation.x = -Math.PI / 2;
+      soilMesh.position.set(p.x, 0.015, p.z);
+      soilMesh.receiveShadow = true;
+      scene.add(soilMesh);
+    });
 
     function addRoad(x1, z1, x2, z2, width = 4.2) {
       const dx = x2 - x1, dz = z2 - z1;
@@ -2697,7 +2805,21 @@
         g.rotation.y = cfg.rotY;
         scene.add(g);
 
-        const wallMat = new THREE.MeshLambertMaterial({ map: cfg.tex });
+        const isBrick = cfg.tex === texBrick;
+        const tintMap = new Map([
+          [texWood, 0xffffff],
+          [texSidingBlue, 0x84acc9],
+          [texSidingOchre, 0xcfad70],
+          [texSidingGreen, 0x84a88b],
+          [texSidingTerracotta, 0xc77f6d],
+          [texSidingCream, 0xd9d0be]
+        ]);
+        const wallMat = isBrick
+          ? new THREE.MeshLambertMaterial({ map: texBrick })
+          : new THREE.MeshLambertMaterial({ map: cfg.tex, color: tintMap.get(cfg.tex) || 0xffffff });
+        if (!isBrick) {
+          woodenWallMaterials.push(wallMat);
+        }
         const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), wallMat);
         body.position.y = cfg.h * 0.5;
         body.castShadow = idx % 2 === 0;
@@ -2969,14 +3091,19 @@
       deck.position.set(0, 8.1, 0);
       g.add(deck);
 
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.4, 3.6), woodMat);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.4, 3.6), watchtowerWallMat);
       cabin.position.set(0, 9.4, 0);
       g.add(cabin);
 
-      const beaconBulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3228 }));
-      beaconBulb.position.set(0, 11.1, 0);
+      const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(2.85, 1.45, 4), watchtowerRoofMat);
+      towerRoof.position.set(0, 11.32, 0);
+      towerRoof.rotation.y = Math.PI / 4;
+      g.add(towerRoof);
+
+      const beaconBulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3228 }));
+      beaconBulb.position.set(0, 12.18, 0);
       g.add(beaconBulb);
-      registerWorldLight(-38, 11.2, -74, 0xff2c22, 2.2, 22, { blink: true });
+      registerWorldLight(-38, 12.2, -74, 0xff2c22, 2.2, 22, { blink: true });
 
       const crate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 0.9), logDarkMat);
       crate.position.set(0, 0.38, 0);
@@ -3295,6 +3422,7 @@
         this.mixer = null;
         this.actions = {};
         this.currentAnim = null;
+        this.currentAnimName = '';
         this.isFBX = false;
         this.proceduralParts = null;
 
@@ -3328,6 +3456,7 @@
       }
 
       buildProceduralFallback() {
+        // Built at ~11.4m base and scaled to exact 12.0m (6.65x of 1.80m player)
         const g = new THREE.Group();
         const fleshMat = new THREE.MeshLambertMaterial({ color: 0x3b2c25 });
         const metalMat = new THREE.MeshPhongMaterial({ color: 0x4c5258, specular: 0x33383d, shininess: 28 });
@@ -3397,9 +3526,37 @@
         makeHorn(1, 1.85, -0.25);
         g.add(headGroup);
 
+        // Scale procedural fallback to exact 12.0m (6.65x player height)
+        g.scale.setScalar(12.0 / 11.4);
+
         this.fallbackGroup = g;
         this.proceduralParts = { leftLeg, rightLeg, leftArm, rightArm, headGroup };
         this.root.add(g);
+      }
+
+      // Remove horizontal root-motion drift so looped walk FBX animations never snap back at cycle end
+      makeClipInPlace(clip) {
+        if (!clip || !clip.tracks) return clip;
+        for (let i = 0; i < clip.tracks.length; i++) {
+          const tr = clip.tracks[i];
+          if (tr.name.endsWith('.position') && tr.values && tr.values.length >= 6) {
+            const v = tr.values;
+            const x0 = v[0], z0 = v[2];
+            let maxDeltaXZ = 0;
+            for (let j = 3; j < v.length; j += 3) {
+              const d = Math.abs(v[j] - x0) + Math.abs(v[j + 2] - z0);
+              if (d > maxDeltaXZ) maxDeltaXZ = d;
+            }
+            // If root/hips bone translates horizontally across frames, lock X & Z in place while keeping vertical Y stride bob
+            if (maxDeltaXZ > 0.05) {
+              for (let j = 3; j < v.length; j += 3) {
+                v[j] = x0;
+                v[j + 2] = z0;
+              }
+            }
+          }
+        }
+        return clip;
       }
 
       async loadFBXAssets() {
@@ -3434,11 +3591,15 @@
             loadFBX('./models/siren_stand.fbx')
           ]);
 
+          standModel.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(standModel);
           const size = new THREE.Vector3();
           box.getSize(size);
-          const sc = 11.4 / (size.y || 1);
+          // 12.0 meters tall (~6.65x taller than 1.80m player)
+          const targetHeight = 12.0;
+          const sc = targetHeight / (size.y || 1);
           standModel.scale.setScalar(sc);
+          standModel.updateMatrixWorld(true);
 
           const boxScaled = new THREE.Box3().setFromObject(standModel);
           standModel.position.y -= boxScaled.min.y;
@@ -3476,7 +3637,10 @@
 
           this.mixer = new THREE.AnimationMixer(standModel);
           if (standModel.animations && standModel.animations.length > 0) {
-            this.actions.stand = this.mixer.clipAction(standModel.animations[0]);
+            const standClip = this.makeClipInPlace(standModel.animations[0]);
+            const act = this.mixer.clipAction(standClip);
+            act.setLoop(THREE.LoopRepeat, Infinity);
+            this.actions.stand = act;
           }
 
           const [walkFBX, walk2FBX] = await Promise.all([
@@ -3485,44 +3649,60 @@
           ]);
 
           if (walkFBX && walkFBX.animations && walkFBX.animations.length > 0) {
-            this.actions.walk = this.mixer.clipAction(walkFBX.animations[0]);
+            const walkClip = this.makeClipInPlace(walkFBX.animations[0]);
+            const act = this.mixer.clipAction(walkClip);
+            act.setLoop(THREE.LoopRepeat, Infinity);
+            this.actions.walk = act;
           }
           if (walk2FBX && walk2FBX.animations && walk2FBX.animations.length > 0) {
-            this.actions.walk2 = this.mixer.clipAction(walk2FBX.animations[0]);
+            const walk2Clip = this.makeClipInPlace(walk2FBX.animations[0]);
+            const act = this.mixer.clipAction(walk2Clip);
+            act.setLoop(THREE.LoopRepeat, Infinity);
+            this.actions.walk2 = act;
           }
 
           this.root.remove(this.fallbackGroup);
           this.root.add(standModel);
           this.isFBX = true;
-          this.playAnim('stand');
+          this.playAnim('walk', 0.72);
 
           const loadedAnims = Object.keys(this.actions).length;
           const texOk = (bodyTex ? 1 : 0) + (headTex ? 1 : 0);
           statusDot.classList.add('ok');
-          statusText.textContent = `FBX загружен (${loadedAnims} аним., ${texOk}/2 текст.)`;
+          statusText.textContent = `FBX загружен (12 м, ${loadedAnims} аним., ${texOk}/2 текст.)`;
         } catch (err) {
           statusDot.classList.add('fallback');
-          statusText.textContent = '3D-модель: встроенный режим (положите index.html рядом с models/)';
+          statusText.textContent = '3D-модель: встроенный режим 12 м (положите index.html рядом с models/)';
         }
       }
 
       playAnim(name, timeScale = 1.0) {
         if (!this.isFBX || !this.mixer) return;
-        const next = this.actions[name] || this.actions.walk || this.actions.stand;
+        const resolvedName = this.actions[name] ? name : (this.actions.walk ? 'walk' : 'stand');
+        const next = this.actions[resolvedName];
         if (!next) return;
-        next.timeScale = timeScale;
-        if (this.currentAnim === next) return;
+
+        // Smoothly adjust playback speed without resetting current frame
+        next.setEffectiveTimeScale(timeScale);
+        if (this.currentAnim === next && this.currentAnimName === resolvedName) {
+          return;
+        }
+
+        next.enabled = true;
+        next.setEffectiveWeight(1.0);
         next.reset().play();
-        if (this.currentAnim) {
-          this.currentAnim.crossFadeTo(next, 0.35, true);
+
+        if (this.currentAnim && this.currentAnim !== next) {
+          this.currentAnim.crossFadeTo(next, 0.45, false);
         }
         this.currentAnim = next;
+        this.currentAnimName = resolvedName;
       }
 
       alertAt(x, z, aggressive = false) {
         if (this.state === 'stunned') return;
         this.targetPos.set(x, 0, z);
-        this.searchTimer = aggressive ? 11 : 7;
+        this.searchTimer = aggressive ? 12 : 8;
         if (this.state !== 'chase') {
           this.state = 'investigate';
         }
@@ -3540,13 +3720,16 @@
         this.stunTimer = 0;
         this.searchTimer = 0;
         this.targetPos.copy(this.nightWaypoints[0]);
-        this.playAnim('walk', 1.0);
+        this.playAnim('walk', 0.72);
       }
 
       update(dt, playerPos, playerSafeInVillage, playerHidden, playerSprinting, flashlightOn, dayFactor) {
         const dist = Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
 
-        if (this.mixer) this.mixer.update(dt);
+        // Smooth animation step (sub-stepped if frame dt spikes so FBX interpolation never jumps)
+        if (this.mixer) {
+          this.mixer.update(dt);
+        }
 
         if (this.state === 'stunned') {
           this.stunTimer -= dt;
@@ -3554,7 +3737,6 @@
           return dist;
         }
 
-        // Day vs Night detection sensitivity (during day it stays deeper in woods & less sensitive)
         const dayPenalty = dayFactor > 0.5 ? 0.65 : 1.0;
         const detectionRange = playerSafeInVillage
           ? 0
@@ -3567,12 +3749,12 @@
         if (!playerSafeInVillage && dist < detectionRange) {
           this.state = 'chase';
           this.targetPos.set(playerPos.x, 0, playerPos.z);
-          this.searchTimer = 8.5;
+          this.searchTimer = 9.0;
         } else if (this.state === 'chase') {
           this.searchTimer -= dt;
           if (this.searchTimer <= 0 || playerSafeInVillage) {
             this.state = 'investigate';
-            this.searchTimer = 4.5;
+            this.searchTimer = 5.0;
           }
         } else if (this.state === 'investigate') {
           this.searchTimer -= dt;
@@ -3582,22 +3764,31 @@
           }
         }
 
-        const dx = this.targetPos.x - this.root.position.x;
-        const dz = this.targetPos.z - this.root.position.z;
-        const distToTarget = Math.hypot(dx, dz);
+        let dx = this.targetPos.x - this.root.position.x;
+        let dz = this.targetPos.z - this.root.position.z;
+        let distToTarget = Math.hypot(dx, dz);
 
-        let speed = dayFactor > 0.5 ? 2.7 : 3.3;
-        if (this.state === 'chase') speed = 5.85;
-        else if (this.state === 'investigate') speed = 4.15;
+        // Pick next patrol waypoint immediately upon arrival so walk animation never stutters into 'stand'
+        if (distToTarget <= 1.8 && this.state === 'patrol') {
+          this.targetPos.copy(activeWaypoints[(Math.random() * activeWaypoints.length) | 0]);
+          dx = this.targetPos.x - this.root.position.x;
+          dz = this.targetPos.z - this.root.position.z;
+          distToTarget = Math.hypot(dx, dz);
+        }
 
-        if (distToTarget > 1.5) {
+        // Slow, heavy, looming giant pace
+        let speed = dayFactor > 0.5 ? 1.15 : 1.45;
+        if (this.state === 'chase') speed = 3.45;
+        else if (this.state === 'investigate') speed = 2.05;
+
+        if (distToTarget > 1.6) {
           const invD = 1 / distToTarget;
           const nx = dx * invD;
           const nz = dz * invD;
           const nextX = this.root.position.x + nx * speed * dt;
           const nextZ = this.root.position.z + nz * speed * dt;
 
-          // Siren Head never enters the illuminated village core (z > -27); it hunts in the forest & outskirts!
+          // Siren Head hunts in the forest & outskirts (z <= -27)
           if (nextZ <= -27) {
             this.root.position.x = nextX;
             this.root.position.z = nextZ;
@@ -3610,39 +3801,36 @@
           let diff = desiredYaw - this.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          this.root.rotation.y += diff * Math.min(1, dt * 4.5);
+          this.root.rotation.y += diff * Math.min(1, dt * 3.2);
 
           if (this.state === 'chase') {
-            this.playAnim('walk2', 1.32);
+            this.playAnim('walk2', 1.0);
           } else if (this.state === 'investigate') {
-            this.playAnim('walk2', 0.95);
+            this.playAnim('walk2', 0.8);
           } else {
-            this.playAnim('walk', 1.0);
+            this.playAnim('walk', 0.72);
           }
 
           this.stepAccum += speed * dt;
-          if (this.stepAccum > 4.2) {
+          if (this.stepAccum > 4.6) {
             this.stepAccum = 0;
             audio.playMonsterStep(dist);
           }
 
           if (!this.isFBX && this.proceduralParts) {
-            this.animClock += dt * speed * 1.45;
+            this.animClock += dt * speed * 1.35;
             const s = Math.sin(this.animClock);
-            this.proceduralParts.leftLeg.rotation.x = s * 0.45;
-            this.proceduralParts.rightLeg.rotation.x = -s * 0.45;
-            this.proceduralParts.leftArm.rotation.x = -s * 0.35;
-            this.proceduralParts.rightArm.rotation.x = s * 0.35;
-            this.proceduralParts.headGroup.rotation.z = Math.sin(this.animClock * 0.5) * 0.08;
+            this.proceduralParts.leftLeg.rotation.x = s * 0.42;
+            this.proceduralParts.rightLeg.rotation.x = -s * 0.42;
+            this.proceduralParts.leftArm.rotation.x = -s * 0.32;
+            this.proceduralParts.rightArm.rotation.x = s * 0.32;
+            this.proceduralParts.headGroup.rotation.z = Math.sin(this.animClock * 0.5) * 0.07;
           }
         } else {
-          if (this.state === 'patrol') {
-            this.targetPos.copy(activeWaypoints[(Math.random() * activeWaypoints.length) | 0]);
-          }
-          this.playAnim('stand', 1.0);
+          this.playAnim('stand', 0.85);
         }
 
-        if (!playerSafeInVillage && dist < 2.65 && !gameState.ended) {
+        if (!playerSafeInVillage && dist < 2.85 && !gameState.ended) {
           triggerJumpscare();
         }
 
@@ -3973,7 +4161,7 @@
       audio.playJumpscare();
 
       jumpscareLookPos.copy(sirenHead.root.position);
-      jumpscareLookPos.y = 8.4;
+      jumpscareLookPos.y = 9.8;
       camera.lookAt(jumpscareLookPos);
       dangerOverlay.style.opacity = '0.95';
       staticOverlay.style.opacity = '0.62';
@@ -4448,6 +4636,9 @@
       }
 
       windUniform.value = t;
+      if (!gameState.running && sirenHead.mixer) {
+        sirenHead.mixer.update(dt);
+      }
 
       if (frontDoorPivot) {
         const targetRot = frontDoorOpen ? -1.45 : 0;

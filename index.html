@@ -1054,6 +1054,104 @@
       color: #c7d1dc;
     }
 
+    
+    /* ==================== LOADING OVERLAY (THREE.LoadingManager) ==================== */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: radial-gradient(circle at 50% 42%, rgba(88, 16, 14, 0.28), #040608 72%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-t)) calc(20px + var(--safe-r)) calc(16px + var(--safe-b)) calc(20px + var(--safe-l));
+      transition: opacity 0.45s ease;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-card {
+      width: min(500px, 88vw);
+      background: rgba(10, 14, 20, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
+    }
+
+    .loading-kicker {
+      font-size: 10px;
+      letter-spacing: 2.6px;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .loading-title {
+      font-size: clamp(20px, 5vh, 30px);
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #fff;
+      line-height: 1.08;
+    }
+
+    .loading-bar-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    #loading-bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b8241c, #e86b3a, #f2b749);
+      transition: width 0.18s ease-out;
+    }
+
+    .loading-meta {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #b4c0ce;
+    }
+
+    #loading-pct {
+      font-weight: 800;
+      color: #ffd37d;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+    }
+
+    #loading-file {
+      max-width: 74%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #8f9ead;
+      font-size: 11px;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.42;
+      filter: grayscale(0.65);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
     /* ==================== MANDATORY LANDSCAPE & FULLSCREEN GUARDS ==================== */
     #rotate-overlay {
       position: fixed;
@@ -1216,6 +1314,22 @@
     </div>
   </div>
 
+    <!-- Loading Screen (THREE.LoadingManager) -->
+  <div id="loading-screen">
+    <div class="loading-card">
+      <div class="loading-kicker">3D Хоррор • Загрузка мира</div>
+      <div class="loading-title">СИРЕНОГОЛОВЫЙ: ЧАСТОТА ЛЕСА</div>
+      <div class="loading-bar-track">
+        <div id="loading-bar-fill"></div>
+      </div>
+      <div class="loading-meta">
+        <span id="loading-file">Подготовка ресурсов...</span>
+        <span id="loading-pct">0%</span>
+      </div>
+      <button class="btn-primary" id="btn-loading-play" disabled style="max-width:280px;">Загрузка...</button>
+    </div>
+  </div>
+
   <!-- Title Screen -->
   <div id="title-screen" class="overlay-screen show">
     <div class="title-layout">
@@ -1232,7 +1346,7 @@
       </div>
 
       <div class="title-card">
-        <button class="btn-primary" id="btn-start-game">Начать игру</button>
+        <button class="btn-primary" id="btn-start-game" disabled>Загрузка...</button>
         <div class="controls-mini">
           <div><b>Деревня (12 домов)</b>Свет фонарей и сосед Виктор</div>
           <div><b>Лес за полем</b>Опушка, лагерь и вышка</div>
@@ -1387,6 +1501,67 @@
     import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    // ==================== CENTRAL THREE.LoadingManager (0% -> 100%) ====================
+    const loadingScreenEl = document.getElementById('loading-screen');
+    const loadingBarFill = document.getElementById('loading-bar-fill');
+    const loadingPctEl = document.getElementById('loading-pct');
+    const loadingFileEl = document.getElementById('loading-file');
+    const btnLoadingPlay = document.getElementById('btn-loading-play');
+    const btnTitleStart = document.getElementById('btn-start-game');
+
+    let loadingCompleted = false;
+    let loadingMaxPct = 0;
+
+    function finishLoadingUI(noteText) {
+      if (loadingCompleted) return;
+      loadingCompleted = true;
+      loadingMaxPct = 100;
+      if (loadingBarFill) loadingBarFill.style.width = '100%';
+      if (loadingPctEl) loadingPctEl.textContent = '100%';
+      if (loadingFileEl) loadingFileEl.textContent = noteText || 'Все модели и текстуры загружены';
+      if (btnLoadingPlay) {
+        btnLoadingPlay.disabled = false;
+        btnLoadingPlay.textContent = 'Играть';
+      }
+      if (btnTitleStart) {
+        btnTitleStart.disabled = false;
+        btnTitleStart.textContent = 'Начать игру';
+      }
+    }
+
+    const gameLoadingManager = new THREE.LoadingManager();
+    gameLoadingManager.onStart = (url, itemsLoaded, itemsTotal) => {
+      if (loadingFileEl && url) {
+        const shortName = url.split('/').pop();
+        loadingFileEl.textContent = `Загрузка: ${shortName}`;
+      }
+    };
+    gameLoadingManager.onProgress = (url, itemsLoaded, itemsTotal) => {
+      if (loadingCompleted) return;
+      const rawPct = itemsTotal > 0 ? Math.round((itemsLoaded / itemsTotal) * 100) : 0;
+      // Keep progress bar strictly monotonic even when GLTF discovers extra textures mid-load
+      loadingMaxPct = Math.max(loadingMaxPct, Math.min(99, rawPct));
+      if (loadingBarFill) loadingBarFill.style.width = `${loadingMaxPct}%`;
+      if (loadingPctEl) loadingPctEl.textContent = `${loadingMaxPct}%`;
+      if (loadingFileEl && url) {
+        const shortName = url.split('/').pop();
+        loadingFileEl.textContent = `Загрузка (${itemsLoaded}/${itemsTotal}): ${shortName}`;
+      }
+    };
+    gameLoadingManager.onLoad = () => {
+      finishLoadingUI('Готово к запуску');
+    };
+    gameLoadingManager.onError = (url) => {
+      console.warn('Asset failed to load:', url);
+    };
+
+    // Safety fallback so ultra-slow mobile VPN never permanently locks the Play button
+    setTimeout(() => {
+      if (!loadingCompleted) {
+        finishLoadingUI('Готово (остальные ассеты догружаются)');
+      }
+    }, 35000);
 
     // ==================== FULLSCREEN & ORIENTATION ENFORCEMENT ====================
     const rotateOverlay = document.getElementById('rotate-overlay');
@@ -2043,36 +2218,31 @@
       }
     }
 
-    // Load custom repository textures from ./textures/ with automatic mobile downscaling & fallback
-    const worldTexLoader = new THREE.TextureLoader();
+    // Load custom repository textures from ./textures/ via gameLoadingManager + mobile downscaling
+    const worldTexLoader = new THREE.TextureLoader(gameLoadingManager);
     const loadedWorldTextures = { count: 0, total: 9 };
 
     function loadRepoTexture(path, repeatX, repeatY, onLoaded, isColor = true) {
-      setTimeout(() => {
-        worldTexLoader.load(
-          path,
-          (rawTex) => {
-            rawTex.wrapS = THREE.RepeatWrapping;
-            rawTex.wrapT = THREE.RepeatWrapping;
-            rawTex.repeat.set(repeatX, repeatY);
-            if (isColor) {
-              rawTex.colorSpace = THREE.SRGBColorSpace;
-            }
-            // Downscale 1K textures to 512px on mobile for 4x lower GPU memory bandwidth
-            const tex = downscaleTexture(rawTex, 512, isColor);
-            tex.generateMipmaps = true;
-            tex.minFilter = THREE.LinearMipmapLinearFilter;
-            tex.needsUpdate = true;
-            loadedWorldTextures.count++;
-            updateWorldTexStatus();
-            onLoaded(tex);
-          },
-          undefined,
-          () => {
-            // Keep procedural fallback if ./textures/ is absent
+      worldTexLoader.load(
+        path,
+        (rawTex) => {
+          rawTex.wrapS = THREE.RepeatWrapping;
+          rawTex.wrapT = THREE.RepeatWrapping;
+          rawTex.repeat.set(repeatX, repeatY);
+          if (isColor) {
+            rawTex.colorSpace = THREE.SRGBColorSpace;
           }
-        );
-      }, 450);
+          const tex = downscaleTexture(rawTex, 512, isColor);
+          tex.generateMipmaps = true;
+          tex.minFilter = THREE.LinearMipmapLinearFilter;
+          tex.needsUpdate = true;
+          loadedWorldTextures.count++;
+          updateWorldTexStatus();
+          onLoaded(tex);
+        },
+        undefined,
+        () => {}
+      );
     }
 
     function updateWorldTexStatus() {
@@ -2406,6 +2576,7 @@
         if (btn) btn.classList.toggle('active', k === key);
       });
       if (typeof updateVisibleFirTrees === 'function') updateVisibleFirTrees(playerHolder.position.x, playerHolder.position.z, playerYaw || 0, true);
+      if (typeof updateVisibleVegetation === 'function') updateVisibleVegetation(playerHolder.position.x, playerHolder.position.z, playerYaw || 0, true);
       const hint = document.getElementById('device-tier-hint');
       if (hint) hint.textContent = `Авто-профиль: ${p.label} • Авто-разрешение ${perfState.drsEnabled ? 'ВКЛ' : 'ВЫКЛ'}`;
     }
@@ -2814,15 +2985,178 @@
       nightstand.position.set(-0.7, 0.6, 2.6);
       g.add(nightstand);
 
-      const table = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.85, 1.1), logDarkMat);
-      table.position.set(2.4, 0.65, 1.5);
-      g.add(table);
-
+      // Exterior & interior window glow on front-left and front-right walls
       const win1 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshBasicMaterial({ color: 0xf0a848 }));
       win1.position.set(-2.5, 1.85, -3.76);
       win1.rotation.y = Math.PI;
       g.add(win1);
       nightOnlyVisuals.push({ mesh: win1, onColor: 0xf0a848, offColor: 0x2f4359 });
+
+      // Window right beside the dining table (front-right wall, x = +2.35, z = -3.45 inside & -3.76 outside)
+      const win2Out = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.12), new THREE.MeshBasicMaterial({ color: 0xf0a848 }));
+      win2Out.position.set(2.35, 1.85, -3.76);
+      win2Out.rotation.y = Math.PI;
+      g.add(win2Out);
+      nightOnlyVisuals.push({ mesh: win2Out, onColor: 0xf0a848, offColor: 0x2f4359 });
+
+      const win2InFrame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 1.28, 0.06), logDarkMat);
+      win2InFrame.position.set(2.35, 1.85, -3.45);
+      g.add(win2InFrame);
+      const win2InGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.08), new THREE.MeshBasicMaterial({ color: 0x1a2838 }));
+      win2InGlass.position.set(2.35, 1.85, -3.41);
+      g.add(win2InGlass);
+      nightOnlyVisuals.push({ mesh: win2InGlass, onColor: 0x1a2838, offColor: 0x7ea2c7 });
+
+      // Detailed Player House Interior Group (distance-culled when > 26m away for 60 FPS)
+      window.playerHouseInteriorGroup = new THREE.Group();
+      g.add(window.playerHouseInteriorGroup);
+
+      // Local floor surface inside player house is y = 0.25
+      const houseFloorY = 0.25;
+      const tableLocalX = 2.35;
+      const tableLocalZ = -2.25; // Right beside the front-right window!
+      let exactTableTopY = houseFloorY + 0.78;
+      const tableTopItems = [];
+
+      // Fallback wooden table until dining_table_1k.gltf loads
+      const fallbackTable = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.78, 0.95), logDarkMat);
+      fallbackTable.position.set(tableLocalX, houseFloorY + 0.39, tableLocalZ);
+      window.playerHouseInteriorGroup.add(fallbackTable);
+
+      function snapTableTopItems() {
+        for (let i = 0; i < tableTopItems.length; i++) {
+          tableTopItems[i].position.y = exactTableTopY + 0.003;
+        }
+      }
+
+      // 1) models/dining_table_1k.gltf — wooden dining table next to the window
+      loadMergedGltfBuckets('models/dining_table_1k.gltf', {
+        targetHeight: 0.78,
+        maxTrisPerPart: 2200,
+        texMaxDim: 512,
+        fallbackColor: 0x6b4b32
+      }, (parts, box, size) => {
+        window.playerHouseInteriorGroup.remove(fallbackTable);
+        const tableGroup = new THREE.Group();
+        parts.forEach((p) => {
+          const m = new THREE.Mesh(p.geo, p.mat);
+          m.castShadow = false;
+          m.receiveShadow = true;
+          tableGroup.add(m);
+        });
+        // Rotate so longer side runs along X parallel to the window wall
+        if (size.z > size.x) {
+          tableGroup.rotation.y = Math.PI / 2;
+        }
+        tableGroup.position.set(tableLocalX, houseFloorY, tableLocalZ);
+        window.playerHouseInteriorGroup.add(tableGroup);
+
+        // Exact Box3 tabletop surface height so tabletop props never float or sink!
+        tableGroup.updateMatrixWorld(true);
+        const worldBox = new THREE.Box3().setFromObject(tableGroup);
+        exactTableTopY = worldBox.max.y;
+        snapTableTopItems();
+      });
+
+      // 2) models/wall_clock_1k.gltf — hung flush on the right wooden wall inside the house
+      loadMergedGltfBuckets('models/wall_clock_1k.gltf', {
+        targetMaxDim: 0.42,
+        maxTrisPerPart: 1600,
+        texMaxDim: 512,
+        fallbackColor: 0xd9d2c4
+      }, (parts, box, size) => {
+        const clockGroup = new THREE.Group();
+        parts.forEach((p) => {
+          const m = new THREE.Mesh(p.geo, p.mat);
+          m.castShadow = false;
+          m.receiveShadow = false;
+          clockGroup.add(m);
+        });
+        // Center clock vertically around its middle so hanging height is exact
+        const cy = (box.min.y + box.max.y) * 0.5;
+        clockGroup.children.forEach((c) => { c.position.y -= cy; });
+        // Orient thin face axis perpendicular to right wall (inner surface x = 3.96, facing -X into room)
+        const thinDepth = Math.min(size.x, size.z);
+        if (size.z <= size.x) {
+          clockGroup.rotation.y = -Math.PI / 2;
+        }
+        clockGroup.position.set(3.95 - thinDepth * 0.5, 2.15, 0.35);
+        window.playerHouseInteriorGroup.add(clockGroup);
+      });
+
+      // 3) models/portable_searchlight_1k.gltf — placed neatly on the right side of the dining table
+      loadMergedGltfBuckets('models/portable_searchlight_1k.gltf', {
+        targetMaxDim: 0.28,
+        maxTrisPerPart: 2000,
+        texMaxDim: 512,
+        fallbackColor: 0x3b4248
+      }, (parts) => {
+        const item = new THREE.Group();
+        parts.forEach((p) => {
+          const m = new THREE.Mesh(p.geo, p.mat);
+          m.castShadow = false;
+          item.add(m);
+        });
+        item.position.set(tableLocalX + 0.42, exactTableTopY + 0.003, tableLocalZ - 0.12);
+        item.rotation.y = -0.55;
+        window.playerHouseInteriorGroup.add(item);
+        tableTopItems.push(item);
+        snapTableTopItems();
+      });
+
+      // 4) models/vintage_binocular_1k.gltf — placed neatly in the center-left of the dining table
+      loadMergedGltfBuckets('models/vintage_binocular_1k.gltf', {
+        targetMaxDim: 0.20,
+        maxTrisPerPart: 1800,
+        texMaxDim: 512,
+        fallbackColor: 0x26292e
+      }, (parts) => {
+        const item = new THREE.Group();
+        parts.forEach((p) => {
+          const m = new THREE.Mesh(p.geo, p.mat);
+          m.castShadow = false;
+          item.add(m);
+        });
+        item.position.set(tableLocalX - 0.38, exactTableTopY + 0.003, tableLocalZ + 0.12);
+        item.rotation.y = 0.42;
+        window.playerHouseInteriorGroup.add(item);
+        tableTopItems.push(item);
+        snapTableTopItems();
+      });
+
+      // 5) models/service_pistol_1k.gltf — placed neatly on the dining table (realistic ~22cm size, resting on surface)
+      loadMergedGltfBuckets('models/service_pistol_1k.gltf', {
+        targetMaxDim: 0.22,
+        maxTrisPerPart: 1800,
+        texMaxDim: 512,
+        fallbackColor: 0x2b2e33
+      }, (parts, box, size) => {
+        const item = new THREE.Group();
+        parts.forEach((p) => {
+          const m = new THREE.Mesh(p.geo, p.mat);
+          m.castShadow = false;
+          item.add(m);
+        });
+        // If pistol was exported standing upright (height > thickness), lay it flat on its side on the table
+        if (size.y > Math.min(size.x, size.z) * 1.6) {
+          if (size.z <= size.x) {
+            item.rotation.x = Math.PI / 2;
+          } else {
+            item.rotation.z = Math.PI / 2;
+          }
+          // Recompute Box3 after laying flat so lowest point sits flush at y = 0 inside wrapper!
+          item.updateMatrixWorld(true);
+          const laidBox = new THREE.Box3().setFromObject(item);
+          item.position.y -= laidBox.min.y;
+        }
+        const wrapper = new THREE.Group();
+        wrapper.add(item);
+        wrapper.position.set(tableLocalX + 0.02, exactTableTopY + 0.003, tableLocalZ + 0.18);
+        wrapper.rotation.y = -0.35;
+        window.playerHouseInteriorGroup.add(wrapper);
+        tableTopItems.push(wrapper);
+        snapTableTopItems();
+      });
 
       frontDoorPivot = new THREE.Group();
       frontDoorPivot.position.set(-0.88, 0.25, -3.6);
@@ -2844,7 +3178,7 @@
       addBoxCollider(-4.4, -0.95, 6 - 3.9, 6 - 3.3);
       addBoxCollider(0.95, 4.4, 6 - 3.9, 6 - 3.3);
       addBoxCollider(-3.55, -1.25, 6 + 0.25, 6 + 3.0);
-      addBoxCollider(1.45, 3.35, 6 + 0.85, 6 + 2.15);
+      addBoxCollider(1.50, 3.20, 6 - 2.85, 6 - 1.65);
       frontDoorCollider = addBoxCollider(-0.95, 0.95, 6 - 3.85, 6 - 3.35);
 
       frontDoorInteractable = addInteractable(doorMesh, 'Открыть дверь', 3.4, () => {
@@ -3122,7 +3456,172 @@
       return out;
     }
 
-    const sharedGltfLoader = new GLTFLoader();
+    const sharedGltfLoader = new GLTFLoader(gameLoadingManager);
+
+    // Reusable helper: extracts & merges GLTF meshes grouped by material, normalizes scale/pivot via Box3,
+    // decimates high-poly geometry for 60 FPS mobile, and downscales textures.
+    function loadMergedGltfBuckets(path, opts, onReady) {
+      sharedGltfLoader.load(
+        path,
+        (gltf) => {
+          gltf.scene.updateMatrixWorld(true);
+          const bucketMap = new Map();
+          const buckets = [];
+
+          const pushGeom = (geom, mat) => {
+            const key = mat ? (mat.name || mat.uuid) : '__default';
+            let b = bucketMap.get(key);
+            if (!b) {
+              b = { geoms: [], mat: mat || null };
+              bucketMap.set(key, b);
+              buckets.push(b);
+            }
+            b.geoms.push(geom);
+          };
+
+          gltf.scene.traverse((child) => {
+            if (!child.isMesh || !child.geometry) return;
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            const groups = (child.geometry.groups && child.geometry.groups.length > 0)
+              ? child.geometry.groups
+              : [{ start: 0, count: Infinity, materialIndex: 0 }];
+
+            const full = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
+            full.applyMatrix4(child.matrixWorld);
+            if (!full.attributes.normal) full.computeVertexNormals();
+            if (!full.attributes.uv) {
+              const vc = full.attributes.position.count;
+              full.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
+            }
+            for (const attrName of Object.keys(full.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                full.deleteAttribute(attrName);
+              }
+            }
+
+            if (groups.length === 1) {
+              pushGeom(full, mats[groups[0].materialIndex] || mats[0]);
+            } else {
+              const posArr = full.attributes.position.array;
+              const normArr = full.attributes.normal.array;
+              const uvArr = full.attributes.uv.array;
+              const totalVerts = full.attributes.position.count;
+              for (let gi = 0; gi < groups.length; gi++) {
+                const grp = groups[gi];
+                const start = grp.start;
+                const end = Math.min(totalVerts, grp.start + grp.count);
+                if (end - start <= 0) continue;
+                const sub = new THREE.BufferGeometry();
+                sub.setAttribute('position', new THREE.BufferAttribute(posArr.slice(start * 3, end * 3), 3));
+                sub.setAttribute('normal', new THREE.BufferAttribute(normArr.slice(start * 3, end * 3), 3));
+                sub.setAttribute('uv', new THREE.BufferAttribute(uvArr.slice(start * 2, end * 2), 2));
+                pushGeom(sub, mats[grp.materialIndex] || mats[0]);
+              }
+              full.dispose();
+            }
+          });
+
+          if (buckets.length === 0) return;
+
+          const totalBox = new THREE.Box3();
+          const mergedParts = [];
+
+          for (let i = 0; i < buckets.length; i++) {
+            const b = buckets[i];
+            const rawMerged = b.geoms.length === 1 ? b.geoms[0] : mergeGeometries(b.geoms, false);
+            if (b.geoms.length > 1) b.geoms.forEach((g) => g.dispose());
+            if (!rawMerged) continue;
+
+            let geo = rawMerged;
+            if (opts.maxTrisPerPart) {
+              geo = opts.isFoliage
+                ? decimateFoliageGeometry(rawMerged, opts.maxTrisPerPart)
+                : decimateGeometry(rawMerged, opts.maxTrisPerPart);
+              if (geo !== rawMerged) rawMerged.dispose();
+            }
+
+            geo.computeBoundingBox();
+            totalBox.union(geo.boundingBox);
+            mergedParts.push({ geo, srcMat: b.mat });
+          }
+
+          if (mergedParts.length === 0) return;
+
+          const rawSize = new THREE.Vector3();
+          totalBox.getSize(rawSize);
+          const centerX = (totalBox.min.x + totalBox.max.x) * 0.5;
+          const centerZ = (totalBox.min.z + totalBox.max.z) * 0.5;
+          const minY = totalBox.min.y;
+
+          let sc = 1.0;
+          if (opts.targetHeight) {
+            sc = opts.targetHeight / Math.max(0.0001, rawSize.y);
+          } else if (opts.targetMaxDim) {
+            sc = opts.targetMaxDim / Math.max(0.0001, rawSize.x, rawSize.y, rawSize.z);
+          }
+
+          const finalParts = mergedParts.map((part) => {
+            part.geo.translate(-centerX, -minY, -centerZ);
+            part.geo.scale(sc, sc, sc);
+            part.geo.computeBoundingBox();
+
+            const srcMat = part.srcMat;
+            let mapTex = (srcMat && srcMat.map)
+              ? downscaleTexture(srcMat.map, opts.texMaxDim || 512, true)
+              : null;
+            if (mapTex) mapTex.colorSpace = THREE.SRGBColorSpace;
+
+            const matParams = {
+              map: mapTex,
+              color: mapTex ? 0xffffff : ((srcMat && srcMat.color) ? srcMat.color.getHex() : (opts.fallbackColor || 0x888888))
+            };
+
+            if (opts.isFoliage) {
+              // Strict fog-safe foliage/grass settings (no white squares in fog!)
+              matParams.alphaTest = 0.5;
+              matParams.transparent = false;
+              matParams.depthWrite = true;
+              matParams.side = THREE.DoubleSide;
+            }
+
+            const finalMat = new THREE.MeshLambertMaterial(matParams);
+            return { geo: part.geo, mat: finalMat };
+          });
+
+          const finalBox = new THREE.Box3();
+          finalParts.forEach((p) => finalBox.union(p.geo.boundingBox));
+          const finalSize = new THREE.Vector3();
+          finalBox.getSize(finalSize);
+
+          onReady(finalParts, finalBox, finalSize);
+        },
+        undefined,
+        () => {}
+      );
+    }
+
+    // Create a static InstancedMesh set (no clone(), no castShadow) for village/tower props
+    function spawnInstancedProp(path, placements, opts) {
+      if (!placements || placements.length === 0) return;
+      loadMergedGltfBuckets(path, opts, (parts) => {
+        const d = new THREE.Object3D();
+        parts.forEach((part) => {
+          const inst = new THREE.InstancedMesh(part.geo, part.mat, placements.length);
+          inst.castShadow = false;
+          inst.receiveShadow = false;
+          for (let i = 0; i < placements.length; i++) {
+            const p = placements[i];
+            d.position.set(p.x, p.y || 0, p.z);
+            d.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0);
+            d.scale.setScalar(p.s || 1);
+            d.updateMatrix();
+            inst.setMatrixAt(i, d.matrix);
+          }
+          inst.instanceMatrix.needsUpdate = true;
+          scene.add(inst);
+        });
+      });
+    }
     let abandonedInteriorGroup = null;
     const ABANDONED_POS = new THREE.Vector3(-21, 0, 4);
 
@@ -3208,7 +3707,7 @@
       g.add(abandonedInteriorGroup);
 
       // 1) Siren Head charcoal drawing on the inner back plaster wall (textures/siren_drawing.png, 800x800)
-      const drawingTexture = new THREE.TextureLoader().load('textures/siren_drawing.png');
+      const drawingTexture = new THREE.TextureLoader(gameLoadingManager).load('textures/siren_drawing.png');
       drawingTexture.colorSpace = THREE.SRGBColorSpace;
       drawingTexture.generateMipmaps = false;
       drawingTexture.minFilter = THREE.LinearFilter;
@@ -3552,6 +4051,63 @@
         audio.playSelect();
         showSubtitle('Знак на окраине: «Впереди Лесной массив (600 м). Внимание: по ночам фиксируются аномальные радиосигналы!»');
       });
+
+      // Rustic wooden yard fences along the village street (1 lightweight InstancedMesh!)
+      const fenceSegs = [
+        { x: -12, z: -2.2, ry: 0 }, { x: -8.5, z: -2.2, ry: 0 },
+        { x: 10,  z: -2.2, ry: 0 }, { x: 13.5, z: -2.2, ry: 0 },
+        { x: -31, z: -2.2, ry: 0 }, { x: -27.5, z: -2.2, ry: 0 },
+        { x: 30,  z: -2.2, ry: 0 }, { x: 33.5, z: -2.2, ry: 0 },
+        { x: -28, z: -16.2, ry: 0 }, { x: 26, z: -16.2, ry: 0 }
+      ];
+      const fenceGeo = new THREE.BoxGeometry(3.3, 1.15, 0.12);
+      const fenceInst = new THREE.InstancedMesh(fenceGeo, shedMat, fenceSegs.length);
+      const fd = new THREE.Object3D();
+      for (let i = 0; i < fenceSegs.length; i++) {
+        fd.position.set(fenceSegs[i].x, 0.58, fenceSegs[i].z);
+        fd.rotation.set(0, fenceSegs[i].ry, 0);
+        fd.updateMatrix();
+        fenceInst.setMatrixAt(i, fd.matrix);
+      }
+      fenceInst.instanceMatrix.needsUpdate = true;
+      scene.add(fenceInst);
+
+      // ==================== VILLAGE & RADIO TOWER 3D PROPS (STRICTLY INSTANCED) ====================
+      // 1) models/wooden_crate_01_1k.gltf — near radio tower, abandoned house porch & village sheds
+      spawnInstancedProp('models/wooden_crate_01_1k.gltf', [
+        { x: 32.1,  y: 0.26, z: -87.8, ry: 0.35, s: 1.0 },   // radio tower
+        { x: 31.7,  y: 0.26, z: -88.9, ry: -0.2, s: 0.92 },  // radio tower
+        { x: -19.2, y: 0.20, z: -0.2,  ry: 0.45, s: 0.95 },  // abandoned house porch
+        { x: -25.1, y: 0.0,  z: 2.2,   ry: 0.15, s: 1.05 },  // beside abandoned house
+        { x: -35.6, y: 0.0,  z: 3.4,   ry: 0.6,  s: 0.95 },  // shed at west house
+        { x: 35.8,  y: 0.0,  z: -19.2, ry: -0.4, s: 1.0 },   // shed at north-east house
+        { x: -14.8, y: 0.0,  z: 26.2,  ry: 0.8,  s: 0.9 }    // shed at south-west house
+      ], { targetHeight: 0.78, maxTrisPerPart: 900, texMaxDim: 512, fallbackColor: 0x705136 });
+
+      // 2) models/barrel_03_1k.gltf — rusty metal barrels near radio tower & abandoned house
+      spawnInstancedProp('models/barrel_03_1k.gltf', [
+        { x: 35.9,  y: 0.26, z: -87.9, ry: 0.5,  s: 1.0 },   // radio tower
+        { x: 36.4,  y: 0.26, z: -88.9, ry: 1.7,  s: 0.98 },  // radio tower
+        { x: -24.8, y: 0.0,  z: 0.8,   ry: 0.9,  s: 1.0 },   // abandoned house corner
+        { x: -17.0, y: 0.0,  z: 1.4,   ry: 2.1,  s: 0.96 },  // abandoned house side
+        { x: -34.2, y: 0.0,  z: -21.2, ry: 0.2,  s: 1.0 }    // near northern village edge
+      ], { targetHeight: 0.92, maxTrisPerPart: 1000, texMaxDim: 512, fallbackColor: 0x5c3629 });
+
+      // 3) models/metal_jerrycan_1k.gltf — right beside the electrical box at radio tower + inside player house
+      spawnInstancedProp('models/metal_jerrycan_1k.gltf', [
+        { x: 34.82, y: 0.26, z: -87.75, ry: -0.45, s: 1.0 }, // next to radio tower electrical box
+        { x: 3.35,  y: 0.25, z: 8.85,   ry: 0.65,  s: 1.0 }  // corner inside player house
+      ], { targetHeight: 0.46, maxTrisPerPart: 1100, texMaxDim: 512, fallbackColor: 0x3a4a38 });
+
+      // 4) models/old_tyre_1k.gltf — 1-2 old tyres scattered near yard fences & abandoned house
+      spawnInstancedProp('models/old_tyre_1k.gltf', [
+        { x: -22.9, y: 0.0,  z: -0.6,  ry: 0.4,  s: 1.0 },   // abandoned house front
+        { x: -23.6, y: 0.0,  z: -0.2,  rx: 1.35, ry: 0.8, s: 0.95 }, // leaning tyre at abandoned house
+        { x: -10.4, y: 0.0,  z: -2.8,  ry: 1.2,  s: 0.96 },  // near village fence
+        { x: 11.8,  y: 0.0,  z: -2.8,  ry: 0.3,  s: 1.0 },   // near Viktor's yard fence
+        { x: -29.2, y: 0.0,  z: -16.8, ry: 2.0,  s: 0.95 },  // near northern road fence
+        { x: 27.4,  y: 0.0,  z: -16.8, ry: 0.7,  s: 1.0 }    // near east road fence
+      ], { targetMaxDim: 0.72, maxTrisPerPart: 1000, texMaxDim: 512, fallbackColor: 0x222428 });
     }
 
     // ==================== 4. FOREST RADIO CAMP (x=-6, z=-84) ====================
@@ -3691,20 +4247,53 @@
       g.add(bulb);
       registerWorldLight(34, 22.5, -90, 0xff2020, 3.0, 26, { blink: true });
 
-      const box = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 1.5, 0.8),
+      // Concrete base pad under radio tower
+      const radioSlab = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.26, 5.6), dirtyConcreteSlabMat);
+      radioSlab.position.set(0, 0.13, 0);
+      radioSlab.receiveShadow = true;
+      g.add(radioSlab);
+
+      // Interaction anchor & fallback box attached to the radio tower leg/base (34, 1.15, -87.8)
+      const boxAnchor = new THREE.Group();
+      boxAnchor.position.set(34, 0.95, -90 + 2.15);
+      scene.add(boxAnchor);
+
+      const fallbackBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.95, 0.42),
         new THREE.MeshLambertMaterial({ color: 0x26313a })
       );
-      box.position.set(34, 0.8, -90 + 2.5);
-      scene.add(box);
+      fallbackBox.position.set(0, 0.48, 0);
+      boxAnchor.add(fallbackBox);
 
-      const boxLed = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.14, 0.05),
-        new THREE.MeshBasicMaterial({ color: 0xff3b30 })
-      );
-      boxLed.position.set(34, 1.25, -90 + 2.92);
-      scene.add(boxLed);
+      // Dim blinking red indicator LED attached to the electrical box front
+      const boxLedMat = new THREE.MeshBasicMaterial({ color: 0xd92620 });
+      const boxLed = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), boxLedMat);
+      boxLed.position.set(0.18, 0.72, 0.24);
+      boxAnchor.add(boxLed);
       radioBoxLed = boxLed;
+
+      // Subtle dim red glow on the electrical box indicator (registered in light pool)
+      registerWorldLight(34.18, 1.67, -87.45, 0xff2820, 0.42, 4.5, { blink: true });
+
+      // Load models/electrical_box.glb and mount cleanly onto the radio tower base
+      loadMergedGltfBuckets('models/electrical_box.glb', {
+        targetHeight: 0.96,
+        maxTrisPerPart: 2200,
+        texMaxDim: 512,
+        fallbackColor: 0x3b444d
+      }, (parts, bBox) => {
+        fallbackBox.visible = false;
+        parts.forEach((p) => {
+          const m = new THREE.Mesh(p.geo, p.mat);
+          m.castShadow = false;
+          m.receiveShadow = false;
+          boxAnchor.add(m);
+        });
+        // Position the blinking red LED indicator right on the front face of the loaded electrical box
+        boxLed.position.set(bBox.max.x * 0.55, bBox.max.y * 0.78, bBox.max.z + 0.025);
+      });
+
+      const box = boxAnchor;
 
       addCircleCollider(34, -90, 2.2);
       addBoxCollider(33.3, 34.7, -88.1, -86.9);
@@ -3853,6 +4442,68 @@
         }
         if (ti) { ti.count = visCount; ti.instanceMatrix.needsUpdate = true; }
         if (ci) { ci.count = visCount; ci.instanceMatrix.needsUpdate = true; }
+      }
+    }
+
+    const vegCullState = {
+      lastX: 9999,
+      lastZ: 9999,
+      lastYaw: 9999,
+      lastPreset: '',
+      dummy: new THREE.Object3D()
+    };
+
+    function updateVisibleVegetation(px, pz, yaw, force = false) {
+      const layers = window.vegCullLayers;
+      if (!layers || layers.length === 0) return;
+
+      const movedSq = (px - vegCullState.lastX) ** 2 + (pz - vegCullState.lastZ) ** 2;
+      const yawDiff = Math.abs(yaw - vegCullState.lastYaw);
+      if (!force && movedSq < 2.25 && yawDiff < 0.14 && vegCullState.lastPreset === perfState.preset) {
+        return;
+      }
+      vegCullState.lastX = px;
+      vegCullState.lastZ = pz;
+      vegCullState.lastYaw = yaw;
+      vegCullState.lastPreset = perfState.preset;
+
+      const tierMult = perfState.preset === 'low' ? 0.82 : (perfState.preset === 'med' ? 1.0 : 1.2);
+      const fwdX = -Math.sin(yaw);
+      const fwdZ = -Math.cos(yaw);
+      const d = vegCullState.dummy;
+
+      for (let li = 0; li < layers.length; li++) {
+        const layer = layers[li];
+        const maxD = layer.baseDist * tierMult;
+        const maxDSq = maxD * maxD;
+        const pts = layer.placements;
+        const meshes = layer.meshes;
+        let vis = 0;
+
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const dx = p.x - px;
+          const dz = p.z - pz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq > maxDSq) continue;
+          if (distSq > 100) {
+            const invD = 1 / Math.sqrt(distSq);
+            if ((dx * fwdX + dz * fwdZ) * invD < -0.18) continue;
+          }
+          d.position.set(p.x, 0, p.z);
+          d.rotation.set(0, p.ry, 0);
+          d.scale.setScalar(p.s);
+          d.updateMatrix();
+          for (let mi = 0; mi < meshes.length; mi++) {
+            meshes[mi].setMatrixAt(vis, d.matrix);
+          }
+          vis++;
+        }
+
+        for (let mi = 0; mi < meshes.length; mi++) {
+          meshes[mi].count = vis;
+          meshes[mi].instanceMatrix.needsUpdate = true;
+        }
       }
     }
 
@@ -4075,35 +4726,152 @@
         () => {}
       );
 
-      // Hiding bushes in the meadow outskirts and forest (1 InstancedMesh)
-      const bushCoords = [
+      // ==================== REALISTIC VEGETATION (STRICTLY THREE.InstancedMesh + DISTANCE CULLING) ====================
+      window.vegCullLayers = [];
+
+      function registerCulledVegetation(path, placements, opts) {
+        loadMergedGltfBuckets(path, {
+          targetHeight: opts.targetHeight,
+          maxTrisPerPart: opts.maxTrisPerPart,
+          texMaxDim: 512,
+          isFoliage: true,
+          fallbackColor: opts.fallbackColor || 0x1b361f
+        }, (parts) => {
+          const meshes = parts.map((p) => {
+            // Double-ensure fog-safe cutout params & zero shadows for 60 FPS
+            p.mat.alphaTest = 0.5;
+            p.mat.transparent = false;
+            p.mat.depthWrite = true;
+            p.mat.side = THREE.DoubleSide;
+            p.mat.needsUpdate = true;
+
+            const inst = new THREE.InstancedMesh(p.geo, p.mat, placements.length);
+            inst.castShadow = false;
+            inst.receiveShadow = false;
+            inst.frustumCulled = false;
+            scene.add(inst);
+            return inst;
+          });
+
+          window.vegCullLayers.push({
+            placements,
+            meshes,
+            baseDist: opts.baseDist || 48
+          });
+          updateVisibleVegetation(playerHolder.position.x, playerHolder.position.z, playerYaw, true);
+        });
+      }
+
+      // 1) models/shrub_02_1k.gltf — realistic forest & roadside shrubs (replaces old primitive bushes!)
+      const shrubPlacements = [];
+      // Stealth-hiding shrubs in outskirts & forest
+      const hidingBushCoords = [
         [-8, -36], [9, -39], [-16, -44], [14, -45],
         [-10, -54], [8, -56], [-22, -62], [18, -64],
         [-14, -72], [10, -74], [-28, -68], [24, -78],
         [-2, -68], [28, -60], [-18, -88], [16, -92],
         [-30, -84], [22, -98]
       ];
-      const bushGeo = new THREE.DodecahedronGeometry(1.32, 0);
-      const bushMat = new THREE.MeshLambertMaterial({ color: 0x18331c });
-      const bushInst = new THREE.InstancedMesh(bushGeo, bushMat, bushCoords.length * 2);
-      let bi = 0;
-      for (let i = 0; i < bushCoords.length; i++) {
-        const [bx, bz] = bushCoords[i];
-        bushes.push({ x: bx, z: bz, r: 1.88 });
-
-        dummy.position.set(bx, 0.72, bz);
-        dummy.rotation.set(0, i * 0.7, 0);
-        dummy.scale.set(1.25, 0.85, 1.15);
-        dummy.updateMatrix();
-        bushInst.setMatrixAt(bi++, dummy.matrix);
-
-        dummy.position.set(bx + 0.72, 0.56, bz + 0.42);
-        dummy.scale.set(0.85, 0.7, 0.85);
-        dummy.updateMatrix();
-        bushInst.setMatrixAt(bi++, dummy.matrix);
+      for (let i = 0; i < hidingBushCoords.length; i++) {
+        const [bx, bz] = hidingBushCoords[i];
+        bushes.push({ x: bx, z: bz, r: 1.95 });
+        shrubPlacements.push({ x: bx, z: bz, ry: i * 1.13, s: 1.0 + (i % 3) * 0.14 });
       }
-      bushInst.instanceMatrix.needsUpdate = true;
-      scene.add(bushInst);
+      // Decorative shrubs along village roads, yard fences & forest edge
+      const roadFenceShrubs = [
+        [-13.5, -2.9], [-6.8, -2.8], [8.4, -2.9], [15.2, -2.8],
+        [-32.5, -2.9], [34.8, -2.8], [-26.5, -16.8], [24.8, -16.8],
+        [-4.2, -24.5], [4.5, -26.0], [-4.8, -45.5], [5.2, -46.2],
+        [-24.2, 7.6], [28.5, -86.5], [38.2, -92.5], [-34.5, -72.0]
+      ];
+      for (let i = 0; i < roadFenceShrubs.length; i++) {
+        const [sx, sz] = roadFenceShrubs[i];
+        shrubPlacements.push({ x: sx, z: sz, ry: i * 0.87, s: 0.78 + (i % 4) * 0.1 });
+      }
+
+      registerCulledVegetation('models/shrub_02_1k.gltf', shrubPlacements, {
+        targetHeight: 1.55,
+        maxTrisPerPart: 650,
+        baseDist: 50,
+        fallbackColor: 0x1b381e
+      });
+
+      // 2) models/fern_02_1k.gltf — forest ferns scattered in the dark forest right beneath the fir trees
+      const fernPlacements = [];
+      for (let i = 0; i < treeData.length; i++) {
+        const td = treeData[i];
+        const ang1 = rand() * Math.PI * 2;
+        const r1 = 1.15 + rand() * 1.55;
+        fernPlacements.push({
+          x: td.x + Math.cos(ang1) * r1,
+          z: td.z + Math.sin(ang1) * r1,
+          ry: rand() * Math.PI * 2,
+          s: 0.8 + rand() * 0.48
+        });
+        if (i % 3 === 0) {
+          const ang2 = ang1 + 1.9 + rand() * 1.4;
+          const r2 = 1.4 + rand() * 1.6;
+          fernPlacements.push({
+            x: td.x + Math.cos(ang2) * r2,
+            z: td.z + Math.sin(ang2) * r2,
+            ry: rand() * Math.PI * 2,
+            s: 0.75 + rand() * 0.4
+          });
+        }
+      }
+
+      registerCulledVegetation('models/fern_02_1k.gltf', fernPlacements, {
+        targetHeight: 0.78,
+        maxTrisPerPart: 360,
+        baseDist: 42,
+        fallbackColor: 0x1d4020
+      });
+
+      // 3) models/grass_medium_01_1k.gltf — tufts of tall wild grass around house foundations, concrete slabs & paths
+      const grassPlacements = [];
+      // Around player house, Viktor's house & abandoned house foundations/slabs
+      const foundationSpots = [
+        [-4.5, 4.2], [4.5, 4.6], [-4.4, 9.2], [4.4, 9.4],
+        [16.6, 1.5], [25.4, 2.2], [17.0, 7.6], [25.2, 7.4],
+        [-25.2, 0.9], [-16.8, 1.0], [-25.1, 7.5], [-16.9, 7.4], [-21.4, -0.6],
+        [-38.2, 3.0], [37.6, 2.8], [-17.0, 26.2], [17.0, 26.0],
+        [-13.0, -16.5], [-34.2, -19.8], [34.2, -19.6],
+        // Concrete slabs at radio tower & watchtower
+        [31.2, -87.4], [36.8, -87.6], [31.5, -92.6], [36.6, -92.4],
+        [-35.4, -71.6], [-40.6, -71.8], [-35.5, -76.5], [-40.4, -76.4]
+      ];
+      for (let i = 0; i < foundationSpots.length; i++) {
+        const [gx, gz] = foundationSpots[i];
+        grassPlacements.push({ x: gx, z: gz, ry: rand() * Math.PI * 2, s: 0.85 + rand() * 0.45 });
+      }
+      // Along dirt roads & forest trails
+      for (let z = -16; z >= -82; z -= 4.2) {
+        const side = (Math.floor(Math.abs(z)) % 2 === 0) ? -1 : 1;
+        const xOff = side * (2.1 + rand() * 1.4);
+        const pathCenterX = z < -12 ? ((z + 12) / -72) * -6 : 0;
+        grassPlacements.push({
+          x: pathCenterX + xOff,
+          z: z + (rand() - 0.5) * 1.5,
+          ry: rand() * Math.PI * 2,
+          s: 0.82 + rand() * 0.45
+        });
+      }
+      for (let x = -44; x <= 44; x += 6.5) {
+        const side = (Math.abs(Math.round(x)) % 2 === 0) ? -1 : 1;
+        grassPlacements.push({
+          x: x + (rand() - 0.5) * 1.8,
+          z: -12 + side * (2.6 + rand() * 0.9),
+          ry: rand() * Math.PI * 2,
+          s: 0.78 + rand() * 0.42
+        });
+      }
+
+      registerCulledVegetation('models/grass_medium_01_1k.gltf', grassPlacements, {
+        targetHeight: 0.68,
+        maxTrisPerPart: 260,
+        baseDist: 38,
+        fallbackColor: 0x2a4522
+      });
 
       // Lightweight instanced forest rocks textured with textures/dry_riverbed_rock_diff_1k.jpg (detail 0, 24 rocks)
       const rockGeo = new THREE.DodecahedronGeometry(0.65, 0);
@@ -4325,8 +5093,8 @@
         const statusDot = document.getElementById('asset-dot');
         const statusText = document.getElementById('asset-status-text');
 
-        const texLoader = new THREE.TextureLoader();
-        const fbxLoader = new FBXLoader();
+        const texLoader = new THREE.TextureLoader(gameLoadingManager);
+        const fbxLoader = new FBXLoader(gameLoadingManager);
 
         const withTimeout = (promise, ms, label) => {
           let timerId;
@@ -4380,7 +5148,10 @@
         try {
           if (statusText) statusText.textContent = 'Загрузка модели Сиреноголового...';
 
-          // 1) Load base FBX model + 2 textures first
+          // Start siren_walk.fbx right away so THREE.LoadingManager tracks all models from 0% -> 100%
+          const walkPromise = loadFBX('./models/siren_walk.fbx', 'Загрузка ходьбы').catch(() => null);
+
+          // 1) Load base FBX model + 2 textures
           const [bodyTex, headTex, standModel] = await Promise.all([
             loadTex('./models/siren_head_body_d.png'),
             loadTex('./models/siren_head_d.png'),
@@ -4458,8 +5229,8 @@
           if (statusDot) statusDot.classList.add('ok');
           if (statusText) statusText.textContent = `Модель готова (12 м, ${texOk}/2 текст.) • Загрузка ходьбы...`;
 
-          // 2) Load siren_walk.fbx right after
-          const walkFBX = await loadFBX('./models/siren_walk.fbx', 'Загрузка ходьбы').catch(() => null);
+          // 2) Attach siren_walk.fbx animation clip
+          const walkFBX = await walkPromise;
           if (walkFBX && walkFBX.animations && walkFBX.animations.length > 0) {
             const walkClip = this.makeClipInPlace(walkFBX.animations[0]);
             const act = this.mixer.clipAction(walkClip);
@@ -4936,15 +5707,26 @@
       if (step.sms) audio.playSmsChime(false);
     }
 
-    document.getElementById('btn-start-game').addEventListener('click', async () => {
+    async function launchGameFromMenu() {
       gameSessionStarted = true;
       audio.unlock();
       audio.playSelect();
       await enforceFullscreenAndLandscape();
+      if (loadingScreenEl) loadingScreenEl.classList.add('hidden');
       titleScreen.classList.remove('show');
       introIndex = 0;
       introScreen.classList.add('show');
       showIntroStep(0);
+    }
+
+    if (btnLoadingPlay) {
+      btnLoadingPlay.addEventListener('click', () => {
+        if (!btnLoadingPlay.disabled) launchGameFromMenu();
+      });
+    }
+
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      if (!btnTitleStart.disabled) launchGameFromMenu();
     });
 
     document.getElementById('btn-intro-next').addEventListener('click', () => {
@@ -5788,11 +6570,24 @@
       updateDayNightCycle(gameState.timeMinutes, playerHolder.position.x, playerHolder.position.z);
       updatePooledLights(t, playerHolder.position.x, playerHolder.position.z, currentNightLevel);
       updateVisibleFirTrees(playerHolder.position.x, playerHolder.position.z, playerYaw, false);
+      updateVisibleVegetation(playerHolder.position.x, playerHolder.position.z, playerYaw, false);
+
+      if (radioBoxLed && !gameState.jammerActive) {
+        // Dim blinking red indicator on electrical_box.glb at radio tower
+        const blinkOn = Math.sin(t * 3.4) > 0.15;
+        radioBoxLed.material.color.setHex(blinkOn ? 0xe02822 : 0x3b0908);
+      }
 
       if (abandonedInteriorGroup) {
         const adx = playerHolder.position.x - ABANDONED_POS.x;
         const adz = playerHolder.position.z - ABANDONED_POS.z;
-        abandonedInteriorGroup.visible = (adx * adx + adz * adz) < 900; // cull drawing + ribcage + blood beyond 30m
+        abandonedInteriorGroup.visible = (adx * adx + adz * adz) < 900;
+      }
+
+      if (window.playerHouseInteriorGroup) {
+        const hdx = playerHolder.position.x;
+        const hdz = playerHolder.position.z - 6;
+        window.playerHouseInteriorGroup.visible = (hdx * hdx + hdz * hdz) < 676; // cull house interior beyond 26m
       }
 
       if (gameState.phoneOpen) {

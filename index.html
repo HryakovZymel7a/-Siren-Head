@@ -2955,7 +2955,7 @@
 
     // Load custom repository textures from ./textures/ via gameLoadingManager + mobile downscaling
     const worldTexLoader = new THREE.TextureLoader(gameLoadingManager);
-    const loadedWorldTextures = { count: 0, total: 13 };
+    const loadedWorldTextures = { count: 0, total: 15 };
 
     function loadRepoTexture(path, repeatX, repeatY, onLoaded, isColor = true) {
       worldTexLoader.load(
@@ -3897,6 +3897,52 @@
       radioTowerDeckMat.map = deckTex;
       radioTowerDeckMat.color.setHex(0xffffff);
       radioTowerDeckMat.needsUpdate = true;
+    }, true);
+
+    // Shared tree bark materials (live-upgraded when bark_willow_02_diff_1k.jpg & eucalyptus_bark_diff_1k.jpg load)
+    let loadedBarkWillowTex = null;
+    let loadedBarkEucalyptusTex = null;
+    const firTrunkMaterials = [];
+    const barkWillowStumpMat = new THREE.MeshLambertMaterial({ map: texBark, color: 0x8f8478 });
+    const deadTrunkMat = new THREE.MeshLambertMaterial({ map: texBark, color: 0x6b6056 });
+    const deadwoodMat = new THREE.MeshLambertMaterial({ map: texBark, color: 0x6e6257 });
+
+    // 14) textures/bark_willow_02_diff_1k.jpg -> fir tree trunks, fallen deadwood logs & camp stump
+    loadRepoTexture('textures/bark_willow_02_diff_1k.jpg', 2, 4, (tex) => {
+      loadedBarkWillowTex = tex;
+      for (let i = 0; i < firTrunkMaterials.length; i++) {
+        firTrunkMaterials[i].map = tex;
+        firTrunkMaterials[i].color.setHex(0x8e847a);
+        firTrunkMaterials[i].needsUpdate = true;
+      }
+
+      const stumpTex = tex.clone();
+      stumpTex.wrapS = THREE.RepeatWrapping;
+      stumpTex.wrapT = THREE.RepeatWrapping;
+      stumpTex.repeat.set(2, 1);
+      stumpTex.colorSpace = THREE.SRGBColorSpace;
+      stumpTex.needsUpdate = true;
+      barkWillowStumpMat.map = stumpTex;
+      barkWillowStumpMat.color.setHex(0x9a8f84);
+      barkWillowStumpMat.needsUpdate = true;
+
+      const dwTex = tex.clone();
+      dwTex.wrapS = THREE.RepeatWrapping;
+      dwTex.wrapT = THREE.RepeatWrapping;
+      dwTex.repeat.set(1, 3);
+      dwTex.colorSpace = THREE.SRGBColorSpace;
+      dwTex.needsUpdate = true;
+      deadwoodMat.map = dwTex;
+      deadwoodMat.color.setHex(0x7c7166);
+      deadwoodMat.needsUpdate = true;
+    }, true);
+
+    // 15) textures/eucalyptus_bark_diff_1k.jpg -> 300 tall bare dead trunks (weathered stripped bark for Siren Head camouflage!)
+    loadRepoTexture('textures/eucalyptus_bark_diff_1k.jpg', 1, 5, (tex) => {
+      loadedBarkEucalyptusTex = tex;
+      deadTrunkMat.map = tex;
+      deadTrunkMat.color.setHex(0x786f66);
+      deadTrunkMat.needsUpdate = true;
     }, true);
 
     // ==================== RELIEF TERRAIN (80x80) WITH FLAT HOUSE PADS & ROAD RUTS ====================
@@ -6727,7 +6773,7 @@
       // Cold week-old burned-out campfire ash (no glowing embers!)
       createColdAshPit(g, 0, 0, 0, 1.08);
 
-      const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.75, 8), new THREE.MeshLambertMaterial({ map: texBark }));
+      const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.75, 8), barkWillowStumpMat);
       stump.position.set(1.6, 0.37, -1.1);
       g.add(stump);
       addCircleCollider(-6 + 1.6, -84 - 1.1, 0.55);
@@ -7435,16 +7481,16 @@
         const rotZ = (rand() - 0.5) * 0.14;   // subtle trunk tilt Z
         const groundY = getTerrainHeight(x, z) - 0.14;
 
-        // Subtle dark-green shade variation per tree via setColorAt (preserves GLB diffuse detail!)
+        // Deep, dark eerie spruce needle variation via setColorAt (muted dark taiga green, never bright green!)
         const leafColor = new THREE.Color().setRGB(
-          0.46 + rand() * 0.30,
-          0.62 + rand() * 0.34,
-          0.44 + rand() * 0.26
+          0.16 + rand() * 0.12,
+          0.25 + rand() * 0.15,
+          0.17 + rand() * 0.11
         );
         const trunkColor = new THREE.Color().setRGB(
-          0.74 + rand() * 0.22,
-          0.68 + rand() * 0.22,
-          0.62 + rand() * 0.20
+          0.66 + rand() * 0.24,
+          0.62 + rand() * 0.22,
+          0.56 + rand() * 0.20
         );
 
         treeData.push({ x, y: groundY, z, scaleXZ, scaleY, rotX, rotY, rotZ, leafColor, trunkColor });
@@ -7459,9 +7505,10 @@
 
       // Lightweight fallback instanced firs while models/fir_tree.glb loads
       const fbTrunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 4.2, 5);
-      const fbTrunkMat = new THREE.MeshLambertMaterial({ map: texBark });
+      const fbTrunkMat = new THREE.MeshLambertMaterial({ map: loadedBarkWillowTex || texBark, color: 0x8e847a });
+      firTrunkMaterials.push(fbTrunkMat);
       const fbCrownGeo = new THREE.ConeGeometry(2.1, 6.2, 6);
-      const fbCrownMat = new THREE.MeshLambertMaterial({ color: 0x1a381d });
+      const fbCrownMat = new THREE.MeshLambertMaterial({ color: 0x0d1b0f });
 
       const fbTrunkInst = new THREE.InstancedMesh(fbTrunkGeo, fbTrunkMat, count);
       const fbCrownInst = new THREE.InstancedMesh(fbCrownGeo, fbCrownMat, count);
@@ -7645,30 +7692,33 @@
               srcMap.needsUpdate = true;
             }
 
-            let matColorHex = 0xffffff;
-            if (!srcMap) {
-              if (srcMat && srcMat.color) {
-                const c = srcMat.color;
-                const lum = c.r + c.g + c.b;
-                matColorHex = lum < 0.18
-                  ? (pb.isLeaves ? 0x2f6129 : 0x6e4f34)
-                  : c.getHex();
-              } else {
-                matColorHex = pb.isLeaves ? 0x2f6129 : 0x6e4f34;
-              }
+            let finalMat;
+            if (pb.isLeaves) {
+              // Deep dark-spruce tint & near-zero emissive so pine needles look dark and ominous, never bright green!
+              finalMat = new THREE.MeshLambertMaterial({
+                map: srcMap || null,
+                alphaMap: srcAlpha || null,
+                color: srcMap ? 0x5c6e59 : 0x162617,
+                vertexColors: pb.useVertexColors,
+                emissive: 0x020603,
+                alphaTest: (srcMap || srcAlpha) ? 0.45 : 0,
+                transparent: false,
+                depthWrite: true,
+                side: THREE.DoubleSide
+              });
+            } else {
+              // Apply custom rugged bark texture (textures/bark_willow_02_diff_1k.jpg) to all fir tree trunks!
+              finalMat = new THREE.MeshLambertMaterial({
+                map: loadedBarkWillowTex || srcMap || texBark,
+                color: 0x8e847a,
+                vertexColors: false,
+                emissive: 0x060504,
+                transparent: false,
+                depthWrite: true,
+                side: THREE.DoubleSide
+              });
+              firTrunkMaterials.push(finalMat);
             }
-
-            const finalMat = new THREE.MeshLambertMaterial({
-              map: srcMap || (pb.isLeaves ? null : texBark),
-              alphaMap: srcAlpha || null,
-              color: matColorHex,
-              vertexColors: pb.useVertexColors,
-              emissive: pb.isLeaves ? 0x0a1c0a : 0x0d0905,
-              alphaTest: (pb.isLeaves && (srcMap || srcAlpha)) ? 0.45 : 0,
-              transparent: false,
-              depthWrite: true,
-              side: THREE.DoubleSide
-            });
 
             // Create dedicated THREE.InstancedMesh for EVERY mesh inside models/fir_tree.glb
             const inst = new THREE.InstancedMesh(pb.geo, finalMat, count);
@@ -7731,10 +7781,7 @@
       // Tall slender branchless dark-bark cylinder (pivot at ground y = 0!)
       const deadTrunkGeo = new THREE.CylinderGeometry(0.10, 0.23, 10.5, 6);
       deadTrunkGeo.translate(0, 5.25, 0);
-      const deadTrunkMat = new THREE.MeshLambertMaterial({
-        map: texBark,
-        color: 0x3b2f26
-      });
+      // Uses shared deadTrunkMat textured with textures/eucalyptus_bark_diff_1k.jpg
       const deadTrunkInst = new THREE.InstancedMesh(deadTrunkGeo, deadTrunkMat, deadTrunks.length);
       deadTrunkInst.castShadow = false;
       deadTrunkInst.receiveShadow = false;
@@ -7759,9 +7806,9 @@
         const rotZ = (rand() - 0.5) * 0.14;
         const y = getTerrainHeight(x, z) - 0.05;
         const color = new THREE.Color().setRGB(
-          0.32 + rand() * 0.24,
-          0.48 + rand() * 0.30,
-          0.30 + rand() * 0.22
+          0.18 + rand() * 0.14,
+          0.28 + rand() * 0.18,
+          0.18 + rand() * 0.12
         );
         underBushes.push({ x, y, z, scaleXZ, scaleY, rotX, rotY, rotZ, color });
       }
@@ -7772,7 +7819,7 @@
       const bLobe3 = new THREE.DodecahedronGeometry(0.42, 0); bLobe3.scale(1.10, 0.55, 1.20); bLobe3.translate(-0.36, 0.22, -0.24);
       const underBushGeo = mergeGeometries([bLobe1, bLobe2, bLobe3], false);
       bLobe1.dispose(); bLobe2.dispose(); bLobe3.dispose();
-      const underBushMat = new THREE.MeshLambertMaterial({ color: 0x1e381f });
+      const underBushMat = new THREE.MeshLambertMaterial({ color: 0x162917 });
       const underBushInst = new THREE.InstancedMesh(underBushGeo, underBushMat, underBushes.length);
       underBushInst.castShadow = false;
       underBushInst.receiveShadow = false;
@@ -7812,7 +7859,7 @@
       dwStub.translate(0.28, 0.24, 0.32);
       const deadwoodGeo = mergeGeometries([dwMain, dwStub], false);
       dwMain.dispose(); dwStub.dispose();
-      const deadwoodMat = new THREE.MeshLambertMaterial({ map: texBark, color: 0x453528 });
+      // Uses shared deadwoodMat textured with textures/bark_willow_02_diff_1k.jpg
       const deadwoodInst = new THREE.InstancedMesh(deadwoodGeo, deadwoodMat, deadwoodLogs.length);
       deadwoodInst.castShadow = false;
       deadwoodInst.receiveShadow = false;

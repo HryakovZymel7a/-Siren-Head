@@ -1248,6 +1248,202 @@
     }
 
     
+    
+    /* ==================== EVIDENCE PHOTO OVERLAY & CAMCORDER VIEWFINDER ==================== */
+    #photo-viewer-modal {
+      z-index: 34;
+      background: rgba(4, 5, 7, 0.94);
+      cursor: pointer;
+    }
+
+    .photo-viewer-card {
+      max-width: min(760px, 92vw);
+      max-height: 92dvh;
+      background: var(--panel-solid);
+      border: 1px solid var(--border-strong);
+      border-top: 3px solid var(--blood);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      cursor: default;
+    }
+
+    .photo-viewer-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    #photo-viewer-title {
+      font-family: 'HorrorMarker', cursive;
+      font-size: clamp(18px, 3.6vh, 24px);
+      color: var(--paper);
+      letter-spacing: 1px;
+    }
+
+    #photo-viewer-img {
+      max-width: min(700px, 84vw);
+      max-height: 62dvh;
+      object-fit: contain;
+      border: 2px solid rgba(216, 212, 200, 0.35);
+      background: #050608;
+      display: block;
+    }
+
+    #photo-viewer-caption {
+      font-family: 'HorrorHand', cursive, serif;
+      font-size: clamp(13px, 2.6vh, 16px);
+      color: var(--paper-muted);
+      text-align: center;
+      line-height: 1.32;
+    }
+
+    .btn-evidence-close {
+      padding: 6px 14px;
+      border: 1px solid var(--blood);
+      background: var(--blood-bg);
+      color: var(--paper);
+      font-family: 'HorrorMarker', cursive;
+      font-size: 18px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-evidence-close:active {
+      background: var(--blood);
+    }
+
+    /* VHS Camcorder Viewfinder Modal */
+    #camcorder-modal {
+      z-index: 36;
+      background: rgba(2, 3, 5, 0.96);
+    }
+
+    .camcorder-shell {
+      position: relative;
+      width: min(820px, 94vw);
+      height: min(460px, 88dvh);
+      background: #030406;
+      border: 2px solid rgba(216, 212, 200, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .camcorder-viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #camcorder-video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      display: block;
+    }
+
+    /* Analog viewfinder HUD corners, scanlines & play readout */
+    .vf-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.24) 3px,
+        rgba(216, 212, 200, 0.03) 4px
+      );
+    }
+
+    .vf-corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: rgba(216, 212, 200, 0.72);
+      border-style: solid;
+      border-width: 0;
+    }
+    .vf-tl { top: 12px; left: 12px; border-top-width: 2px; border-left-width: 2px; }
+    .vf-tr { top: 12px; right: 12px; border-top-width: 2px; border-right-width: 2px; }
+    .vf-bl { bottom: 12px; left: 12px; border-bottom-width: 2px; border-left-width: 2px; }
+    .vf-br { bottom: 12px; right: 12px; border-bottom-width: 2px; border-right-width: 2px; }
+
+    .vf-top-left {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: var(--paper);
+      text-shadow: 0 1px 4px #000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vf-play-dot {
+      color: var(--blood);
+      animation: recBlink 1s steps(2, start) infinite;
+    }
+
+    .vf-top-right {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      letter-spacing: 1.6px;
+      color: var(--paper-muted);
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .vf-bottom-left {
+      position: absolute;
+      bottom: 16px;
+      left: 20px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 13px;
+      letter-spacing: 1.8px;
+      color: var(--paper);
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .camcorder-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      background: rgba(7, 8, 10, 0.96);
+      border-top: 1px solid var(--border);
+    }
+
+    .camcorder-label {
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      letter-spacing: 1.4px;
+      color: var(--paper-muted);
+      text-transform: uppercase;
+    }
+
     /* ==================== RADIO TOWER FREQUENCY TUNER MODAL ==================== */
     #tuner-modal {
       z-index: 29;
@@ -1759,7 +1955,41 @@
     </div>
   </div>
 
-    <!-- Radio Tower Frequency Tuner Modal -->
+      <!-- 2D Photo Evidence Overlay -->
+  <div id="photo-viewer-modal" class="overlay-screen">
+    <div class="photo-viewer-card" id="photo-viewer-card">
+      <div class="photo-viewer-header">
+        <span id="photo-viewer-title">ФОТОГРАФИЯ</span>
+        <button class="btn-evidence-close" id="btn-close-photo">Закрыть</button>
+      </div>
+      <img id="photo-viewer-img" src="" alt="Улика" />
+      <div id="photo-viewer-caption"></div>
+    </div>
+  </div>
+
+  <!-- Camcorder Viewfinder Video Overlay -->
+  <div id="camcorder-modal" class="overlay-screen">
+    <div class="camcorder-shell">
+      <div class="camcorder-viewport">
+        <video id="camcorder-video" src="videos/found_footage404.mp4" playsinline webkit-playsinline preload="metadata"></video>
+        <div class="vf-overlay">
+          <div class="vf-corner vf-tl"></div>
+          <div class="vf-corner vf-tr"></div>
+          <div class="vf-corner vf-bl"></div>
+          <div class="vf-corner vf-br"></div>
+          <div class="vf-top-left"><span class="vf-play-dot">▶</span><span>PLAY • TAPE #404</span></div>
+          <div class="vf-top-right">SP • BAT [|| ] • AUDIO ON</div>
+          <div class="vf-bottom-left" id="vf-timecode">00:00:00</div>
+        </div>
+      </div>
+      <div class="camcorder-bar">
+        <span class="camcorder-label">НАЙДЕННАЯ ВИДЕОКАМЕРА • FOUND FOOTAGE 404</span>
+        <button class="btn-evidence-close" id="btn-close-camcorder">Закрыть камеру</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Radio Tower Frequency Tuner Modal -->
   <div id="tuner-modal" class="overlay-screen">
     <div class="tuner-card">
       <h2>ПУЛЬТ РАДИОВЫШКИ</h2>
@@ -3011,8 +3241,8 @@
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x04070c);
-    scene.fog = new THREE.FogExp2(0x050910, 0.028);
+    scene.background = new THREE.Color(0x070a0d);
+    scene.fog = new THREE.FogExp2(0x070a0d, 0.045);
     audio.attachHallucinationToScene(scene);
 
     // Bake dark moonlit night-sky environment reflection map via THREE.PMREMGenerator (zero per-frame cost!)
@@ -3069,7 +3299,8 @@
       }
     })();
 
-    const camera = new THREE.PerspectiveCamera(72, initW / Math.max(1, initH), 0.15, 58);
+    const camera = new THREE.PerspectiveCamera(72, initW / Math.max(1, initH), 0.15, 60);
+    camera.updateProjectionMatrix();
     camera.add(audioListener);
     const playerHolder = new THREE.Group();
     const cameraPitchHolder = new THREE.Group();
@@ -3091,7 +3322,7 @@
     };
 
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(51, 20, 14),
+      new THREE.SphereGeometry(54, 20, 14),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,
@@ -3408,8 +3639,8 @@
         minDpr: 0.48,
         maxDpr: 0.78,
         startDpr: 0.64,
-        far: 55,
-        treeDrawDist: 49,
+        far: 60,
+        treeDrawDist: 52,
         shadows: false,
         flashShadow: false,
         moonShadow: false,
@@ -3420,8 +3651,8 @@
         minDpr: 0.62,
         maxDpr: Math.min(window.devicePixelRatio || 1, 1.0),
         startDpr: Math.min(window.devicePixelRatio || 1, 0.85),
-        far: 58,
-        treeDrawDist: 54,
+        far: 60,
+        treeDrawDist: 55,
         shadows: true,
         flashShadow: true,
         moonShadow: false,
@@ -3506,7 +3737,7 @@
       }
 
       camera.far = p.far;
-      skyDome.scale.setScalar(p.far / 58);
+      skyDome.scale.setScalar(p.far / 60);
       camera.updateProjectionMatrix();
       setCanvasResolution(p.startDpr);
 
@@ -3554,11 +3785,11 @@
     }
 
     // ==================== PERMANENT ATMOSPHERIC NIGHT + DENSE NIGHT-SKY FOG ====================
-    const cNightTop = new THREE.Color(0x02040a);
-    const cNightHor = new THREE.Color(0x050810);
-    const cNightFog = new THREE.Color(0x050810); // Exact match to night sky horizon so 55-60m far plane blends invisibly!
-    const cCloudNight = new THREE.Color(0x141d2c);
-    const cCloudNightSh = new THREE.Color(0x05080f);
+    const cNightTop = new THREE.Color(0x030508);
+    const cNightHor = new THREE.Color(0x070a0d);
+    const cNightFog = new THREE.Color(0x070a0d); // Exact match to THREE.FogExp2(0x070a0d, 0.045) & scene.background
+    const cCloudNight = new THREE.Color(0x151e2b);
+    const cCloudNightSh = new THREE.Color(0x06090d);
     const cMoonLight = new THREE.Color(0x6d89bd);
 
     // Always oppressive, terrifying night!
@@ -3573,8 +3804,10 @@
     skyUniforms.uCloudOpacity.value = 0.50;
     skyUniforms.uSunDir.value.set(0.45, 0.55, -0.65).normalize();
 
-    scene.background = cNightFog.clone();
-    scene.fog = new THREE.FogExp2(0x050810, 0.044);
+    scene.background = new THREE.Color(0x070a0d);
+    scene.fog = new THREE.FogExp2(0x070a0d, 0.045);
+    camera.far = 60;
+    camera.updateProjectionMatrix();
     hemiLight.intensity = 0.30;
     hemiLight.color.setHex(0x364a70);
     hemiLight.groundColor.setHex(0x0b100b);
@@ -3595,9 +3828,9 @@
       // Keep moon inside camera.far (dist ~44m from player)
       moonMesh.position.set(px + 22, 28, pz - 26);
 
-      // Dense exponential fog: 0.042 in village/meadow -> thick 0.056 inside the dense creepy forest!
-      const inDeepForest = pz < -42 ? Math.min(1, (-42 - pz) / 34) : 0;
-      scene.fog.density = 0.042 + inDeepForest * 0.014;
+      // Keep dense night exponential fog (0.045 base, slightly thicker deep in woods)
+      const inDeepForest = pz < -48 ? Math.min(1, (-48 - pz) / 40) : 0;
+      scene.fog.density = 0.045 + inDeepForest * 0.006;
 
       for (let i = 0; i < nightOnlyVisuals.length; i++) {
         const nv = nightOnlyVisuals[i];
@@ -3962,7 +4195,7 @@
       { x: 38,   z: -20, hw: 7.2, hd: 5.0 },   // NE house + shed
       { x: -13,  z: -20, hw: 5.6, hd: 5.0 },   // Store
       { x: -6,   z: -84, hw: 6.0, hd: 6.0 },   // Forest camp
-      { x: -38,  z: -74, hw: 4.2, hd: 4.2 },   // Watchtower slab
+      { x: -38,  z: -74, hw: 5.2, hd: 5.2 },   // Watchtower slab + wooden ladder landing
       { x: 34,   z: -90, hw: 4.8, hd: 4.8 }    // Radio tower slab
     ];
 
@@ -6825,53 +7058,337 @@
       });
     }
 
-    // ==================== 5. WATCHTOWER (x=-38, z=-74) ====================
+    // ==================== 5. CLIMBABLE WOODEN HUNTING WATCHTOWER (x=-38, z=-74) ====================
+    const WATCHTOWER_POS = new THREE.Vector3(-38, 0, -74);
+    const WATCHTOWER_DECK_Y = 6.2;
+    const evidenceTapTargets = []; // Interactive 3D meshes raycasted on tap/click (3 photos + camcorder!)
+
     function buildWatchtower() {
+      const wx = WATCHTOWER_POS.x;
+      const wz = WATCHTOWER_POS.z;
       const g = new THREE.Group();
-      g.position.set(-38, 0, -74);
+      g.position.set(wx, 0, wz);
       scene.add(g);
 
       // Concrete foundation slab under watchtower (dirty_concrete_diff_1k + rough_1k)
-      const towerSlab = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.26, 4.6), dirtyConcreteSlabMat);
+      const towerSlab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.26, 5.2), dirtyConcreteSlabMat);
       towerSlab.position.set(0, 0.13, 0);
       towerSlab.receiveShadow = true;
       g.add(towerSlab);
 
-      const legGeo = new THREE.BoxGeometry(0.32, 8.2, 0.32);
-      [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(([lx, lz]) => {
-        const leg = new THREE.Mesh(legGeo, logDarkMat);
-        leg.position.set(lx, 4.1, lz);
-        g.add(leg);
-        addCircleCollider(-38 + lx, -74 + lz, 0.45);
+      // 4 sturdy bark-clad timber support legs (bark_willow_02_diff_1k.jpg) + X-bracing planks (hinoki_planks_diff_1k.jpg)
+      const legGeoms = [];
+      const braceGeoms = [];
+      const legCoords = [[-1.95, -1.95], [1.95, -1.95], [-1.95, 1.95], [1.95, 1.95]];
+      legCoords.forEach(([lx, lz]) => {
+        const lg = new THREE.CylinderGeometry(0.18, 0.23, WATCHTOWER_DECK_Y + 0.1, 7);
+        lg.translate(lx, WATCHTOWER_DECK_Y * 0.5, lz);
+        legGeoms.push(lg);
+        // Ground-only leg colliders (minY=0, maxY=WATCHTOWER_DECK_Y-0.3 so they don't block the upper cabin!)
+        addBoxCollider(wx + lx - 0.34, wx + lx + 0.34, wz + lz - 0.34, wz + lz + 0.34, 0, WATCHTOWER_DECK_Y - 0.3);
       });
 
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 4.2), woodMat);
-      deck.position.set(0, 8.1, 0);
-      g.add(deck);
+      // Diagonal wooden X-bracing between support legs on back, left & right sides (leaving front +Z open for ladder!)
+      const braceLen = Math.hypot(3.9, WATCHTOWER_DECK_Y * 0.72);
+      const braceAng = Math.atan2(WATCHTOWER_DECK_Y * 0.72, 3.9);
+      braceGeoms.push(
+        makeTransformedBox(braceLen, 0.14, 0.10, 0, WATCHTOWER_DECK_Y * 0.5, -1.95, 0, 0, braceAng),
+        makeTransformedBox(braceLen, 0.14, 0.10, 0, WATCHTOWER_DECK_Y * 0.5, -1.95, 0, 0, -braceAng),
+        makeTransformedBox(0.10, 0.14, braceLen, -1.95, WATCHTOWER_DECK_Y * 0.5, 0, braceAng, 0, 0),
+        makeTransformedBox(0.10, 0.14, braceLen, -1.95, WATCHTOWER_DECK_Y * 0.5, 0, -braceAng, 0, 0),
+        makeTransformedBox(0.10, 0.14, braceLen,  1.95, WATCHTOWER_DECK_Y * 0.5, 0, braceAng, 0, 0),
+        makeTransformedBox(0.10, 0.14, braceLen,  1.95, WATCHTOWER_DECK_Y * 0.5, 0, -braceAng, 0, 0),
+        // Mid horizontal tie beams
+        makeTransformedBox(4.0, 0.16, 0.14, 0, WATCHTOWER_DECK_Y * 0.5, -1.95),
+        makeTransformedBox(0.14, 0.16, 4.0, -1.95, WATCHTOWER_DECK_Y * 0.5, 0),
+        makeTransformedBox(0.14, 0.16, 4.0,  1.95, WATCHTOWER_DECK_Y * 0.5, 0)
+      );
 
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.4, 3.6), watchtowerWallMat);
-      cabin.position.set(0, 9.4, 0);
-      g.add(cabin);
+      const mergedLegs = mergeGeometries(legGeoms, false);
+      legGeoms.forEach((lg) => lg.dispose());
+      if (mergedLegs) g.add(new THREE.Mesh(mergedLegs, barkWillowStumpMat));
 
-      const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(2.85, 1.45, 4), watchtowerRoofMat);
-      towerRoof.position.set(0, 11.32, 0);
-      towerRoof.rotation.y = Math.PI / 4;
-      g.add(towerRoof);
+      const mergedBraces = mergeGeometries(braceGeoms, false);
+      braceGeoms.forEach((bg) => bg.dispose());
+      if (mergedBraces) g.add(new THREE.Mesh(mergedBraces, hinokiWallMat));
 
-      const beaconBulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3228 }));
-      beaconBulb.position.set(0, 12.18, 0);
+      // ---- CLIMBABLE WOODEN LADDER ON FRONT (+Z) SIDE (clad in hinoki_planks_diff_1k.jpg!) ----
+      const ladderGeoms = [
+        makeTransformedBox(0.10, WATCHTOWER_DECK_Y + 0.55, 0.14, -0.44, (WATCHTOWER_DECK_Y + 0.55) * 0.5, 2.38, -0.09, 0, 0),
+        makeTransformedBox(0.10, WATCHTOWER_DECK_Y + 0.55, 0.14,  0.44, (WATCHTOWER_DECK_Y + 0.55) * 0.5, 2.38, -0.09, 0, 0)
+      ];
+      const rungCount = 19;
+      for (let i = 0; i < rungCount; i++) {
+        const u = i / (rungCount - 1);
+        const ry = 0.42 + u * (WATCHTOWER_DECK_Y - 0.35);
+        const rz = 2.66 - u * 0.56;
+        ladderGeoms.push(makeTransformedBox(0.92, 0.065, 0.10, 0, ry, rz));
+      }
+      const mergedWoodenLadder = mergeGeometries(ladderGeoms, false);
+      ladderGeoms.forEach((lg) => lg.dispose());
+      if (mergedWoodenLadder) {
+        g.add(new THREE.Mesh(mergedWoodenLadder, hinokiFloorMat));
+      }
+
+      // ---- WALKABLE UPPER WOODEN CABIN AT y = WATCHTOWER_DECK_Y (6.2m) ----
+      // Plank floor deck (hinoki_planks_diff_1k.jpg)
+      const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 4.6), hinokiFloorMat);
+      deckMesh.position.set(0, WATCHTOWER_DECK_Y - 0.11, 0);
+      deckMesh.receiveShadow = true;
+      g.add(deckMesh);
+
+      // Timber cabin walls clad in weathered planks (woodMat = weathered_plank_siding_diff_1k.jpg) with wide lookout windows!
+      const cWallH = 2.65;
+      const sillH = 1.08;
+      const topBandH = 0.48;
+      const cabinGeoms = [
+        // Back wall (-Z, z = -2.12): solid lower half + wide lookout opening + corner posts
+        makeTransformedBox(4.36, sillH, 0.16, 0, WATCHTOWER_DECK_Y + sillH * 0.5, -2.12),
+        makeTransformedBox(4.36, topBandH, 0.16, 0, WATCHTOWER_DECK_Y + cWallH - topBandH * 0.5, -2.12),
+        makeTransformedBox(0.48, cWallH, 0.18, -1.94, WATCHTOWER_DECK_Y + cWallH * 0.5, -2.12),
+        makeTransformedBox(0.48, cWallH, 0.18,  1.94, WATCHTOWER_DECK_Y + cWallH * 0.5, -2.12),
+        // Left wall (-X, x = -2.12)
+        makeTransformedBox(0.16, sillH, 4.36, -2.12, WATCHTOWER_DECK_Y + sillH * 0.5, 0),
+        makeTransformedBox(0.16, topBandH, 4.36, -2.12, WATCHTOWER_DECK_Y + cWallH - topBandH * 0.5, 0),
+        makeTransformedBox(0.18, cWallH, 0.48, -2.12, WATCHTOWER_DECK_Y + cWallH * 0.5, 1.94),
+        // Right wall (+X, x = +2.12)
+        makeTransformedBox(0.16, sillH, 4.36,  2.12, WATCHTOWER_DECK_Y + sillH * 0.5, 0),
+        makeTransformedBox(0.16, topBandH, 4.36,  2.12, WATCHTOWER_DECK_Y + cWallH - topBandH * 0.5, 0),
+        makeTransformedBox(0.18, cWallH, 0.48,  2.12, WATCHTOWER_DECK_Y + cWallH * 0.5, 1.94),
+        // Front wall (+Z, z = +2.12): leaves central ladder entry doorway (x: -0.68..+0.68) open!
+        makeTransformedBox(1.50, sillH, 0.16, -1.42, WATCHTOWER_DECK_Y + sillH * 0.5, 2.12),
+        makeTransformedBox(1.50, sillH, 0.16,  1.42, WATCHTOWER_DECK_Y + sillH * 0.5, 2.12),
+        makeTransformedBox(4.36, topBandH, 0.16, 0, WATCHTOWER_DECK_Y + cWallH - topBandH * 0.5, 2.12),
+        // Wooden lookout windowsills along all 4 sides
+        makeTransformedBox(3.5, 0.08, 0.28, 0, WATCHTOWER_DECK_Y + sillH + 0.04, -2.12),
+        makeTransformedBox(0.28, 0.08, 3.5, -2.12, WATCHTOWER_DECK_Y + sillH + 0.04, 0),
+        makeTransformedBox(0.28, 0.08, 3.5,  2.12, WATCHTOWER_DECK_Y + sillH + 0.04, 0)
+      ];
+      const mergedCabin = mergeGeometries(cabinGeoms, false);
+      cabinGeoms.forEach((cg) => cg.dispose());
+      if (mergedCabin) {
+        const cm = new THREE.Mesh(mergedCabin, woodMat);
+        cm.receiveShadow = true;
+        g.add(cm);
+      }
+
+      // Wooden ceiling & pitched metal roof with overhanging eaves + red beacon on top
+      const cabinCeil = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.16, 4.5), hinokiWallMat);
+      cabinCeil.position.set(0, WATCHTOWER_DECK_Y + cWallH + 0.06, 0);
+      g.add(cabinCeil);
+
+      addGableRoofToGroup(g, 4.5, 4.5, WATCHTOWER_DECK_Y + cWallH + 0.12, 1.75, watchtowerRoofMat, woodMat, false, { eaveSide: 0.42, eaveFront: 0.44 });
+
+      const beaconBulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3228 }));
+      beaconBulb.position.set(0, WATCHTOWER_DECK_Y + cWallH + 2.02, 0);
       g.add(beaconBulb);
-      registerWorldLight(-38, 12.2, -74, 0xff2c22, 2.2, 22, { blink: true });
+      registerWorldLight(wx, WATCHTOWER_DECK_Y + cWallH + 2.05, wz, 0xff2c22, 1.9, 20, { blink: true });
 
-      const crate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 0.9), logDarkMat);
-      crate.position.set(0, 0.38, 0);
+      // Dim warm desk lamp inside the watchtower cabin so photos & camcorder catch soft highlights
+      registerWorldLight(wx, WATCHTOWER_DECK_Y + 2.15, wz - 0.55, 0xffd296, 1.35, 9);
+
+      // Walkable deck & safety wall colliders at y = WATCHTOWER_DECK_Y
+      addWalkFloor(wx - 2.05, wx + 2.05, wz - 2.05, wz + 2.05, WATCHTOWER_DECK_Y);
+      addBoxCollider(wx - 2.35, wx + 2.35, wz - 2.35, wz - 1.98, WATCHTOWER_DECK_Y - 0.5, WATCHTOWER_DECK_Y + 3.2); // back
+      addBoxCollider(wx - 2.35, wx - 1.98, wz - 2.35, wz + 2.35, WATCHTOWER_DECK_Y - 0.5, WATCHTOWER_DECK_Y + 3.2); // left
+      addBoxCollider(wx + 1.98, wx + 2.35, wz - 2.35, wz + 2.35, WATCHTOWER_DECK_Y - 0.5, WATCHTOWER_DECK_Y + 3.2); // right
+      addBoxCollider(wx - 2.35, wx + 2.35, wz + 1.98, wz + 2.35, WATCHTOWER_DECK_Y - 0.5, WATCHTOWER_DECK_Y + 3.2); // front guard
+
+      // ---- INTERACTIVE EVIDENCE TABLE INSIDE THE WATCHTOWER CABIN ----
+      const tableLocalX = 0.0;
+      const tableLocalZ = -1.28;
+      const tableW = 1.62;
+      const tableD = 0.78;
+      const tableH = 0.80;
+      const tableTopY = WATCHTOWER_DECK_Y + tableH;
+
+      const tableGeoms = [
+        makeTransformedBox(tableW, 0.06, tableD, tableLocalX, tableTopY - 0.03, tableLocalZ),
+        makeTransformedBox(0.08, tableH - 0.06, 0.08, tableLocalX - tableW * 0.44, WATCHTOWER_DECK_Y + (tableH - 0.06) * 0.5, tableLocalZ - tableD * 0.40),
+        makeTransformedBox(0.08, tableH - 0.06, 0.08, tableLocalX + tableW * 0.44, WATCHTOWER_DECK_Y + (tableH - 0.06) * 0.5, tableLocalZ - tableD * 0.40),
+        makeTransformedBox(0.08, tableH - 0.06, 0.08, tableLocalX - tableW * 0.44, WATCHTOWER_DECK_Y + (tableH - 0.06) * 0.5, tableLocalZ + tableD * 0.40),
+        makeTransformedBox(0.08, tableH - 0.06, 0.08, tableLocalX + tableW * 0.44, WATCHTOWER_DECK_Y + (tableH - 0.06) * 0.5, tableLocalZ + tableD * 0.40)
+      ];
+      const mergedWTTable = mergeGeometries(tableGeoms, false);
+      tableGeoms.forEach((tg) => tg.dispose());
+      if (mergedWTTable) {
+        const tm = new THREE.Mesh(mergedWTTable, hinokiFloorMat);
+        tm.receiveShadow = true;
+        g.add(tm);
+      }
+      addBoxCollider(
+        wx + tableLocalX - tableW * 0.5 - 0.05,
+        wx + tableLocalX + tableW * 0.5 + 0.05,
+        wz + tableLocalZ - tableD * 0.5 - 0.05,
+        wz + tableLocalZ + tableD * 0.5 + 0.05,
+        WATCHTOWER_DECK_Y,
+        WATCHTOWER_DECK_Y + 1.4
+      );
+
+      // ---- 3 EVIDENCE PHOTOGRAPHS FANNED ON THE TABLE (roughness: 0.35, distinct micro-heights -> zero z-fighting!) ----
+      const photoTexLoader = new THREE.TextureLoader(gameLoadingManager);
+      const photoConfigs = [
+        {
+          src: 'textures/photo_day.jpg',
+          w: 0.24,
+          h: 0.18, // 4:3 horizontal — left
+          x: tableLocalX - 0.40,
+          y: tableTopY + 0.004,
+          z: tableLocalZ + 0.04,
+          rotZ: 0.18,
+          title: 'Фотография #1 • Дневной снимок леса',
+          caption: 'Снимок лесной опушки днём. Среди елей видна неестественно длинная тёмная тень, похожая на старый столб.'
+        },
+        {
+          src: 'textures/photo_1998.jpg',
+          w: 0.15,
+          h: 0.26, // 9:16 vertical — center, slightly overlapping corner of photo #1
+          x: tableLocalX - 0.21,
+          y: tableTopY + 0.009,
+          z: tableLocalZ - 0.01,
+          rotZ: -0.09,
+          title: 'Фотография #2 • Архив 1998',
+          caption: 'Вертикальный снимок 1998 года. На обороте карандашом выведено: «Оно снова вышло к дороге. Не светить в рупоры».'
+        },
+        {
+          src: 'textures/photo_1995.jpg',
+          w: 0.24,
+          h: 0.18, // 4:3 horizontal — right of center
+          x: tableLocalX + 0.06,
+          y: tableTopY + 0.014,
+          z: tableLocalZ + 0.03,
+          rotZ: -0.15,
+          title: 'Фотография #3 • Архив 1995',
+          caption: 'Потрёпанный снимок 1995 года из соседней деревни. Именно после этой ночи там начали пропадать люди.'
+        }
+      ];
+
+      photoConfigs.forEach((pc) => {
+        const pTex = photoTexLoader.load(pc.src);
+        pTex.colorSpace = THREE.SRGBColorSpace;
+        pTex.generateMipmaps = true;
+        pTex.minFilter = THREE.LinearMipmapLinearFilter;
+
+        const pMat = new THREE.MeshStandardMaterial({
+          map: pTex,
+          color: 0xffffff,
+          roughness: 0.35,
+          metalness: 0.06,
+          polygonOffset: true,
+          polygonOffsetFactor: -2
+        });
+
+        const photoMesh = new THREE.Mesh(new THREE.PlaneGeometry(pc.w, pc.h), pMat);
+        photoMesh.position.set(pc.x, pc.y, pc.z);
+        photoMesh.rotation.set(-Math.PI / 2, 0, pc.rotZ);
+        photoMesh.userData.evidenceType = 'photo';
+        photoMesh.userData.photoSrc = pc.src;
+        photoMesh.userData.photoTitle = pc.title;
+        photoMesh.userData.photoCaption = pc.caption;
+        g.add(photoMesh);
+
+        // Register for direct Raycaster tap/click AND crosshair interact button!
+        evidenceTapTargets.push(photoMesh);
+        addInteractable(photoMesh, `Осмотреть: ${pc.title.split('•')[1].trim()}`, 2.8, () => {
+          openPhotoOverlay(pc.src, pc.title, pc.caption);
+        });
+      });
+
+      // ---- 3D CAMCORDER ON THE TABLE TO THE RIGHT OF photo_1995.jpg (models/camcorder.glb, scale 0.05!) ----
+      const camAnchor = new THREE.Group();
+      camAnchor.position.set(tableLocalX + 0.48, tableTopY, tableLocalZ - 0.02);
+      camAnchor.rotation.y = -0.45;
+      g.add(camAnchor);
+
+      // Generous invisible tap hitbox around the camcorder so mobile tapping is effortless
+      const camHitbox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.24, 0.36),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      camHitbox.position.set(0, 0.11, 0);
+      camHitbox.userData.evidenceType = 'camcorder';
+      camAnchor.add(camHitbox);
+      evidenceTapTargets.push(camHitbox);
+
+      addInteractable(camHitbox, 'Включить видеокамеру (Запись 404)', 2.9, () => {
+        openCamcorderOverlay();
+      });
+
+      sharedGltfLoader.load(
+        'models/camcorder.glb',
+        (gltf) => {
+          const camModel = gltf.scene;
+          // Exact 0.05 scale (source GLB is exported in centimeters!)
+          camModel.scale.setScalar(0.05);
+          camModel.updateMatrixWorld(true);
+
+          const cBox = new THREE.Box3().setFromObject(camModel);
+          const cx = (cBox.min.x + cBox.max.x) * 0.5;
+          const cz = (cBox.min.z + cBox.max.z) * 0.5;
+          camModel.position.set(-cx, -cBox.min.y + 0.002, -cz);
+
+          camModel.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = false;
+              child.receiveShadow = false;
+              child.userData.evidenceType = 'camcorder';
+              const mats = Array.isArray(child.material) ? child.material : [child.material];
+              mats.forEach((m) => {
+                if (m && m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+              });
+              evidenceTapTargets.push(child);
+            }
+          });
+          camAnchor.add(camModel);
+        },
+        undefined,
+        () => {
+          // Minimal fallback body if camcorder.glb is absent in offline preview
+          const fbCam = new THREE.Mesh(
+            new THREE.BoxGeometry(0.14, 0.12, 0.24),
+            new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.45, metalness: 0.4 })
+          );
+          fbCam.position.set(0, 0.06, 0);
+          fbCam.userData.evidenceType = 'camcorder';
+          camAnchor.add(fbCam);
+          evidenceTapTargets.push(fbCam);
+        }
+      );
+
+      // ---- WOODEN LADDER CLIMB TRIGGERS (BOTTOM UP & TOP DOWN) ----
+      const wtLadderBottom = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 2.2, 0.7),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      wtLadderBottom.position.set(0, 1.25, 2.65);
+      g.add(wtLadderBottom);
+
+      addInteractable(wtLadderBottom, 'Подняться на охотничью вышку', 3.6, () => {
+        startWatchtowerClimb(true);
+      });
+
+      const wtLadderTop = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 1.5, 0.7),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      wtLadderTop.position.set(0, WATCHTOWER_DECK_Y + 0.75, 1.85);
+      g.add(wtLadderTop);
+
+      addInteractable(wtLadderTop, 'Спуститься с охотничьей вышки', 3.2, () => {
+        startWatchtowerClimb(false);
+      });
+
+      // ---- GROUND CRATE WITH POWER FUSE & FREQUENCY LOG (CLUE #6) ----
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 0.9), hinokiWallMat);
+      crate.position.set(0, 0.38, -0.35);
       g.add(crate);
+      addBoxCollider(wx - 0.6, wx + 0.6, wz - 0.85, wz + 0.15, 0, 1.6);
 
       const fuseMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.14, 0.14, 0.46, 8),
         new THREE.MeshLambertMaterial({ color: 0x3ec9ff, emissive: 0x1680b8 })
       );
-      fuseMesh.position.set(-38 + 0.25, 0.92, -74);
+      fuseMesh.position.set(wx + 0.25, 0.92, wz - 0.35);
       fuseMesh.rotation.z = Math.PI / 2;
       scene.add(fuseMesh);
 
@@ -6884,7 +7401,7 @@
         checkObjectiveUpdate();
       });
 
-      const note3Mesh = createNoteMesh(-38 - 0.3, 0.8, -74 + 0.1);
+      const note3Mesh = createNoteMesh(wx - 0.3, 0.8, wz - 0.25);
       addInteractable(note3Mesh, 'Записать улику: Журнал частот вышки', 3.4, () => {
         collectNote(
           6,
@@ -6895,7 +7412,7 @@
       });
     }
 
-    // ==================== 6. CLIMBABLE RADIO TOWER (x=+34, z=-90, TOP PLATFORM AT y=14.5m) ====================
+        // ==================== 6. CLIMBABLE RADIO TOWER (x=+34, z=-90, TOP PLATFORM AT y=14.5m) ====================
     let radioBoxLed = null;
     const RADIO_TOWER_POS = new THREE.Vector3(34, 0, -90);
     const TOWER_PLATFORM_Y = 14.5;
@@ -8662,7 +9179,7 @@
         } = shelterInfo;
 
         // Permanent night — Siren Head is always active (cannot kill player atop the 14.5m radio tower summit)
-        const onRadioTowerDeck = (playerPos.y || 0) > 10.0;
+        const onRadioTowerDeck = (playerPos.y || 0) > 10.0 || ((playerPos.y || 0) > 5.0 && Math.hypot(playerPos.x - WATCHTOWER_POS.x, playerPos.z - WATCHTOWER_POS.z) < 4.5);
 
         const dist = Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
 
@@ -9097,6 +9614,8 @@
       towerPowered: false,
       jammerActive: false,
       tunerOpen: false,
+      evidenceOpen: false,
+      videoOpen: false,
       climbing: null,
       jumpscare: null,
       flashlightOn: true,
@@ -9309,6 +9828,157 @@
       );
     }
 
+    function startWatchtowerClimb(goingUp) {
+      if (gameState.climbing || gameState.ended) return;
+      audio.playToggle();
+      const wx = WATCHTOWER_POS.x;
+      const wz = WATCHTOWER_POS.z;
+      const groundY = getTerrainHeight(wx, wz + 3.25);
+
+      gameState.crouching = false;
+      gameState.sprinting = false;
+      syncActionButtons();
+
+      gameState.climbing = {
+        goingUp,
+        target: 'watchtower',
+        t: 0,
+        duration: 1.9,
+        stepSoundAccum: 0,
+        startPos: new THREE.Vector3(playerHolder.position.x, playerHolder.position.y, playerHolder.position.z),
+        endPos: goingUp
+          ? new THREE.Vector3(wx, WATCHTOWER_DECK_Y, wz + 0.95)
+          : new THREE.Vector3(wx, groundY, wz + 3.25)
+      };
+
+      showSubtitle(
+        goingUp
+          ? 'Ты поднимаешься по скрипучей деревянной лестнице на охотничью вышку...'
+          : 'Ты спускаешься вниз с охотничьей вышки...',
+        2000
+      );
+    }
+
+    // ==================== 2D PHOTO OVERLAY & CAMCORDER VIDEO OVERLAY ====================
+    const photoViewerModal = document.getElementById('photo-viewer-modal');
+    const photoViewerImg = document.getElementById('photo-viewer-img');
+    const photoViewerTitle = document.getElementById('photo-viewer-title');
+    const photoViewerCaption = document.getElementById('photo-viewer-caption');
+    const camcorderModal = document.getElementById('camcorder-modal');
+    const camcorderVideo = document.getElementById('camcorder-video');
+    const vfTimecodeEl = document.getElementById('vf-timecode');
+
+    function openPhotoOverlay(src, title, caption) {
+      if (!gameState.running || gameState.ended) return;
+      audio.playSelect();
+      gameState.evidenceOpen = true;
+      photoViewerImg.src = src;
+      photoViewerTitle.textContent = title || 'ФОТОГРАФИЯ';
+      photoViewerCaption.textContent = caption || '';
+      photoViewerModal.classList.add('show');
+    }
+
+    function closePhotoOverlay() {
+      if (!photoViewerModal.classList.contains('show')) return;
+      audio.playSelect();
+      photoViewerModal.classList.remove('show');
+      gameState.evidenceOpen = false;
+    }
+
+    document.getElementById('btn-close-photo').addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePhotoOverlay();
+    });
+    photoViewerModal.addEventListener('click', () => {
+      closePhotoOverlay();
+    });
+    photoViewerImg.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePhotoOverlay();
+    });
+    document.getElementById('photo-viewer-card').addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    function openCamcorderOverlay() {
+      if (!gameState.running || gameState.ended) return;
+      audio.playMenuOpen();
+      gameState.evidenceOpen = true;
+      gameState.videoOpen = true;
+      camcorderModal.classList.add('show');
+
+      // Quiet game audio immediately so videos/found_footage404.mp4 plays clearly with sound!
+      audio.listener.setMasterVolume(0);
+
+      try {
+        camcorderVideo.currentTime = 0;
+        camcorderVideo.muted = false;
+        camcorderVideo.volume = 1.0;
+        const playPromise = camcorderVideo.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch((err) => {
+            console.warn('Video play notice:', err);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function closeCamcorderOverlay() {
+      if (!camcorderModal.classList.contains('show') && !gameState.videoOpen) return;
+      try { camcorderVideo.pause(); } catch (e) {}
+      camcorderModal.classList.remove('show');
+      gameState.videoOpen = false;
+      gameState.evidenceOpen = false;
+      audio.listener.setMasterVolume(audio.volume);
+      audio.playSelect();
+    }
+
+    document.getElementById('btn-close-camcorder').addEventListener('click', () => {
+      closeCamcorderOverlay();
+    });
+
+    camcorderVideo.addEventListener('timeupdate', () => {
+      if (!vfTimecodeEl) return;
+      const secs = Math.floor(camcorderVideo.currentTime || 0);
+      const hh = String(Math.floor(secs / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      vfTimecodeEl.textContent = `${hh}:${mm}:${ss}`;
+    });
+
+    // ==================== THREE.Raycaster TAP / CLICK ON PHOTOS & CAMCORDER ====================
+    const evidenceRaycaster = new THREE.Raycaster();
+    const evidencePointer = new THREE.Vector2();
+
+    function tryRaycastTableEvidence(clientX, clientY) {
+      if (!gameState.running || gameState.paused || gameState.phoneOpen || gameState.tunerOpen || gameState.evidenceOpen || gameState.ended || guardPaused) {
+        return false;
+      }
+      if (evidenceTapTargets.length === 0) return false;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+
+      evidencePointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      evidencePointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      evidenceRaycaster.setFromCamera(evidencePointer, camera);
+      const hits = evidenceRaycaster.intersectObjects(evidenceTapTargets, false);
+      if (hits.length === 0 || hits[0].distance > 4.6) return false;
+
+      const hitObj = hits[0].object;
+      const ud = hitObj.userData || {};
+      if (ud.evidenceType === 'photo') {
+        openPhotoOverlay(ud.photoSrc, ud.photoTitle, ud.photoCaption);
+        return true;
+      }
+      if (ud.evidenceType === 'camcorder') {
+        openCamcorderOverlay();
+        return true;
+      }
+      return false;
+    }
+
     const tunerModal = document.getElementById('tuner-modal');
     const tunerSlider = document.getElementById('tuner-freq-slider');
     const tunerReadout = document.getElementById('tuner-freq-readout');
@@ -9502,7 +10172,13 @@
       gameState.towerPowered = false;
       gameState.jammerActive = false;
       gameState.tunerOpen = false;
+      gameState.evidenceOpen = false;
+      gameState.videoOpen = false;
       gameState.climbing = null;
+      if (photoViewerModal) photoViewerModal.classList.remove('show');
+      if (camcorderModal) camcorderModal.classList.remove('show');
+      try { if (camcorderVideo) camcorderVideo.pause(); } catch (e) {}
+      audio.listener.setMasterVolume(audio.volume);
       gameState.jumpscare = null;
       jumpscareLight.intensity = 0;
       const jsFlashEl = document.getElementById('jumpscare-flash');
@@ -9763,6 +10439,7 @@
 
     let lookTouchId = null;
     let lastLookX = 0, lastLookY = 0;
+    let lookStartX = 0, lookStartY = 0, lookStartTime = 0, lookMoved = false;
     let playerYaw = 0;
     let playerPitch = 0;
 
@@ -9772,6 +10449,10 @@
       lookTouchId = t.identifier;
       lastLookX = t.clientX;
       lastLookY = t.clientY;
+      lookStartX = t.clientX;
+      lookStartY = t.clientY;
+      lookStartTime = performance.now();
+      lookMoved = false;
       e.preventDefault();
     }, { passive: false });
 
@@ -9783,6 +10464,9 @@
           const dy = t.clientY - lastLookY;
           lastLookX = t.clientX;
           lastLookY = t.clientY;
+          if (!lookMoved && Math.hypot(t.clientX - lookStartX, t.clientY - lookStartY) > 14) {
+            lookMoved = true;
+          }
           const sens = 0.0046 * gameState.sensitivity;
           playerYaw -= dx * sens;
           playerPitch = Math.max(-1.25, Math.min(1.25, playerPitch - dy * sens));
@@ -9794,14 +10478,36 @@
 
     function endLook(e) {
       for (let i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === lookTouchId) {
+        const t = e.changedTouches[i];
+        if (t.identifier === lookTouchId) {
           lookTouchId = null;
+          // Crisp mobile tap detection -> Raycaster onto photos & camcorder!
+          if (e.type === 'touchend' && !lookMoved && (performance.now() - lookStartTime) < 380) {
+            tryRaycastTableEvidence(t.clientX, t.clientY);
+          }
           return;
         }
       }
     }
     lookZone.addEventListener('touchend', endLook);
     lookZone.addEventListener('touchcancel', endLook);
+
+    // Also support tapping evidence in the upper-left area of the screen (outside lookZone & joystick)!
+    let canvasTapX = 0, canvasTapY = 0, canvasTapTime = 0;
+    renderer.domElement.addEventListener('touchstart', (e) => {
+      const t = e.changedTouches[0];
+      if (!t) return;
+      canvasTapX = t.clientX;
+      canvasTapY = t.clientY;
+      canvasTapTime = performance.now();
+    }, { passive: true });
+    renderer.domElement.addEventListener('touchend', (e) => {
+      const t = e.changedTouches[0];
+      if (!t) return;
+      if ((performance.now() - canvasTapTime) < 380 && Math.hypot(t.clientX - canvasTapX, t.clientY - canvasTapY) < 16) {
+        tryRaycastTableEvidence(t.clientX, t.clientY);
+      }
+    }, { passive: true });
 
     const keys = {};
     window.addEventListener('keydown', (e) => {
@@ -9811,15 +10517,29 @@
       if (e.code === 'KeyC') toggleCrouch();
       if (e.code === 'KeyE' && currentTargetInteractable) currentTargetInteractable.onInteract();
       if (e.code === 'Tab') { e.preventDefault(); togglePhone(); }
-      if (e.code === 'Escape') togglePause();
+      if (e.code === 'Escape') { if (gameState.videoOpen) closeCamcorderOverlay(); else if (gameState.evidenceOpen) closePhotoOverlay(); else togglePause(); }
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
     let mouseDragging = false;
-    lookZone.addEventListener('mousedown', (e) => { mouseDragging = true; lastLookX = e.clientX; lastLookY = e.clientY; });
-    window.addEventListener('mouseup', () => { mouseDragging = false; });
+    let mouseDownX = 0, mouseDownY = 0, mouseDownTime = 0;
+    lookZone.addEventListener('mousedown', (e) => {
+      mouseDragging = true;
+      lastLookX = e.clientX; lastLookY = e.clientY;
+      mouseDownX = e.clientX; mouseDownY = e.clientY;
+      mouseDownTime = performance.now();
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (mouseDragging && (performance.now() - mouseDownTime) < 350 && Math.hypot(e.clientX - mouseDownX, e.clientY - mouseDownY) < 10) {
+        tryRaycastTableEvidence(e.clientX, e.clientY);
+      }
+      mouseDragging = false;
+    });
+    renderer.domElement.addEventListener('click', (e) => {
+      tryRaycastTableEvidence(e.clientX, e.clientY);
+    });
     window.addEventListener('mousemove', (e) => {
-      if (!mouseDragging || !gameState.running || gameState.paused || gameState.phoneOpen) return;
+      if (!mouseDragging || !gameState.running || gameState.paused || gameState.phoneOpen || gameState.tunerOpen || gameState.evidenceOpen) return;
       const dx = e.clientX - lastLookX, dy = e.clientY - lastLookY;
       lastLookX = e.clientX; lastLookY = e.clientY;
       const sens = 0.0042 * gameState.sensitivity;
@@ -10290,7 +11010,7 @@
         perfState.frameCount = 0;
         perfState.fpsTimer = 0;
 
-        if (perfState.drsEnabled && gameState.running && !gameState.paused && !gameState.phoneOpen && !gameState.tunerOpen && !guardPaused) {
+        if (perfState.drsEnabled && gameState.running && !gameState.paused && !gameState.phoneOpen && !gameState.tunerOpen && !gameState.evidenceOpen && !guardPaused) {
           perfState.drsTimer += 0.5;
           if (perfState.drsTimer >= 1.5) {
             perfState.drsTimer = 0;
@@ -10323,7 +11043,7 @@
       const px = playerHolder.position.x;
       const pz = playerHolder.position.z;
 
-      if (gameState.running && !gameState.paused && !gameState.phoneOpen && !gameState.tunerOpen && !guardPaused) {
+      if (gameState.running && !gameState.paused && !gameState.phoneOpen && !gameState.tunerOpen && !gameState.evidenceOpen && !guardPaused) {
         // Smooth vertical ladder climb onto / down from the 14.5m Radio Tower platform!
         const isClimbingTower = !!gameState.climbing;
         if (isClimbingTower) {
@@ -10340,9 +11060,14 @@
           if (u >= 1) {
             playerHolder.position.copy(cl.endPos);
             const arrivedUp = cl.goingUp;
+            const climbTarget = cl.target;
             gameState.climbing = null;
             if (arrivedUp) {
-              showSubtitle('Ты на вершине радиовышки! Подойди к пульту и настрой защищённую частоту эвакуации.', 4600);
+              if (climbTarget === 'watchtower') {
+                showSubtitle('Ты внутри охотничьей вышки. На столе лежат фотографии и старая видеокамера — нажми на них, чтобы изучить!', 5200);
+              } else {
+                showSubtitle('Ты на вершине радиовышки! Подойди к пульту и настрой защищённую частоту эвакуации.', 4600);
+              }
             }
           }
         }
@@ -10559,9 +11284,12 @@
 
         // Zone & Stealth Badge
         const onRadioTower = curPy > 10.0;
+        const onWatchtower = !onRadioTower && curPy > 5.0 && Math.hypot(curPx - WATCHTOWER_POS.x, curPz - WATCHTOWER_POS.z) < 4.5;
         let nextStealth = onRadioTower
           ? 'НА РАДИОВЫШКЕ'
-          : (inPlayerAttic
+          : (onWatchtower
+              ? 'ОХОТНИЧЬЯ ВЫШКА'
+              : (inPlayerAttic
           ? 'ЧЕРДАК ДОМА'
           : (inPlayerFloor2
               ? '2-Й ЭТАЖ ДОМА'
@@ -10571,7 +11299,7 @@
                       ? 'ЗАБРОШКА (ПРОЛОМ КРЫШИ)'
                       : (inAbandonedIntact
                           ? (onAbandonedFloor2 ? 'ЗАБРОШКА • 2 ЭТАЖ' : 'ЗАБРОШКА • 1 ЭТАЖ')
-                          : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ')))))));
+                          : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ'))))))));
         let nextStealthCls = 'stealth-badge';
         if (sirenHead.state === 'alert_stare') {
           nextStealth = `ОН СМОТРИТ (${Math.max(1, Math.ceil(sirenHead.alertStareTimer))}с)`;
@@ -10811,14 +11539,14 @@
         }
       }
 
-      if (!gameState.running || gameState.paused || gameState.phoneOpen || gameState.tunerOpen || guardPaused) {
+      if (!gameState.running || gameState.paused || gameState.phoneOpen || gameState.tunerOpen || gameState.evidenceOpen || guardPaused) {
         audio.updateEnvironmentAndPlayer(dt, false, false, false, false, 999, currentDayFactor, true);
       }
 
       // Menu music (sounds/scary_music.mp3): plays in loading/title/intro/ending (0.50) & pause menu (0.30), silent in gameplay & jumpscare
       const isJumpscaring = !!gameState.jumpscare;
       const inFullMenu = !gameState.running && !isJumpscaring;
-      const menuMusicTarget = isJumpscaring ? 0 : (inFullMenu ? 0.50 : (gameState.paused ? 0.30 : 0));
+      const menuMusicTarget = (isJumpscaring || gameState.videoOpen) ? 0 : (inFullMenu ? 0.50 : (gameState.paused ? 0.30 : 0));
       audio.updateMenuMusic(dt, menuMusicTarget);
 
       // Update Day-Night visuals, nearest pooled lights, dynamic fir culling & abandoned interior culling

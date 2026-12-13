@@ -19,6 +19,7 @@
     }
   }
   </script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <style>
     /* ==================== LOCAL HORROR FONTS (fonts/) ==================== */
@@ -1250,6 +1251,155 @@
     
     
     
+    
+    /* ==================== CO-OP MULTIPLAYER LOBBY & HUD ==================== */
+    .title-coop-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .title-coop-row .btn-secondary {
+      font-size: clamp(14px, 3.0vh, 17px);
+      padding: 8px 8px;
+      letter-spacing: 0.6px;
+    }
+
+    #coop-badge {
+      display: none;
+      padding: 2px 7px;
+      background: rgba(18, 28, 22, 0.88);
+      border: 1px solid rgba(110, 184, 132, 0.55);
+      font-family: 'HorrorUI', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: #b7e3c4;
+      text-transform: uppercase;
+    }
+
+    #coop-badge.show {
+      display: inline-block;
+    }
+
+    #coop-badge.offline {
+      background: rgba(34, 12, 12, 0.88);
+      border-color: var(--blood);
+      color: #e6a8a8;
+    }
+
+    #coop-modal {
+      z-index: 33;
+      background: rgba(4, 5, 7, 0.94);
+    }
+
+    .coop-card {
+      width: min(490px, 92vw);
+      background: var(--panel-solid);
+      border: 1px solid var(--border-strong);
+      border-top: 3px solid var(--blood);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .coop-card h2 {
+      font-family: 'HorrorDisplay', serif;
+      font-size: clamp(18px, 3.8vh, 22px);
+      font-weight: 400;
+      letter-spacing: 1.4px;
+      text-align: center;
+      color: var(--paper);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+    }
+
+    .coop-pane {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .coop-pane.show {
+      display: flex;
+    }
+
+    .coop-id-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #050608;
+      border: 1px solid var(--border-strong);
+      padding: 10px 12px;
+    }
+
+    #coop-room-id-text {
+      font-family: 'HorrorUI', monospace;
+      font-size: clamp(20px, 4.6vh, 28px);
+      letter-spacing: 2.2px;
+      color: var(--paper);
+      user-select: all;
+    }
+
+    .coop-copy-btn {
+      padding: 7px 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .coop-copy-btn:active {
+      background: var(--blood-bg);
+      border-color: var(--blood);
+    }
+
+    .coop-input {
+      width: 100%;
+      padding: 10px 12px;
+      background: #050608;
+      border: 1px solid var(--border-strong);
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace;
+      font-size: clamp(17px, 3.6vh, 22px);
+      letter-spacing: 2px;
+      text-align: center;
+      outline: none;
+    }
+
+    .coop-input:focus {
+      border-color: var(--blood);
+    }
+
+    .coop-status {
+      font-family: 'HorrorHand', cursive, serif;
+      font-size: 15px;
+      color: var(--paper-muted);
+      text-align: center;
+      min-height: 22px;
+      line-height: 1.3;
+    }
+
+    .coop-status.ok {
+      color: #9fe0b0;
+    }
+
+    .coop-status.err {
+      color: #e37b7b;
+    }
+
+    .coop-actions {
+      display: grid;
+      grid-template-columns: 1.35fr 0.75fr;
+      gap: 8px;
+    }
+
     /* ==================== PEACEFUL SLEEP EYELID OVERLAY ==================== */
     #sleep-overlay {
       position: fixed;
@@ -1794,6 +1944,7 @@
         <div id="madness-wrap"><span>БЕЗУМИЕ</span><div class="madness-track"><div id="madness-bar"></div></div></div>
         <div class="stealth-badge" id="stealth-badge">В ДОМЕ</div>
         <div class="time-badge" id="time-badge">НОЧЬ • ЭВАКУАЦИЯ: 3 ДНЯ</div>
+        <div id="coop-badge">КООП</div>
         <div id="fps-badge">60 FPS</div>
       </div>
     </div>
@@ -1876,6 +2027,10 @@
 
       <div class="title-card">
         <button class="btn-primary" id="btn-start-game" disabled>Загрузка...</button>
+        <div class="title-coop-row">
+          <button class="btn-secondary" id="btn-host-game" disabled>Создать игру (Хост)</button>
+          <button class="btn-secondary" id="btn-join-game" disabled>Присоединиться</button>
+        </div>
         <button class="btn-secondary" id="btn-title-settings">Настройки</button>
         <div class="controls-mini">
           <div><b>Тихая деревня</b>Соседи заперлись по домам</div>
@@ -1988,7 +2143,43 @@
     </div>
   </div>
 
-      <!-- 2D Photo Evidence Overlay -->
+      <!-- Co-op Multiplayer Lobby Modal (PeerJS WebRTC — GitHub Pages Ready) -->
+  <div id="coop-modal" class="overlay-screen">
+    <div class="coop-card">
+      <h2 id="coop-modal-title">КООПЕРАТИВ НА 2 ИГРОКОВ</h2>
+
+      <!-- Host View -->
+      <div class="coop-pane" id="coop-host-pane">
+        <div class="coop-status" style="font-family:'HorrorUI',monospace;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;">
+          ID твоей комнаты (отправь другу):
+        </div>
+        <div class="coop-id-box">
+          <span id="coop-room-id-text">forest-000</span>
+          <button class="coop-copy-btn" id="btn-coop-copy">Скопировать</button>
+        </div>
+        <div class="coop-status" id="coop-host-status">Создание комнаты...</div>
+        <div class="coop-actions">
+          <button class="btn-primary" id="btn-coop-start" disabled>Начать игру</button>
+          <button class="btn-secondary" id="btn-coop-host-back">Отмена</button>
+        </div>
+      </div>
+
+      <!-- Guest View -->
+      <div class="coop-pane" id="coop-join-pane">
+        <div class="coop-status" style="font-family:'HorrorUI',monospace;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;">
+          Введи ID комнаты хоста (например forest-123):
+        </div>
+        <input type="text" class="coop-input" id="coop-join-input" placeholder="forest-123" autocomplete="off" spellcheck="false" />
+        <div class="coop-status" id="coop-join-status">Введи ID комнаты и нажми «Войти»</div>
+        <div class="coop-actions">
+          <button class="btn-primary" id="btn-coop-connect">Войти</button>
+          <button class="btn-secondary" id="btn-coop-join-back">Назад</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2D Photo Evidence Overlay -->
   <div id="photo-viewer-modal" class="overlay-screen">
     <div class="photo-viewer-card" id="photo-viewer-card">
       <div class="photo-viewer-header">
@@ -2116,12 +2307,16 @@
       if (loadingFileEl) loadingFileEl.textContent = noteText || 'Все модели и текстуры загружены';
       if (btnLoadingPlay) {
         btnLoadingPlay.disabled = false;
-        btnLoadingPlay.textContent = 'Играть';
+        btnLoadingPlay.textContent = 'В меню';
       }
       if (btnTitleStart) {
         btnTitleStart.disabled = false;
-        btnTitleStart.textContent = 'Играть';
+        btnTitleStart.textContent = 'Одиночная игра';
       }
+      const btnHostEl = document.getElementById('btn-host-game');
+      const btnJoinEl = document.getElementById('btn-join-game');
+      if (btnHostEl) btnHostEl.disabled = false;
+      if (btnJoinEl) btnJoinEl.disabled = false;
     }
 
     const gameLoadingManager = new THREE.LoadingManager();
@@ -5196,10 +5391,12 @@
         interactable: null
       };
 
+      const curtainIdx = houseCurtains.length;
       const toggleCurtain = () => {
         curtainState.open = !curtainState.open;
         curtainState.interactable.label = curtainState.open ? 'Закрыть шторку' : 'Открыть шторку';
         audio.playToggle();
+        if (typeof sendCoopEvent === 'function') sendCoopEvent({ kind: 'curtain', idx: curtainIdx, open: curtainState.open });
         if (typeof onHouseCurtainToggled === 'function') {
           onHouseCurtainToggled(curtainState);
         }
@@ -5637,6 +5834,7 @@
         frontDoorInteractable.label = frontDoorOpen ? 'Закрыть дверь' : 'Открыть дверь';
         frontDoorCollider.enabled = !frontDoorOpen;
         audio.playDoorCreak();
+        if (typeof sendCoopEvent === 'function') sendCoopEvent({ kind: 'door', open: frontDoorOpen });
         if (frontDoorOpen && !gameState.leftHouseOnce) {
           gameState.leftHouseOnce = true;
           if (gameState.wakeupStage !== 'done') {
@@ -6717,6 +6915,7 @@
       abandonedInteriorGroup.add(noteLedge);
 
       const note1Mesh = createNoteMesh(ax - 1.68, Y1 + 0.46, az + 2.86);
+      noteMeshesById[1] = note1Mesh;
       addInteractable(note1Mesh, 'Записать улику: Записка «День 3»', 3.4, () => {
         collectNote(
           1,
@@ -7538,6 +7737,7 @@
       });
 
       const note2Mesh = createNoteMesh(-6 - 1.4, 0.22, -84 - 1.8);
+      noteMeshesById[5] = note2Mesh;
       addInteractable(note2Mesh, 'Записать улику: Полевой отчёт лагеря', 3.4, () => {
         collectNote(
           5,
@@ -7890,17 +8090,14 @@
       fuseMesh.position.set(wx + 0.25, 0.92, wz - 0.35);
       fuseMesh.rotation.z = Math.PI / 2;
       scene.add(fuseMesh);
+      globalFuseMesh = fuseMesh;
 
       addInteractable(fuseMesh, 'Взять силовой предохранитель', 3.4, () => {
-        gameState.hasFuse = true;
-        fuseMesh.visible = false;
-        audio.playSelect();
-        updateInventoryUI();
-        showSubtitle('Предохранитель найден! Подай питание в щиток у радиовышки, залезь наверх и настрой частоту эвакуации.');
-        checkObjectiveUpdate();
+        applySharedFusePickup(false);
       });
 
       const note3Mesh = createNoteMesh(wx - 0.3, 0.8, wz - 0.25);
+      noteMeshesById[6] = note3Mesh;
       addInteractable(note3Mesh, 'Записать улику: Журнал частот вышки', 3.4, () => {
         collectNote(
           6,
@@ -7913,6 +8110,8 @@
 
         // ==================== 6. CLIMBABLE RADIO TOWER (x=+34, z=-90, TOP PLATFORM AT y=14.5m) ====================
     let radioBoxLed = null;
+    const noteMeshesById = {};
+    let globalFuseMesh = null;
     const RADIO_TOWER_POS = new THREE.Vector3(34, 0, -90);
     const TOWER_PLATFORM_Y = 14.5;
 
@@ -8104,11 +8303,7 @@
           showSubtitle('Щиток обесточен! Нужен силовой предохранитель — поищи на охотничьей вышке на западе леса.', 4800);
           return;
         }
-        gameState.towerPowered = true;
-        boxLed.material.color.setHex(0x38c972);
-        audio.playToggle();
-        setObjective('Залезь на радиовышку по лестнице и настрой защищённую частоту');
-        showSubtitle('Питание вышки восстановлено! Теперь залезь по стальной лестнице наверх и настрой частоту эвакуации.', 5400);
+        applySharedTowerPower(false);
       });
     }
 
@@ -9597,6 +9792,7 @@
         };
         audio.playDreadSting();
         gameState.illusionFlashTimer = 0.14;
+        if (typeof sendCoopEvent === 'function') sendCoopEvent({ kind: 'alert_stare', reason });
         showSubtitle(warnMap[reason] || warnMap.light, 4200, true);
       }
 
@@ -9687,7 +9883,74 @@
         return [rawNx, rawNz];
       }
 
-      update(dt, playerPos, shelterInfo, playerSprinting, flashlightOn, dayFactor, playerYawVal, playerPitchVal, playerMoving, playerCrouching) {
+      // Guest-side smooth network interpolation for Siren Head driven by Host 20 Hz updates
+      applyNetworkState(dt, netM, localPlayerPos) {
+        if (!netM || !netM.hasData) {
+          return Math.hypot(localPlayerPos.x - this.root.position.x, localPlayerPos.z - this.root.position.z);
+        }
+        const prevX = this.root.position.x;
+        const prevZ = this.root.position.z;
+
+        const lerpAlpha = Math.min(1, dt * 13);
+        const jumpDist = Math.hypot(netM.x - prevX, netM.z - prevZ);
+        if (jumpDist > 12) {
+          this.root.position.set(netM.x, netM.y, netM.z);
+          this.root.rotation.y = netM.ry;
+        } else {
+          this.root.position.x += (netM.x - this.root.position.x) * lerpAlpha;
+          this.root.position.y += (netM.y - this.root.position.y) * lerpAlpha;
+          this.root.position.z += (netM.z - this.root.position.z) * lerpAlpha;
+
+          let diff = netM.ry - this.root.rotation.y;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          this.root.rotation.y += diff * lerpAlpha;
+        }
+
+        this.root.visible = !!netM.vis;
+        this.state = netM.st || 'pole_disguise';
+        this.ambushZone = netM.az || 'house';
+        this.waitingOutsideShelter = !!netM.ws;
+        this.prowlingPlayerHouse = !!netM.ph;
+        this.stalkingAbandoned = !!netM.sa;
+        this.sensingPlayerNear = !!netM.sn;
+        this.rooflessStopActive = !!netM.rs;
+
+        const dist = Math.hypot(localPlayerPos.x - this.root.position.x, localPlayerPos.z - this.root.position.z);
+        const moveDist = Math.hypot(this.root.position.x - prevX, this.root.position.z - prevZ);
+        const moveSpeed = dt > 0.0001 ? moveDist / dt : 0;
+
+        if (this.state === 'pole_disguise' || this.state === 'alert_stare' || this.state === 'stunned' || this.rooflessStopActive) {
+          this.enterSlimPolePose();
+        } else if (moveSpeed > 0.25) {
+          const rate = this.stalkingAbandoned ? 0.48 : (this.prowlingPlayerHouse ? 0.62 : (this.state === 'chase' ? 1.05 : 0.82));
+          this.playContinuousWalk(rate);
+          if (this.mixer && !this.inTPose) this.mixer.update(dt);
+
+          const strideLen = this.stalkingAbandoned ? 4.4 : (this.state === 'chase' ? 3.15 : 3.85);
+          this.stepAccum += moveDist;
+          if (this.stepAccum >= strideLen) {
+            this.stepAccum -= strideLen;
+            if (dist < 25) triggerMonsterStepShake(dist, this.state === 'chase' && !this.stalkingAbandoned);
+          }
+
+          if (!this.isFBX && this.proceduralParts) {
+            this.animClock += moveDist * 1.35;
+            const s = Math.sin(this.animClock);
+            this.proceduralParts.leftLeg.rotation.x = s * 0.42;
+            this.proceduralParts.rightLeg.rotation.x = -s * 0.42;
+            this.proceduralParts.leftArm.rotation.x = -s * 0.32;
+            this.proceduralParts.rightArm.rotation.x = s * 0.32;
+          }
+        } else if (this.mixer && !this.inTPose) {
+          this.mixer.update(dt * 0.25);
+        }
+
+        this.applyProceduralSkeletonHorror(dt);
+        return dist;
+      }
+
+            update(dt, playerPos, shelterInfo, playerSprinting, flashlightOn, dayFactor, playerYawVal, playerPitchVal, playerMoving, playerCrouching, targetIsRemote = false, secondaryTarget = null) {
         const isDay = dayFactor > 0.45;
         const {
           inStartingHouse,
@@ -9767,6 +10030,32 @@
           // 3) Point-blank approach (< 11m)
           if (dist < 11.0) return 'proximity';
 
+          // Co-op secondary player check: if the farther player is loudly sprinting or shining light on sirens, react too!
+          if (secondaryTarget) {
+            const sd = secondaryTarget.dist;
+            const sh = secondaryTarget.shelter;
+            if (!sh.inStartingHouse && !sh.inAbandonedIntact) {
+              if (secondaryTarget.sprinting && sd < 35) return 'sprint';
+              if (secondaryTarget.moving && !secondaryTarget.crouching && !secondaryTarget.sprinting && sd < 13.5) return 'walk_noise';
+              if (sd < 11.0) return 'proximity';
+            }
+            if (secondaryTarget.flashlightOn && sd < 38 && (!sh.inStartingHouse || sh.nearUnboardedWindow || sh.nearOpenDoorway)) {
+              const hx2 = this.root.position.x - secondaryTarget.pos.x;
+              const hy2 = (this.root.position.y + 10.4) - ((secondaryTarget.pos.y || 0) + 1.68);
+              const hz2 = this.root.position.z - secondaryTarget.pos.z;
+              const hd2 = Math.hypot(hx2, hy2, hz2) || 1;
+              const cp2 = Math.cos(secondaryTarget.pitch);
+              const dot2 = (hx2 * (-Math.sin(secondaryTarget.yaw) * cp2) + hy2 * Math.sin(secondaryTarget.pitch) + hz2 * (-Math.cos(secondaryTarget.yaw) * cp2)) / hd2;
+              if (hd2 < 38 && dot2 > 0.88) {
+                this.lightExposureTimer += dt;
+                if (this.lightExposureTimer >= 1.65) {
+                  this.lightExposureTimer = 0;
+                  return 'light';
+                }
+              }
+            }
+          }
+
           return null;
         };
 
@@ -9797,6 +10086,7 @@
               if (this.stalkerStareTimer >= 1.0) {
                 this.stalkerStareTimer = 0;
                 triggerStalkerIllusionFlash();
+                if (typeof sendCoopEvent === 'function') sendCoopEvent({ kind: 'stalker_flash' });
                 this.teleportToDistantFogSpot(playerPos);
                 return Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
               }
@@ -9881,7 +10171,7 @@
 
               if (this.rooflessTrapTimer >= 1.35 && !gameState.ended) {
                 this.rooflessStopActive = false;
-                triggerJumpscare('roofless');
+                handleMonsterCatchTarget(targetIsRemote, 'roofless');
               }
               return dist;
             } else {
@@ -9906,7 +10196,7 @@
               }
               this.windowReachTimer += dt;
               if (this.windowReachTimer >= 1.65 && !gameState.ended) {
-                triggerJumpscare('window_reach');
+                handleMonsterCatchTarget(targetIsRemote, 'window_reach');
                 return dist;
               }
             } else {
@@ -9958,7 +10248,7 @@
               }
               this.windowReachTimer += dt;
               if (this.windowReachTimer >= 1.55 && !gameState.ended) {
-                triggerJumpscare('window_reach');
+                handleMonsterCatchTarget(targetIsRemote, 'window_reach');
                 return dist;
               }
             } else {
@@ -10114,7 +10404,7 @@
 
         // Open-air catch
         if (!onRadioTowerDeck && !inStartingHouse && !inAbandonedIntact && !inRooflessRuins && this.state === 'chase' && dist < 2.65 && !gameState.ended) {
-          triggerJumpscare('open');
+          handleMonsterCatchTarget(targetIsRemote, 'open');
         }
 
         return dist;
@@ -10122,6 +10412,192 @@
     }
 
     const sirenHead = new SirenHeadEntity();
+
+    // ==================== CO-OP PARTNER 3D MODEL (SURVIVOR SILHOUETTE + FLASHLIGHT BEAM) ====================
+    class PartnerEntity {
+      constructor() {
+        this.root = new THREE.Group();
+        this.root.visible = false;
+        scene.add(this.root);
+
+        this.targetPos = new THREE.Vector3(0.45, 0.28, 4.85);
+        this.targetYaw = 0;
+        this.targetPitch = 0;
+        this.curPitch = 0;
+        this.flashlightOn = true;
+        this.crouching = false;
+        this.sprinting = false;
+        this.moving = false;
+        this.crouchBlend = 0;
+        this.walkPhase = 0;
+
+        const coatMat = new THREE.MeshLambertMaterial({ color: 0x1a2026 });
+        const pantsMat = new THREE.MeshLambertMaterial({ color: 0x121519 });
+        const skinMat = new THREE.MeshLambertMaterial({ color: 0x8f7462 });
+        const hoodMat = new THREE.MeshLambertMaterial({ color: 0x15191f });
+        const flashBodyMat = new THREE.MeshLambertMaterial({ color: 0x2a2f35 });
+
+        this.body = new THREE.Group();
+        this.root.add(this.body);
+
+        const makeLeg = (sx) => {
+          const piv = new THREE.Group();
+          piv.position.set(sx * 0.14, 0.84, 0);
+          const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.84, 0.18), pantsMat);
+          m.position.y = -0.42;
+          piv.add(m);
+          this.body.add(piv);
+          return piv;
+        };
+        this.leftLeg = makeLeg(-1);
+        this.rightLeg = makeLeg(1);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.26), coatMat);
+        torso.position.y = 1.16;
+        this.body.add(torso);
+
+        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.16), hoodMat);
+        pack.position.set(0, 1.18, 0.19);
+        this.body.add(pack);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 8, 8), skinMat);
+        head.position.set(0, 1.62, -0.01);
+        this.body.add(head);
+
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.148, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.62), hoodMat);
+        cap.position.set(0, 1.64, 0.01);
+        this.body.add(cap);
+
+        this.leftArm = new THREE.Group();
+        this.leftArm.position.set(-0.30, 1.42, 0);
+        const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.58, 0.14), coatMat);
+        lArmMesh.position.y = -0.26;
+        this.leftArm.add(lArmMesh);
+        this.body.add(this.leftArm);
+
+        this.rightArm = new THREE.Group();
+        this.rightArm.position.set(0.30, 1.38, -0.04);
+        this.body.add(this.rightArm);
+
+        const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.46), coatMat);
+        rArmMesh.position.set(0, 0, -0.20);
+        this.rightArm.add(rArmMesh);
+
+        const flashCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.20, 7), flashBodyMat);
+        flashCyl.rotation.x = Math.PI / 2;
+        flashCyl.position.set(0, 0.01, -0.46);
+        this.rightArm.add(flashCyl);
+
+        this.lensMesh = new THREE.Mesh(
+          new THREE.CircleGeometry(0.036, 8),
+          new THREE.MeshBasicMaterial({ color: 0xfff3d1 })
+        );
+        this.lensMesh.position.set(0, 0.01, -0.565);
+        this.lensMesh.rotation.y = Math.PI;
+        this.rightArm.add(this.lensMesh);
+
+        const beamLen = 9.5;
+        const beamGeo = new THREE.ConeGeometry(2.15, beamLen, 14, 1, true);
+        beamGeo.translate(0, -beamLen * 0.5, 0);
+        beamGeo.rotateX(Math.PI / 2);
+        const beamMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            varying vec2 vUv;
+            void main() {
+              float fadeLen = pow(clamp(vUv.y, 0.0, 1.0), 1.65) * smoothstep(1.0, 0.92, vUv.y);
+              gl_FragColor = vec4(1.0, 0.91, 0.72, fadeLen * 0.16);
+            }
+          `
+        });
+        this.beamMesh = new THREE.Mesh(beamGeo, beamMat);
+        this.beamMesh.position.set(0, 0.01, -0.56);
+        this.rightArm.add(this.beamMesh);
+
+        this.spotLight = new THREE.SpotLight(0xffe6bd, 4.4, 34, Math.PI / 5.4, 0.58, 1.32);
+        this.spotLight.castShadow = false;
+        this.spotLight.position.set(0, 0.01, -0.54);
+        this.spotTarget = new THREE.Object3D();
+        this.spotTarget.position.set(0, 0.01, -10.5);
+        this.rightArm.add(this.spotLight);
+        this.rightArm.add(this.spotTarget);
+        this.spotLight.target = this.spotTarget;
+      }
+
+      setVisible(v) {
+        this.root.visible = !!v;
+        this.spotLight.visible = !!v && this.flashlightOn;
+      }
+
+      snapTo(x, y, z, yaw = 0) {
+        this.targetPos.set(x, y, z);
+        this.root.position.set(x, y, z);
+        this.targetYaw = yaw;
+        this.root.rotation.y = yaw;
+      }
+
+      applyNetworkPacket(p) {
+        this.targetPos.set(p.x, p.y, p.z);
+        this.targetYaw = p.ry || 0;
+        this.targetPitch = p.rx || 0;
+        this.flashlightOn = !!p.fl;
+        this.crouching = !!p.cr;
+        this.sprinting = !!p.sp;
+        this.moving = !!p.mv;
+      }
+
+      update(dt) {
+        if (!this.root.visible) return;
+        const prevX = this.root.position.x;
+        const prevZ = this.root.position.z;
+
+        const alpha = Math.min(1, dt * 14);
+        this.root.position.lerp(this.targetPos, alpha);
+
+        let dYaw = this.targetYaw - this.root.rotation.y;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        this.root.rotation.y += dYaw * alpha;
+
+        this.curPitch += (this.targetPitch - this.curPitch) * alpha;
+        this.rightArm.rotation.x = this.curPitch;
+
+        const targetCr = this.crouching ? 1 : 0;
+        this.crouchBlend += (targetCr - this.crouchBlend) * Math.min(1, dt * 10);
+        this.body.scale.y = 1.0 - this.crouchBlend * 0.28;
+        this.body.position.y = -this.crouchBlend * 0.06;
+
+        this.lensMesh.visible = this.flashlightOn;
+        this.beamMesh.visible = this.flashlightOn;
+        this.spotLight.visible = this.flashlightOn;
+
+        const speed = dt > 0.0001 ? Math.hypot(this.root.position.x - prevX, this.root.position.z - prevZ) / dt : 0;
+        if (speed > 0.18 || this.moving) {
+          this.walkPhase += dt * Math.min(13, Math.max(4.5, speed * 2.4));
+          const s = Math.sin(this.walkPhase);
+          this.leftLeg.rotation.x = s * 0.52;
+          this.rightLeg.rotation.x = -s * 0.52;
+          this.leftArm.rotation.x = -s * 0.44;
+        } else {
+          const decay = Math.min(1, dt * 10);
+          this.leftLeg.rotation.x *= (1 - decay);
+          this.rightLeg.rotation.x *= (1 - decay);
+          this.leftArm.rotation.x *= (1 - decay);
+        }
+      }
+    }
+
+    const partnerEntity = new PartnerEntity();
 
     // ==================== GAME STATE, PHONE ALERTS & UI ====================
     const gameState = {
@@ -10303,13 +10779,14 @@
       `).join('');
     }
 
-    function collectNote(id, title, body, mesh) {
+    function collectNote(id, title, body, mesh, fromNet = false) {
       if (gameState.notes.find(n => n.id === id)) {
-        showSubtitle(`Уже записано в дневник: ${title}`, 3400);
+        if (!fromNet) showSubtitle(`Уже записано в дневник: ${title}`, 3400);
         return;
       }
       gameState.notes.push({ id, title, body });
-      if (mesh) mesh.visible = false;
+      const targetMesh = mesh || noteMeshesById[id] || null;
+      if (targetMesh) targetMesh.visible = false;
       audio.playSelect();
       updateInventoryUI();
       const pane = document.getElementById('pane-notes');
@@ -10319,9 +10796,517 @@
           <p>${n.body}</p>
         </div>
       `).join('');
-      showSubtitle(`Записано в дневник (${gameState.notes.length}/${TOTAL_EVIDENCE}): ${title}`, 5200);
+      showSubtitle(
+        fromNet
+          ? `Напарник нашёл улику (${gameState.notes.length}/${TOTAL_EVIDENCE}): ${title}`
+          : `Записано в дневник (${gameState.notes.length}/${TOTAL_EVIDENCE}): ${title}`,
+        5200
+      );
       checkObjectiveUpdate();
+      if (!fromNet) {
+        sendCoopEvent({ kind: 'note', id, title, body });
+      }
     }
+
+    function applySharedFusePickup(fromNet = false) {
+      if (gameState.hasFuse) return;
+      gameState.hasFuse = true;
+      if (globalFuseMesh) globalFuseMesh.visible = false;
+      audio.playSelect();
+      updateInventoryUI();
+      showSubtitle(
+        fromNet
+          ? 'Напарник нашёл силовой предохранитель! Подайте питание в щиток у радиовышки.'
+          : 'Предохранитель найден! Подай питание в щиток у радиовышки, залезь наверх и настрой частоту эвакуации.',
+        5200
+      );
+      checkObjectiveUpdate();
+      if (!fromNet) {
+        sendCoopEvent({ kind: 'fuse' });
+      }
+    }
+
+    function applySharedTowerPower(fromNet = false) {
+      if (gameState.towerPowered) return;
+      gameState.towerPowered = true;
+      if (radioBoxLed) radioBoxLed.material.color.setHex(0x38c972);
+      audio.playToggle();
+      setObjective('Залезь на радиовышку по лестнице и настрой защищённую частоту');
+      showSubtitle(
+        fromNet
+          ? 'Напарник восстановил питание радиовышки! Залезьте наверх и настройте частоту.'
+          : 'Питание вышки восстановлено! Теперь залезь по стальной лестнице наверх и настрой частоту эвакуации.',
+        5400
+      );
+      if (!fromNet) {
+        sendCoopEvent({ kind: 'tower_power' });
+      }
+    }
+
+    function handleMonsterCatchTarget(targetIsRemote, cause) {
+      if (targetIsRemote && coop.connected && coop.isHost) {
+        if (!coop.remoteAlive) return;
+        coop.remoteAlive = false;
+        partnerEntity.setVisible(false);
+        sendCoopEvent({ kind: 'catch', cause });
+        audio.playDreadSting();
+        showSubtitle('СИРЕНОГОЛОВЫЙ ПОЙМАЛ ТВОЕГО НАПАРНИКА!! СПАСАЙСЯ!!', 5200, true);
+        sirenHead.state = 'chase';
+      } else {
+        if (coop.connected) {
+          sendCoopEvent({ kind: 'partner_dead' });
+        }
+        triggerJumpscare(cause);
+      }
+    }
+
+    // ==================== PEERJS 2-PLAYER CO-OP MULTIPLAYER (GITHUB PAGES READY) ====================
+    const PEER_ID_PREFIX = 'sh-forest-room-';
+    const NET_SYNC_INTERVAL = 0.05; // 20 updates per second!
+
+    const coop = {
+      mode: 'solo',       // 'solo' | 'host' | 'guest'
+      isHost: false,
+      isGuest: false,
+      connected: false,
+      remoteAlive: true,
+      roomId: '',
+      peer: null,
+      conn: null,
+      syncAccum: 0,
+      netMonster: {
+        hasData: false,
+        x: 0.35, y: 0, z: -15.35, ry: 0.05,
+        st: 'pole_disguise', az: 'house',
+        ws: false, ph: false, sa: false, sn: false, rs: false, vis: true
+      }
+    };
+
+    const coopModal = document.getElementById('coop-modal');
+    const coopModalTitle = document.getElementById('coop-modal-title');
+    const coopHostPane = document.getElementById('coop-host-pane');
+    const coopJoinPane = document.getElementById('coop-join-pane');
+    const coopRoomIdText = document.getElementById('coop-room-id-text');
+    const coopHostStatus = document.getElementById('coop-host-status');
+    const coopJoinInput = document.getElementById('coop-join-input');
+    const coopJoinStatus = document.getElementById('coop-join-status');
+    const btnCoopStart = document.getElementById('btn-coop-start');
+    const btnCoopCopy = document.getElementById('btn-coop-copy');
+    const btnCoopConnect = document.getElementById('btn-coop-connect');
+    const coopBadgeEl = document.getElementById('coop-badge');
+
+    function updateCoopHudBadge() {
+      if (!coopBadgeEl) return;
+      if (coop.mode === 'solo') {
+        coopBadgeEl.classList.remove('show', 'offline');
+        return;
+      }
+      coopBadgeEl.classList.add('show');
+      if (coop.connected) {
+        coopBadgeEl.classList.remove('offline');
+        coopBadgeEl.textContent = coop.isHost ? 'КООП • ХОСТ' : 'КООП • ГОСТЬ';
+      } else {
+        coopBadgeEl.classList.add('offline');
+        coopBadgeEl.textContent = 'КООП • РАЗРЫВ';
+      }
+    }
+
+    function generateReadableRoomId() {
+      const words = ['forest', 'taiga', 'siren', 'cabin', 'woods'];
+      const word = words[(Math.random() * words.length) | 0];
+      const num = 100 + ((Math.random() * 900) | 0);
+      return `${word}-${num}`;
+    }
+
+    function teardownCoop() {
+      if (coop.conn) {
+        try { coop.conn.close(); } catch (e) {}
+        coop.conn = null;
+      }
+      if (coop.peer) {
+        try { coop.peer.destroy(); } catch (e) {}
+        coop.peer = null;
+      }
+      coop.mode = 'solo';
+      coop.isHost = false;
+      coop.isGuest = false;
+      coop.connected = false;
+      coop.remoteAlive = false;
+      coop.roomId = '';
+      coop.netMonster.hasData = false;
+      partnerEntity.setVisible(false);
+      updateCoopHudBadge();
+    }
+
+    function sendCoopRaw(payload) {
+      if (!coop.connected || !coop.conn || !coop.conn.open) return;
+      try {
+        coop.conn.send(payload);
+      } catch (e) {}
+    }
+
+    function sendCoopEvent(ev) {
+      if (!coop.connected) return;
+      sendCoopRaw(Object.assign({ t: 'ev' }, ev));
+    }
+
+    function handleIncomingCoopData(data) {
+      if (!data || typeof data !== 'object') return;
+
+      if (data.t === 'p') {
+        partnerEntity.applyNetworkPacket(data);
+        if (gameState.running && coop.remoteAlive && !partnerEntity.root.visible) {
+          partnerEntity.setVisible(true);
+        }
+        return;
+      }
+
+      if (data.t === 'm' && coop.isGuest) {
+        const nm = coop.netMonster;
+        nm.hasData = true;
+        nm.x = data.x; nm.y = data.y; nm.z = data.z; nm.ry = data.ry;
+        nm.st = data.st; nm.az = data.az;
+        nm.ws = !!data.ws; nm.ph = !!data.ph; nm.sa = !!data.sa;
+        nm.sn = !!data.sn; nm.rs = !!data.rs; nm.vis = data.vis !== false;
+        return;
+      }
+
+      if (data.t === 'ev') {
+        switch (data.kind) {
+          case 'start': {
+            coop.remoteAlive = true;
+            coopModal.classList.remove('show');
+            titleScreen.classList.remove('show');
+            if (loadingScreenEl) loadingScreenEl.classList.add('hidden');
+            introScreen.classList.remove('show');
+            endingScreen.classList.remove('show');
+            dangerOverlay.style.opacity = '0';
+            staticOverlay.style.opacity = '0';
+            if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
+            if (container) container.style.filter = '';
+            jumpscareLight.intensity = 0;
+            onResize();
+            startGamePlay();
+            break;
+          }
+          case 'note': {
+            collectNote(data.id, data.title, data.body, noteMeshesById[data.id] || null, true);
+            break;
+          }
+          case 'fuse': {
+            applySharedFusePickup(true);
+            break;
+          }
+          case 'tower_power': {
+            applySharedTowerPower(true);
+            break;
+          }
+          case 'door': {
+            frontDoorOpen = !!data.open;
+            if (frontDoorInteractable) frontDoorInteractable.label = frontDoorOpen ? 'Закрыть дверь' : 'Открыть дверь';
+            if (frontDoorCollider) frontDoorCollider.enabled = !frontDoorOpen;
+            audio.playDoorCreak();
+            if (frontDoorOpen && !gameState.leftHouseOnce) {
+              gameState.leftHouseOnce = true;
+              if (gameState.wakeupStage !== 'done') gameState.wakeupStage = 'done';
+            }
+            break;
+          }
+          case 'curtain': {
+            const c = houseCurtains[data.idx];
+            if (c) {
+              c.open = !!data.open;
+              if (c.interactable) c.interactable.label = c.open ? 'Закрыть шторку' : 'Открыть шторку';
+              audio.playToggle();
+              if (typeof onHouseCurtainToggled === 'function') onHouseCurtainToggled(c);
+            }
+            break;
+          }
+          case 'alert_stare': {
+            audio.playDreadSting();
+            gameState.illusionFlashTimer = 0.14;
+            showSubtitle('СИРЕНОГОЛОВЫЙ ЗАМЕТИЛ ВАС!! ОН СМОТРИТ — БЕГИТЕ!!', 4000, true);
+            break;
+          }
+          case 'stalker_flash': {
+            triggerStalkerIllusionFlash();
+            break;
+          }
+          case 'catch': {
+            triggerJumpscare(data.cause || 'open');
+            break;
+          }
+          case 'partner_dead': {
+            coop.remoteAlive = false;
+            partnerEntity.setVisible(false);
+            audio.playDreadSting();
+            showSubtitle('ТВОЙ НАПАРНИК ПОГИБ!! ЗАКОНЧИ ЭВАКУАЦИЮ В ОДИНОЧКУ!', 5400, true);
+            break;
+          }
+          case 'ending': {
+            gameState.jammerActive = true;
+            audio.playJammerBlast();
+            if (data.isDeath) {
+              setTimeout(() => {
+                audio.playJumpscare();
+                dangerOverlay.style.opacity = '0.9';
+                staticOverlay.style.opacity = '0.38';
+              }, 900);
+            }
+            setTimeout(() => {
+              triggerEnding(data.tag, data.title, data.desc, !!data.isDeath);
+            }, data.isDeath ? 2200 : 1600);
+            break;
+          }
+        }
+      }
+    }
+
+    function bindCoopConnection(conn) {
+      coop.conn = conn;
+      conn.on('open', () => {
+        coop.connected = true;
+        coop.remoteAlive = true;
+        updateCoopHudBadge();
+        audio.playSmsChime(false);
+        if (coop.isHost) {
+          coopHostStatus.textContent = 'Напарник подключился! Нажми «Начать игру».';
+          coopHostStatus.className = 'coop-status ok';
+          btnCoopStart.disabled = false;
+          if (gameState.running) {
+            sendCoopEvent({ kind: 'start' });
+          }
+        } else {
+          coopJoinStatus.textContent = 'Подключено! Ожидание запуска от хоста...';
+          coopJoinStatus.className = 'coop-status ok';
+          btnCoopConnect.disabled = true;
+        }
+      });
+
+      conn.on('data', (payload) => {
+        handleIncomingCoopData(payload);
+      });
+
+      const handleDisconnect = () => {
+        coop.connected = false;
+        coop.remoteAlive = false;
+        partnerEntity.setVisible(false);
+        updateCoopHudBadge();
+        if (gameState.running && !gameState.ended) {
+          showSubtitle('Связь с напарником потеряна! Ты остался в лесу один.', 5200, true);
+        } else if (coopModal.classList.contains('show')) {
+          if (coop.isHost) {
+            coopHostStatus.textContent = 'Напарник отключился. Ожидание нового подключения...';
+            coopHostStatus.className = 'coop-status err';
+            btnCoopStart.disabled = true;
+          } else {
+            coopJoinStatus.textContent = 'Соединение с хостом разорвано.';
+            coopJoinStatus.className = 'coop-status err';
+            btnCoopConnect.disabled = false;
+          }
+        }
+      };
+      conn.on('close', handleDisconnect);
+      conn.on('error', handleDisconnect);
+    }
+
+    function openHostLobby(retryCount = 0) {
+      if (typeof window.Peer === 'undefined') {
+        coopModal.classList.add('show');
+        coopHostPane.classList.add('show');
+        coopJoinPane.classList.remove('show');
+        coopModalTitle.textContent = 'СОЗДАТЬ ИГРУ (ХОСТ)';
+        coopRoomIdText.textContent = 'ОФЛАЙН';
+        coopHostStatus.textContent = 'PeerJS не загрузился (проверь интернет/VPN).';
+        coopHostStatus.className = 'coop-status err';
+        btnCoopStart.disabled = true;
+        return;
+      }
+
+      teardownCoop();
+      coop.mode = 'host';
+      coop.isHost = true;
+      const shortId = retryCount === 0 ? `forest-${100 + ((Math.random() * 900) | 0)}` : generateReadableRoomId();
+      coop.roomId = shortId;
+
+      coopModalTitle.textContent = 'СОЗДАТЬ ИГРУ (ХОСТ)';
+      coopHostPane.classList.add('show');
+      coopJoinPane.classList.remove('show');
+      coopModal.classList.add('show');
+      coopRoomIdText.textContent = shortId;
+      coopHostStatus.textContent = 'Подключение к серверу PeerJS...';
+      coopHostStatus.className = 'coop-status';
+      btnCoopStart.disabled = true;
+
+      try {
+        const peer = new window.Peer(PEER_ID_PREFIX + shortId, { debug: 0 });
+        coop.peer = peer;
+
+        peer.on('open', () => {
+          coopHostStatus.textContent = 'Комната открыта! Ожидание напарника...';
+          coopHostStatus.className = 'coop-status';
+        });
+
+        peer.on('connection', (incomingConn) => {
+          if (coop.conn && coop.conn.open) {
+            try { incomingConn.close(); } catch (e) {}
+            return;
+          }
+          bindCoopConnection(incomingConn);
+        });
+
+        peer.on('error', (err) => {
+          if (err && err.type === 'unavailable-id' && retryCount < 4) {
+            openHostLobby(retryCount + 1);
+            return;
+          }
+          coopHostStatus.textContent = `Ошибка сети: ${err?.type || 'нет связи'}`;
+          coopHostStatus.className = 'coop-status err';
+        });
+      } catch (e) {
+        coopHostStatus.textContent = 'Не удалось создать комнату PeerJS.';
+        coopHostStatus.className = 'coop-status err';
+      }
+    }
+
+    function openJoinLobby() {
+      teardownCoop();
+      coop.mode = 'guest';
+      coop.isGuest = true;
+      coopModalTitle.textContent = 'ПРИСОЕДИНИТЬСЯ К ИГРЕ';
+      coopHostPane.classList.remove('show');
+      coopJoinPane.classList.add('show');
+      coopModal.classList.add('show');
+      coopJoinInput.value = '';
+      coopJoinStatus.textContent = 'Введи ID комнаты (например forest-123) и нажми «Войти»';
+      coopJoinStatus.className = 'coop-status';
+      btnCoopConnect.disabled = false;
+      setTimeout(() => { try { coopJoinInput.focus(); } catch (e) {} }, 80);
+    }
+
+    function connectToHostRoom() {
+      if (typeof window.Peer === 'undefined') {
+        coopJoinStatus.textContent = 'PeerJS не загрузился (проверь интернет/VPN).';
+        coopJoinStatus.className = 'coop-status err';
+        return;
+      }
+      const rawId = (coopJoinInput.value || '').trim().toLowerCase().replace(/\s+/g, '');
+      if (!rawId) {
+        coopJoinStatus.textContent = 'Сначала введи ID комнаты хоста!';
+        coopJoinStatus.className = 'coop-status err';
+        return;
+      }
+      const cleanId = rawId.startsWith(PEER_ID_PREFIX) ? rawId.slice(PEER_ID_PREFIX.length) : rawId;
+      const targetPeerId = PEER_ID_PREFIX + cleanId;
+
+      if (coop.peer) {
+        try { coop.peer.destroy(); } catch (e) {}
+        coop.peer = null;
+      }
+
+      btnCoopConnect.disabled = true;
+      coopJoinStatus.textContent = `Подключение к комнате ${cleanId}...`;
+      coopJoinStatus.className = 'coop-status';
+
+      try {
+        const peer = new window.Peer(undefined, { debug: 0 });
+        coop.peer = peer;
+
+        peer.on('open', () => {
+          const conn = peer.connect(targetPeerId, { reliable: true });
+          bindCoopConnection(conn);
+        });
+
+        peer.on('error', (err) => {
+          coopJoinStatus.textContent = err?.type === 'peer-unavailable'
+            ? `Комната «${cleanId}» не найдена. Проверь ID!`
+            : `Ошибка подключения: ${err?.type || 'нет связи'}`;
+          coopJoinStatus.className = 'coop-status err';
+          btnCoopConnect.disabled = false;
+        });
+      } catch (e) {
+        coopJoinStatus.textContent = 'Ошибка запуска PeerJS клиента.';
+        coopJoinStatus.className = 'coop-status err';
+        btnCoopConnect.disabled = false;
+      }
+    }
+
+    document.getElementById('btn-host-game').addEventListener('click', () => {
+      audio.unlock();
+      audio.playSelect();
+      openHostLobby(0);
+    });
+
+    document.getElementById('btn-join-game').addEventListener('click', () => {
+      audio.unlock();
+      audio.playSelect();
+      openJoinLobby();
+    });
+
+    btnCoopCopy.addEventListener('click', () => {
+      audio.playSelect();
+      const idStr = coop.roomId || coopRoomIdText.textContent;
+      const markCopied = () => {
+        btnCoopCopy.textContent = 'Скопировано!';
+        setTimeout(() => { btnCoopCopy.textContent = 'Скопировать'; }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(idStr).then(markCopied).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = idStr;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); markCopied(); } catch (e) {}
+          document.body.removeChild(ta);
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = idStr;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); markCopied(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    });
+
+    btnCoopStart.addEventListener('click', async () => {
+      if (!coop.connected || !coop.isHost) return;
+      audio.unlock();
+      audio.playSelect();
+      gameSessionStarted = true;
+      await enforceFullscreenAndLandscape();
+      coopModal.classList.remove('show');
+      titleScreen.classList.remove('show');
+      if (loadingScreenEl) loadingScreenEl.classList.add('hidden');
+      sendCoopEvent({ kind: 'start' });
+      onResize();
+      if (coop.connected && coop.isHost) sendCoopEvent({ kind: 'start' });
+      startGamePlay();
+    });
+
+    btnCoopConnect.addEventListener('click', async () => {
+      audio.unlock();
+      audio.playSelect();
+      gameSessionStarted = true;
+      await enforceFullscreenAndLandscape();
+      connectToHostRoom();
+    });
+
+    coopJoinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') connectToHostRoom();
+    });
+
+    document.getElementById('btn-coop-host-back').addEventListener('click', () => {
+      audio.playSelect();
+      coopModal.classList.remove('show');
+      teardownCoop();
+    });
+
+    document.getElementById('btn-coop-join-back').addEventListener('click', () => {
+      audio.playSelect();
+      coopModal.classList.remove('show');
+      teardownCoop();
+    });
 
     // ==================== RADIO TOWER LADDER CLIMB & FREQUENCY TUNER ====================
     function startTowerClimb(goingUp) {
@@ -10591,16 +11576,19 @@
       audio.playJammerBlast();
 
       if (isRightFreq && enoughEvidence) {
+        const endTag = 'СЧАСТЛИВАЯ КОНЦОВКА • ЭВАКУАЦИЯ ЗАВЕРШЕНА';
+        const endTitle = 'ВЫ СПАСЛИСЬ';
+        const endDesc = 'Вы настроили радиовышку на защищённую частоту 148.6 МГц, и Сиреноголовый так и не смог перебить сигнал. Благодаря собранным в дневнике уликам военные заранее знали об угрозе: через 3 дня бронеколонна прибыла точно по времени, быстро собрала всех жителей деревни и уехала на полной скорости, оставив 12-метровое чудовище позади в ночном лесу.';
+        sendCoopEvent({ kind: 'ending', tag: endTag, title: endTitle, desc: endDesc, isDeath: false });
         showSubtitle('Защищённый сигнал 148.6 МГц и записи дневника ушли в эфир! Сиреноголовый не смог его перебить...', 3200);
         setTimeout(() => {
-          triggerEnding(
-            'СЧАСТЛИВАЯ КОНЦОВКА • ЭВАКУАЦИЯ ЗАВЕРШЕНА',
-            'ВЫ СПАСЛИСЬ',
-            'Вы настроили радиовышку на защищённую частоту 148.6 МГц, и Сиреноголовый так и не смог перебить сигнал. Благодаря собранным в дневнике уликам военные заранее знали об угрозе: через 3 дня бронеколонна прибыла точно по времени, быстро собрала всех жителей деревни и уехала на полной скорости, оставив 12-метровое чудовище позади в ночном лесу.',
-            false
-          );
+          triggerEnding(endTag, endTitle, endDesc, false);
         }, 2800);
       } else {
+        const endTag = 'ПЛОХАЯ КОНЦОВКА • КОНВОЙ УНИЧТОЖЕН';
+        const endTitle = 'ВЫ ПОГИБЛИ';
+        const endDesc = 'Вы починили и включили радиовышку, и через 3 дня военные действительно приехали на эвакуацию... Но без точной настройки защищённой частоты (148.6 МГц) и всех улик в дневнике расчёт оказался роковым: Сиреноголовый оказался гораздо быстрее, чем ожидал конвой. Он перехватил и уничтожил всю колонну в лесу — а в самом конце добрался и съел вас.';
+        sendCoopEvent({ kind: 'ending', tag: endTag, title: endTitle, desc: endDesc, isDeath: true });
         showSubtitle('Сигнал ушёл с перебоями... Но данных не хватило, а внизу из леса уже доносится оглушительный вой!', 3200, true);
         setTimeout(() => {
           audio.playJumpscare();
@@ -10608,12 +11596,7 @@
           staticOverlay.style.opacity = '0.38';
         }, 1800);
         setTimeout(() => {
-          triggerEnding(
-            'ПЛОХАЯ КОНЦОВКА • КОНВОЙ УНИЧТОЖЕН',
-            'ВЫ ПОГИБЛИ',
-            'Вы починили и включили радиовышку, и через 3 дня военные действительно приехали на эвакуацию... Но без точной настройки защищённой частоты (148.6 МГц) и всех улик в дневнике расчёт оказался роковым: Сиреноголовый оказался гораздо быстрее, чем ожидал конвой. Он перехватил и уничтожил всю колонну в лесу — а в самом конце добрался и съел вас.',
-            true
-          );
+          triggerEnding(endTag, endTitle, endDesc, true);
         }, 3100);
       }
     });
@@ -10660,13 +11643,21 @@
     }
 
     if (btnLoadingPlay) {
-      btnLoadingPlay.addEventListener('click', () => {
-        if (!btnLoadingPlay.disabled) launchGameFromMenu();
+      btnLoadingPlay.addEventListener('click', async () => {
+        if (btnLoadingPlay.disabled) return;
+        audio.unlock();
+        audio.playSelect();
+        await enforceFullscreenAndLandscape();
+        if (loadingScreenEl) loadingScreenEl.classList.add('hidden');
+        titleScreen.classList.add('show');
       });
     }
 
     document.getElementById('btn-start-game').addEventListener('click', () => {
-      if (!btnTitleStart.disabled) launchGameFromMenu();
+      if (!btnTitleStart.disabled) {
+        teardownCoop();
+        launchGameFromMenu();
+      }
     });
 
     document.getElementById('btn-intro-next').addEventListener('click', () => {
@@ -10803,16 +11794,33 @@
         true
       );
 
-      // Begin scripted opening: player sleeps peacefully -> jolts awake to usa_alarm.mp3 right outside the window!
-      playerHolder.position.set(-0.65, 0.28, 5.25);
-      playerYaw = -0.38; // Facing toward the front-right window
+      if (coop.connected) {
+        coop.remoteAlive = true;
+        coop.syncAccum = 0;
+        if (coop.isGuest) {
+          playerHolder.position.set(0.45, 0.28, 4.85);
+          partnerEntity.snapTo(-0.65, 0.28, 5.25, -0.38);
+        } else {
+          playerHolder.position.set(-0.65, 0.28, 5.25);
+          partnerEntity.snapTo(0.45, 0.28, 4.85, -0.25);
+        }
+        partnerEntity.setVisible(true);
+      } else {
+        playerHolder.position.set(-0.65, 0.28, 5.25);
+        partnerEntity.setVisible(false);
+      }
+      updateCoopHudBadge();
+
+      playerYaw = -0.38;
       playerPitch = 0.0;
       gameState.wakeupStage = 'sleeping';
       gameState.wakeupTimer = 3.0;
       gameState.panicBreathTimer = 0;
 
       if (sleepOverlayEl) {
-        sleepCaptionEl.textContent = 'Тихая ночь... Ты мирно спишь в своём доме...';
+        sleepCaptionEl.textContent = coop.connected
+          ? 'Тихая ночь... Вы с напарником мирно спите в доме...'
+          : 'Тихая ночь... Ты мирно спишь в своём доме...';
         sleepOverlayEl.classList.add('show');
       }
       hudEl.classList.remove('visible');
@@ -11528,6 +12536,65 @@
       nearUnboardedWindow: false,
       nearOpenDoorway: false
     };
+    const remoteShelterInfo = {
+      inStartingHouse: false,
+      inAbandonedIntact: false,
+      inRooflessRuins: false,
+      doorClosed: false,
+      inDeepSafeZone: false,
+      nearUnboardedWindow: false,
+      nearOpenDoorway: false
+    };
+    const secondaryTargetScratch = {
+      pos: partnerEntity.root.position,
+      shelter: remoteShelterInfo,
+      dist: 999,
+      sprinting: false,
+      flashlightOn: false,
+      yaw: 0,
+      pitch: 0,
+      moving: false,
+      crouching: false
+    };
+
+    function computeShelterInfoForPos(px, py, pz, out) {
+      const inPH = Math.abs(px) < 2.85 && Math.abs(pz - 6) < 3.25;
+      const inAB = Math.abs(px - ABANDONED_POS.x) < 5.75 && Math.abs(pz - ABANDONED_POS.z) < 3.35;
+      const abX = px - ABANDONED_POS.x;
+      const onAB2 = inAB && py > 2.4;
+      const inBreach = onAB2 && (abX < 0.35);
+      const inABIntact = inAB && !inBreach;
+
+      let doorClosed = false;
+      let inDeepSafeZone = false;
+      let nearUnboardedWindow = false;
+      let nearOpenDoorway = false;
+
+      if (inPH) {
+        doorClosed = !frontDoorOpen || py > 2.3;
+        const distFromFront = pz - 2.8;
+        const distFromDoor = Math.hypot(px + 0.6, pz - 2.8);
+        nearOpenDoorway = frontDoorOpen && py < 2.0 && distFromDoor < 2.2;
+        const f1FrontOpen = houseCurtains.some((c) => c.isFront && c.floor === 1 && c.open);
+        nearUnboardedWindow = f1FrontOpen && distFromFront < 2.0 && Math.abs(px - 1.35) < 1.5;
+        inDeepSafeZone = distFromFront >= 2.0 || py > 2.3;
+      } else if (inABIntact) {
+        doorClosed = false;
+        const distFromFront = pz - (ABANDONED_POS.z - 3.4);
+        const distFromOpenDoor = Math.hypot(abX, distFromFront);
+        nearOpenDoorway = !onAB2 && distFromOpenDoor < 2.3;
+        nearUnboardedWindow = distFromFront < 2.0 && (Math.abs(abX - 3.4) < 1.4 || Math.abs(abX + 3.4) < 1.4);
+        inDeepSafeZone = distFromFront >= 2.1 && !nearOpenDoorway;
+      }
+
+      out.inStartingHouse = inPH;
+      out.inAbandonedIntact = inABIntact;
+      out.inRooflessRuins = inBreach;
+      out.doorClosed = doorClosed;
+      out.inDeepSafeZone = inDeepSafeZone;
+      out.nearUnboardedWindow = nearUnboardedWindow;
+      out.nearOpenDoorway = nearOpenDoorway;
+    }
 
     let audioTimer = 0;
     let interactTimer = 0;
@@ -11796,45 +12863,20 @@
         // 3) Massive 2-story Abandoned House (-22, 4), w=11.6, d=6.8:
         //    - West half (local x < +0.35) has ROOF BREACH (DEATH TRAP if Siren Head catches you there!)
         //    - East half (local x >= +0.35) has INTACT ROOF (safe cover if away from windows & light OFF!)
-        const inPlayerHouse = Math.abs(curPx) < 2.85 && Math.abs(curPz - 6) < 3.25;
+        computeShelterInfoForPos(curPx, curPy, curPz, shelterInfo);
+        const inPlayerHouse = shelterInfo.inStartingHouse;
         const inPlayerAttic = inPlayerHouse && curPy > 5.0;
         const inPlayerFloor2 = inPlayerHouse && curPy > 2.3 && curPy <= 5.0;
 
-        const inAbandonedHouse = Math.abs(curPx - ABANDONED_POS.x) < 5.75 && Math.abs(curPz - ABANDONED_POS.z) < 3.35;
-        const abLocalX = curPx - ABANDONED_POS.x;
+        const inAbandonedIntact = shelterInfo.inAbandonedIntact;
+        const inAbandonedBreach = shelterInfo.inRooflessRuins;
+        const inAbandonedHouse = inAbandonedIntact || inAbandonedBreach;
         const onAbandonedFloor2 = inAbandonedHouse && curPy > 2.4;
-        const inAbandonedBreach = onAbandonedFloor2 && (abLocalX < 0.35);
-        const inAbandonedIntact = inAbandonedHouse && !inAbandonedBreach;
 
-        let doorClosed = false;
-        let inDeepSafeZone = false;
-        let nearUnboardedWindow = false;
-        let nearOpenDoorway = false;
-
-        if (inPlayerHouse) {
-          doorClosed = !frontDoorOpen || curPy > 2.3;
-          const distFromFront = curPz - 2.8;
-          const distFromDoor = Math.hypot(curPx + 0.6, curPz - 2.8);
-          nearOpenDoorway = frontDoorOpen && curPy < 2.0 && distFromDoor < 2.2;
-          const f1FrontOpen = houseCurtains.some((c) => c.isFront && c.floor === 1 && c.open);
-          nearUnboardedWindow = f1FrontOpen && distFromFront < 2.0 && Math.abs(curPx - 1.35) < 1.5;
-          inDeepSafeZone = distFromFront >= 2.0 || curPy > 2.3;
-        } else if (inAbandonedIntact) {
-          doorClosed = false;
-          const distFromFront = curPz - (ABANDONED_POS.z - 3.4);
-          const distFromOpenDoor = Math.hypot(abLocalX, distFromFront);
-          nearOpenDoorway = !onAbandonedFloor2 && distFromOpenDoor < 2.3;
-          nearUnboardedWindow = distFromFront < 2.0 && (Math.abs(abLocalX - 3.4) < 1.4 || Math.abs(abLocalX + 3.4) < 1.4);
-          inDeepSafeZone = distFromFront >= 2.1 && !nearOpenDoorway;
-        }
-
-        shelterInfo.inStartingHouse = inPlayerHouse;
-        shelterInfo.inAbandonedIntact = inAbandonedIntact;
-        shelterInfo.inRooflessRuins = inAbandonedBreach;
-        shelterInfo.doorClosed = doorClosed;
-        shelterInfo.inDeepSafeZone = inDeepSafeZone;
-        shelterInfo.nearUnboardedWindow = nearUnboardedWindow;
-        shelterInfo.nearOpenDoorway = nearOpenDoorway;
+        const doorClosed = shelterInfo.doorClosed;
+        const inDeepSafeZone = shelterInfo.inDeepSafeZone;
+        const nearUnboardedWindow = shelterInfo.nearUnboardedWindow;
+        const nearOpenDoorway = shelterInfo.nearOpenDoorway;
 
         const inVillage = curPz > -25;
         const inMeadow = curPz <= -25 && curPz > -46;
@@ -11851,18 +12893,123 @@
           }
         }
 
-        const sirenDist = sirenHead.update(
-          dt,
-          playerHolder.position,
-          shelterInfo,
-          wantSprint,
-          gameState.flashlightOn,
-          currentDayFactor,
-          playerYaw,
-          playerPitch,
-          moving,
-          gameState.crouching
-        );
+        if (coop.connected && coop.remoteAlive) {
+          partnerEntity.update(dt);
+        }
+
+        let sirenDist;
+        if (coop.connected && coop.isGuest) {
+          sirenDist = sirenHead.applyNetworkState(dt, coop.netMonster, playerHolder.position);
+        } else if (coop.connected && coop.isHost && coop.remoteAlive) {
+          const rp = partnerEntity.root.position;
+          computeShelterInfoForPos(rp.x, rp.y, rp.z, remoteShelterInfo);
+          const dLocal = Math.hypot(curPx - sirenHead.root.position.x, curPz - sirenHead.root.position.z);
+          const dRemote = Math.hypot(rp.x - sirenHead.root.position.x, rp.z - sirenHead.root.position.z);
+
+          if (dRemote < dLocal) {
+            secondaryTargetScratch.pos = playerHolder.position;
+            secondaryTargetScratch.shelter = shelterInfo;
+            secondaryTargetScratch.dist = dLocal;
+            secondaryTargetScratch.sprinting = wantSprint;
+            secondaryTargetScratch.flashlightOn = gameState.flashlightOn;
+            secondaryTargetScratch.yaw = playerYaw;
+            secondaryTargetScratch.pitch = playerPitch;
+            secondaryTargetScratch.moving = moving;
+            secondaryTargetScratch.crouching = gameState.crouching;
+
+            sirenHead.update(
+              dt,
+              rp,
+              remoteShelterInfo,
+              partnerEntity.sprinting,
+              partnerEntity.flashlightOn,
+              currentDayFactor,
+              partnerEntity.root.rotation.y,
+              partnerEntity.curPitch,
+              partnerEntity.moving,
+              partnerEntity.crouching,
+              true,
+              secondaryTargetScratch
+            );
+          } else {
+            secondaryTargetScratch.pos = rp;
+            secondaryTargetScratch.shelter = remoteShelterInfo;
+            secondaryTargetScratch.dist = dRemote;
+            secondaryTargetScratch.sprinting = partnerEntity.sprinting;
+            secondaryTargetScratch.flashlightOn = partnerEntity.flashlightOn;
+            secondaryTargetScratch.yaw = partnerEntity.root.rotation.y;
+            secondaryTargetScratch.pitch = partnerEntity.curPitch;
+            secondaryTargetScratch.moving = partnerEntity.moving;
+            secondaryTargetScratch.crouching = partnerEntity.crouching;
+
+            sirenHead.update(
+              dt,
+              playerHolder.position,
+              shelterInfo,
+              wantSprint,
+              gameState.flashlightOn,
+              currentDayFactor,
+              playerYaw,
+              playerPitch,
+              moving,
+              gameState.crouching,
+              false,
+              secondaryTargetScratch
+            );
+          }
+          sirenDist = Math.hypot(curPx - sirenHead.root.position.x, curPz - sirenHead.root.position.z);
+        } else {
+          sirenDist = sirenHead.update(
+            dt,
+            playerHolder.position,
+            shelterInfo,
+            wantSprint,
+            gameState.flashlightOn,
+            currentDayFactor,
+            playerYaw,
+            playerPitch,
+            moving,
+            gameState.crouching,
+            false,
+            null
+          );
+        }
+
+        if (coop.connected) {
+          coop.syncAccum += dt;
+          if (coop.syncAccum >= NET_SYNC_INTERVAL) {
+            coop.syncAccum = 0;
+            sendCoopRaw({
+              t: 'p',
+              x: +curPx.toFixed(3),
+              y: +curPy.toFixed(3),
+              z: +curPz.toFixed(3),
+              ry: +playerYaw.toFixed(3),
+              rx: +playerPitch.toFixed(3),
+              fl: !!gameState.flashlightOn,
+              cr: !!gameState.crouching,
+              sp: !!wantSprint,
+              mv: !!moving
+            });
+            if (coop.isHost) {
+              sendCoopRaw({
+                t: 'm',
+                x: +sirenHead.root.position.x.toFixed(3),
+                y: +sirenHead.root.position.y.toFixed(3),
+                z: +sirenHead.root.position.z.toFixed(3),
+                ry: +sirenHead.root.rotation.y.toFixed(3),
+                st: sirenHead.state,
+                az: sirenHead.ambushZone,
+                ws: !!sirenHead.waitingOutsideShelter,
+                ph: !!sirenHead.prowlingPlayerHouse,
+                sa: !!sirenHead.stalkingAbandoned,
+                sn: !!sirenHead.sensingPlayerNear,
+                rs: !!sirenHead.rooflessStopActive,
+                vis: !!sirenHead.root.visible
+              });
+            }
+          }
+        }
 
         // ==================== ABANDONED HOUSE SIEGE SANITY / MADNESS SYSTEM ====================
         if (sirenHead.stalkingAbandoned && inAbandonedIntact) {

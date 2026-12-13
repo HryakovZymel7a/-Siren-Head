@@ -3069,7 +3069,7 @@
       }
     })();
 
-    const camera = new THREE.PerspectiveCamera(72, initW / Math.max(1, initH), 0.15, 92);
+    const camera = new THREE.PerspectiveCamera(72, initW / Math.max(1, initH), 0.15, 58);
     camera.add(audioListener);
     const playerHolder = new THREE.Group();
     const cameraPitchHolder = new THREE.Group();
@@ -3079,19 +3079,19 @@
 
     // ==================== ATMOSPHERIC SKY DOME + REALISTIC FBM CLOUDS + CELESTIAL BODIES ====================
     const skyUniforms = {
-      uTopColor: { value: new THREE.Color(0x04070e) },
-      uHorizonColor: { value: new THREE.Color(0x0c1524) },
+      uTopColor: { value: new THREE.Color(0x02040a) },
+      uHorizonColor: { value: new THREE.Color(0x050810) },
       uSunDir: { value: new THREE.Vector3(0.4, -0.5, -0.7).normalize() },
       uSunGlow: { value: new THREE.Color(0xffb56b) },
       uGlowStrength: { value: 0.0 },
       uTime: { value: 0.0 },
-      uCloudColor: { value: new THREE.Color(0x1b2638) },
-      uCloudShadow: { value: new THREE.Color(0x0a101b) },
-      uCloudOpacity: { value: 0.45 }
+      uCloudColor: { value: new THREE.Color(0x141d2c) },
+      uCloudShadow: { value: new THREE.Color(0x05080f) },
+      uCloudOpacity: { value: 0.50 }
     };
 
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(86, 22, 16),
+      new THREE.SphereGeometry(51, 20, 14),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,
@@ -3179,24 +3179,24 @@
     scene.add(skyDome);
 
     const moonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(3.4, 12, 12),
-      new THREE.MeshBasicMaterial({ color: 0xe3eeff, fog: false })
+      new THREE.SphereGeometry(2.1, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xdce8ff, fog: false })
     );
     scene.add(moonMesh);
 
     const sunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(4.4, 12, 12),
+      new THREE.SphereGeometry(3.2, 12, 12),
       new THREE.MeshBasicMaterial({ color: 0xfff0c2, fog: false })
     );
     scene.add(sunMesh);
 
     const starGeo = new THREE.BufferGeometry();
     const starPos = [];
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 220; i++) {
       const th = Math.random() * Math.PI * 2;
-      const ph = Math.random() * Math.PI * 0.44;
-      const r = 78;
-      starPos.push(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) + 6, r * Math.sin(ph) * Math.sin(th));
+      const ph = Math.random() * Math.PI * 0.42;
+      const r = 46;
+      starPos.push(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) + 4, r * Math.sin(ph) * Math.sin(th));
     }
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
     const starMat = new THREE.PointsMaterial({ color: 0xd9e6ff, size: 0.48, transparent: true, opacity: 0.9, fog: false });
@@ -3408,8 +3408,8 @@
         minDpr: 0.48,
         maxDpr: 0.78,
         startDpr: 0.64,
-        far: 66,
-        treeDrawDist: 56,
+        far: 55,
+        treeDrawDist: 49,
         shadows: false,
         flashShadow: false,
         moonShadow: false,
@@ -3420,8 +3420,8 @@
         minDpr: 0.62,
         maxDpr: Math.min(window.devicePixelRatio || 1, 1.0),
         startDpr: Math.min(window.devicePixelRatio || 1, 0.85),
-        far: 82,
-        treeDrawDist: 72,
+        far: 58,
+        treeDrawDist: 54,
         shadows: true,
         flashShadow: true,
         moonShadow: false,
@@ -3432,8 +3432,8 @@
         minDpr: 0.82,
         maxDpr: Math.min(window.devicePixelRatio || 1, 1.35),
         startDpr: Math.min(window.devicePixelRatio || 1, 1.12),
-        far: 102,
-        treeDrawDist: 92,
+        far: 60,
+        treeDrawDist: 57,
         shadows: true,
         flashShadow: true,
         moonShadow: false,
@@ -3506,7 +3506,7 @@
       }
 
       camera.far = p.far;
-      skyDome.scale.setScalar(p.far / 92);
+      skyDome.scale.setScalar(p.far / 58);
       camera.updateProjectionMatrix();
       setCanvasResolution(p.startDpr);
 
@@ -3553,10 +3553,10 @@
       });
     }
 
-    // ==================== PERMANENT ATMOSPHERIC NIGHT (NO DAY/NIGHT CYCLE) ====================
-    const cNightTop = new THREE.Color(0x020308);
-    const cNightHor = new THREE.Color(0x060b14);
-    const cNightFog = new THREE.Color(0x030509);
+    // ==================== PERMANENT ATMOSPHERIC NIGHT + DENSE NIGHT-SKY FOG ====================
+    const cNightTop = new THREE.Color(0x02040a);
+    const cNightHor = new THREE.Color(0x050810);
+    const cNightFog = new THREE.Color(0x050810); // Exact match to night sky horizon so 55-60m far plane blends invisibly!
     const cCloudNight = new THREE.Color(0x141d2c);
     const cCloudNightSh = new THREE.Color(0x05080f);
     const cMoonLight = new THREE.Color(0x6d89bd);
@@ -3570,11 +3570,12 @@
     skyUniforms.uGlowStrength.value = 0.0;
     skyUniforms.uCloudColor.value.copy(cCloudNight);
     skyUniforms.uCloudShadow.value.copy(cCloudNightSh);
-    skyUniforms.uCloudOpacity.value = 0.52;
+    skyUniforms.uCloudOpacity.value = 0.50;
     skyUniforms.uSunDir.value.set(0.45, 0.55, -0.65).normalize();
 
-    scene.fog.color.copy(cNightFog);
-    hemiLight.intensity = 0.29;
+    scene.background = cNightFog.clone();
+    scene.fog = new THREE.FogExp2(0x050810, 0.044);
+    hemiLight.intensity = 0.30;
     hemiLight.color.setHex(0x364a70);
     hemiLight.groundColor.setHex(0x0b100b);
     celestLight.position.set(36, 60, -26);
@@ -3591,10 +3592,12 @@
       skyUniforms.uTime.value = timeSec || 0;
       skyDome.position.set(px, 0, pz);
       starField.position.set(px, 0, pz);
-      moonMesh.position.set(px + 42, 56, pz - 46);
+      // Keep moon inside camera.far (dist ~44m from player)
+      moonMesh.position.set(px + 22, 28, pz - 26);
 
-      const inDeepForest = pz < -46 ? Math.min(1, (-46 - pz) / 36) : 0;
-      scene.fog.density = 0.032 + inDeepForest * 0.011;
+      // Dense exponential fog: 0.042 in village/meadow -> thick 0.056 inside the dense creepy forest!
+      const inDeepForest = pz < -42 ? Math.min(1, (-42 - pz) / 34) : 0;
+      scene.fog.density = 0.042 + inDeepForest * 0.014;
 
       for (let i = 0; i < nightOnlyVisuals.length; i++) {
         const nv = nightOnlyVisuals[i];
@@ -3609,8 +3612,22 @@
     const colliders = [];
     const walkSurfaces = []; // Elevated floors & smooth staircase ramps for multi-story houses!
     const monsterColliders = []; // Solid building/structure footprints so Siren Head NEVER clips through walls or roofs!
+    const trunkGrid = new Map(); // O(1) spatial hash (8m cells) for 900 fir + 300 dead trunk colliders (blocks player, Siren Head passes through!)
+    const TRUNK_CELL_SIZE = 8;
     const interactables = [];
     const bushes = [];
+
+    function addTreeTrunkCollider(x, z, r) {
+      const cx = Math.floor(x / TRUNK_CELL_SIZE);
+      const cz = Math.floor(z / TRUNK_CELL_SIZE);
+      const key = `${cx},${cz}`;
+      let cell = trunkGrid.get(key);
+      if (!cell) {
+        cell = [];
+        trunkGrid.set(key, cell);
+      }
+      cell.push({ x, z, r });
+    }
 
     function addBoxCollider(minX, maxX, minZ, maxZ, minY = -10, maxY = 50) {
       const c = { type: 'box', minX, maxX, minZ, maxZ, minY, maxY, enabled: true };
@@ -7047,12 +7064,21 @@
     // ==================== 8. SEPARATE FOREST ZONE (z < -46) + INSTANCED GRAPHICS ====================
     const windUniform = { value: 0 };
 
-    // Dynamic culling state for InstancedMesh fir trees (huge mobile FPS boost!)
+    // Dynamic distance + frustum culling state for the dense forest:
+    // - 900 InstancedMesh Fir Trees (1 InstancedMesh per mesh in models/fir_tree.glb + setColorAt)
+    // - 300 InstancedMesh Bare Dead Trunks (tall dark slender branchless trunks for Siren Head camouflage!)
+    // - 400 InstancedMesh Low Dark Undergrowth Bushes & Fallen Deadwood (240 dark bushes + 160 deadwood logs)
     const firCulling = {
       trees: [],
       glbMeshes: [],
       fbTrunkInst: null,
       fbCrownInst: null,
+      deadTrunks: [],
+      deadTrunkInst: null,
+      underBushes: [],
+      underBushInst: null,
+      deadwoodLogs: [],
+      deadwoodInst: null,
       usingGLB: false,
       lastX: 9999,
       lastZ: 9999,
@@ -7076,14 +7102,14 @@
       firCulling.lastPreset = perfState.preset;
 
       const p = PRESETS[perfState.preset] || PRESETS.low;
-      const maxDist = p.treeDrawDist || 64;
+      const maxDist = p.treeDrawDist || 54;
       const maxDistSq = maxDist * maxDist;
       const fwdX = -Math.sin(yaw);
       const fwdZ = -Math.cos(yaw);
       const d = firCulling.dummy;
 
+      // 1) Cull & pack visible Fir Trees (with individual X/Z tilt, Y rot, separate XZ/Y scales & setColorAt!)
       let visCount = 0;
-
       if (firCulling.usingGLB) {
         const meshes = firCulling.glbMeshes;
         for (let i = 0; i < trees.length; i++) {
@@ -7092,22 +7118,26 @@
           const dz = td.z - pz;
           const distSq = dx * dx + dz * dz;
           if (distSq > maxDistSq) continue;
-          if (distSq > 196) {
+          if (distSq > 144) {
             const invD = 1 / Math.sqrt(distSq);
-            if ((dx * fwdX + dz * fwdZ) * invD < -0.15) continue;
+            if ((dx * fwdX + dz * fwdZ) * invD < -0.12) continue;
           }
-          d.position.set(td.x, getTerrainHeight(td.x, td.z) - 0.12, td.z);
-          d.rotation.set(0, td.rotY, 0);
-          d.scale.setScalar(td.scale);
+          d.position.set(td.x, td.y, td.z);
+          d.rotation.set(td.rotX, td.rotY, td.rotZ);
+          d.scale.set(td.scaleXZ, td.scaleY, td.scaleXZ);
           d.updateMatrix();
           for (let mi = 0; mi < meshes.length; mi++) {
-            meshes[mi].setMatrixAt(visCount, d.matrix);
+            const inst = meshes[mi];
+            inst.setMatrixAt(visCount, d.matrix);
+            inst.setColorAt(visCount, inst.userData.isLeaves ? td.leafColor : td.trunkColor);
           }
           visCount++;
         }
         for (let mi = 0; mi < meshes.length; mi++) {
-          meshes[mi].count = visCount;
-          meshes[mi].instanceMatrix.needsUpdate = true;
+          const inst = meshes[mi];
+          inst.count = visCount;
+          inst.instanceMatrix.needsUpdate = true;
+          if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
         }
       } else {
         const ti = firCulling.fbTrunkInst;
@@ -7118,24 +7148,114 @@
           const dz = td.z - pz;
           const distSq = dx * dx + dz * dz;
           if (distSq > maxDistSq) continue;
-          if (distSq > 196) {
+          if (distSq > 144) {
+            const invD = 1 / Math.sqrt(distSq);
+            if ((dx * fwdX + dz * fwdZ) * invD < -0.12) continue;
+          }
+          d.position.set(td.x, td.y + 2.1 * td.scaleY, td.z);
+          d.rotation.set(td.rotX, td.rotY, td.rotZ);
+          d.scale.set(td.scaleXZ, td.scaleY, td.scaleXZ);
+          d.updateMatrix();
+          if (ti) {
+            ti.setMatrixAt(visCount, d.matrix);
+            ti.setColorAt(visCount, td.trunkColor);
+          }
+          d.position.set(td.x, td.y + 5.4 * td.scaleY, td.z);
+          d.updateMatrix();
+          if (ci) {
+            ci.setMatrixAt(visCount, d.matrix);
+            ci.setColorAt(visCount, td.leafColor);
+          }
+          visCount++;
+        }
+        if (ti) { ti.count = visCount; ti.instanceMatrix.needsUpdate = true; if (ti.instanceColor) ti.instanceColor.needsUpdate = true; }
+        if (ci) { ci.count = visCount; ci.instanceMatrix.needsUpdate = true; if (ci.instanceColor) ci.instanceColor.needsUpdate = true; }
+      }
+
+      // 2) Cull & pack visible Bare Dead Tree Trunks (300 total)
+      if (firCulling.deadTrunkInst) {
+        const dtList = firCulling.deadTrunks;
+        const dtInst = firCulling.deadTrunkInst;
+        let dtVis = 0;
+        for (let i = 0; i < dtList.length; i++) {
+          const dtItem = dtList[i];
+          const dx = dtItem.x - px;
+          const dz = dtItem.z - pz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq > maxDistSq) continue;
+          if (distSq > 144) {
+            const invD = 1 / Math.sqrt(distSq);
+            if ((dx * fwdX + dz * fwdZ) * invD < -0.12) continue;
+          }
+          d.position.set(dtItem.x, dtItem.y, dtItem.z);
+          d.rotation.set(dtItem.rotX, dtItem.rotY, dtItem.rotZ);
+          d.scale.set(dtItem.scaleXZ, dtItem.scaleY, dtItem.scaleXZ);
+          d.updateMatrix();
+          dtInst.setMatrixAt(dtVis, d.matrix);
+          dtInst.setColorAt(dtVis, dtItem.color);
+          dtVis++;
+        }
+        dtInst.count = dtVis;
+        dtInst.instanceMatrix.needsUpdate = true;
+        if (dtInst.instanceColor) dtInst.instanceColor.needsUpdate = true;
+      }
+
+      // 3) Cull & pack visible Low Dark Bushes (240) + Fallen Deadwood (160) = 400 total
+      const underMaxDist = Math.min(46, maxDist - 4);
+      const underMaxSq = underMaxDist * underMaxDist;
+
+      if (firCulling.underBushInst) {
+        const bList = firCulling.underBushes;
+        const bInst = firCulling.underBushInst;
+        let bVis = 0;
+        for (let i = 0; i < bList.length; i++) {
+          const bi = bList[i];
+          const dx = bi.x - px;
+          const dz = bi.z - pz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq > underMaxSq) continue;
+          if (distSq > 100) {
             const invD = 1 / Math.sqrt(distSq);
             if ((dx * fwdX + dz * fwdZ) * invD < -0.15) continue;
           }
-          const s = td.scale;
-          d.position.set(td.x, 2.1 * s, td.z);
-          d.rotation.set(0, td.rotY, 0);
-          d.scale.set(s, s, s);
+          d.position.set(bi.x, bi.y, bi.z);
+          d.rotation.set(bi.rotX, bi.rotY, bi.rotZ);
+          d.scale.set(bi.scaleXZ, bi.scaleY, bi.scaleXZ);
           d.updateMatrix();
-          if (ti) ti.setMatrixAt(visCount, d.matrix);
-
-          d.position.set(td.x, 5.4 * s, td.z);
-          d.updateMatrix();
-          if (ci) ci.setMatrixAt(visCount, d.matrix);
-          visCount++;
+          bInst.setMatrixAt(bVis, d.matrix);
+          bInst.setColorAt(bVis, bi.color);
+          bVis++;
         }
-        if (ti) { ti.count = visCount; ti.instanceMatrix.needsUpdate = true; }
-        if (ci) { ci.count = visCount; ci.instanceMatrix.needsUpdate = true; }
+        bInst.count = bVis;
+        bInst.instanceMatrix.needsUpdate = true;
+        if (bInst.instanceColor) bInst.instanceColor.needsUpdate = true;
+      }
+
+      if (firCulling.deadwoodInst) {
+        const dwList = firCulling.deadwoodLogs;
+        const dwInst = firCulling.deadwoodInst;
+        let dwVis = 0;
+        for (let i = 0; i < dwList.length; i++) {
+          const dw = dwList[i];
+          const dx = dw.x - px;
+          const dz = dw.z - pz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq > underMaxSq) continue;
+          if (distSq > 100) {
+            const invD = 1 / Math.sqrt(distSq);
+            if ((dx * fwdX + dz * fwdZ) * invD < -0.15) continue;
+          }
+          d.position.set(dw.x, dw.y, dw.z);
+          d.rotation.set(dw.rotX, dw.rotY, dw.rotZ);
+          d.scale.set(dw.scaleXZ, dw.scaleY, dw.scaleZ);
+          d.updateMatrix();
+          dwInst.setMatrixAt(dwVis, d.matrix);
+          dwInst.setColorAt(dwVis, dw.color);
+          dwVis++;
+        }
+        dwInst.count = dwVis;
+        dwInst.instanceMatrix.needsUpdate = true;
+        if (dwInst.instanceColor) dwInst.instanceColor.needsUpdate = true;
       }
     }
 
@@ -7161,14 +7281,14 @@
       vegCullState.lastYaw = yaw;
       vegCullState.lastPreset = perfState.preset;
 
-      const tierMult = perfState.preset === 'low' ? 0.82 : (perfState.preset === 'med' ? 1.0 : 1.2);
+      const tierMult = perfState.preset === 'low' ? 0.85 : (perfState.preset === 'med' ? 0.95 : 1.05);
       const fwdX = -Math.sin(yaw);
       const fwdZ = -Math.cos(yaw);
       const d = vegCullState.dummy;
 
       for (let li = 0; li < layers.length; li++) {
         const layer = layers[li];
-        const maxD = layer.baseDist * tierMult;
+        const maxD = Math.min(52, layer.baseDist * tierMult);
         const maxDSq = maxD * maxD;
         const pts = layer.placements;
         const meshes = layer.meshes;
@@ -7202,20 +7322,59 @@
     }
 
     function buildForestAndOutskirts() {
+      // Exact exclusion radii around ALL buildings, towers, camp, poles & ambush spots
       const clearZones = [
-        { x: -6,  z: -84,  r: 9.0  }, // Camp
-        { x: -38, z: -74,  r: 8.0  }, // Watchtower
-        { x: 34,  z: -90,  r: 8.5  }, // Radio tower
-        { x: -26, z: -106, r: 12.2 }  // Deep-forest 2-story Abandoned House + siege perimeter!
+        { x: -6,   z: -84,  r: 9.5  }, // Forest Camp
+        { x: -38,  z: -74,  r: 9.2  }, // Watchtower / Hunting Cabin
+        { x: 34,   z: -90,  r: 9.5  }, // Radio Tower
+        { x: -26,  z: -106, r: 13.8 }, // Massive 2-story Abandoned House + porch & props
+        // Forest power poles & Siren Head ambush points (prevent overlap!)
+        { x: -3.4, z: -34,  r: 2.6 },
+        { x:  3.6, z: -48,  r: 2.6 },
+        { x: -4.8, z: -66,  r: 2.6 },
+        { x:  2.4, z: -80,  r: 2.6 },
+        { x: -2.5, z: -48,  r: 2.4 },
+        { x: -11.5,z: -74,  r: 2.4 },
+        { x: 14.5, z: -80,  r: 2.4 },
+        { x: -24,  z: -64,  r: 2.4 },
+        { x:  24,  z: -68,  r: 2.4 },
+        { x: -14,  z: -108, r: 2.4 }
       ];
 
-      function isClearForest(x, z) {
-        if (z > -46) return false;
+      // Exact trail/road segments kept 100% clear of trees & dead trunks!
+      const trailSegments = [
+        { x1: 0,  z1: -12, x2: -6,  z2: -84,  w: 3.8 }, // Main field & forest road -> Camp
+        { x1: -6, z1: -84, x2: 34,  z2: -90,  w: 3.4 }, // Trail -> Radio Tower
+        { x1: -6, z1: -84, x2: -38, z2: -74,  w: 3.4 }, // Trail -> Watchtower / Hunting Cabin
+        { x1: -6, z1: -84, x2: -26, z2: -101, w: 3.4 }  // Trail -> Deep-forest Abandoned House
+      ];
+
+      function distToSegmentSq(px, pz, x1, z1, x2, z2) {
+        const dx = x2 - x1, dz = z2 - z1;
+        const lenSq = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / lenSq));
+        const cx = x1 + t * dx;
+        const cz = z1 + t * dz;
+        return (px - cx) * (px - cx) + (pz - cz) * (pz - cz);
+      }
+
+      function isClearForest(x, z, extraTrailPad = 0) {
+        // Keep the entire village & central meadow open; dense forest covers z <= -42 AND flanks |x| >= 52!
+        if (z > -42 && Math.abs(x) < 52) return false;
+        if (z > 32) return false;
+        // Never spawn on village main road extension
+        if (Math.abs(z + 12) < 4.5 && Math.abs(x) < 62) return false;
+
         for (let i = 0; i < clearZones.length; i++) {
           const c = clearZones[i];
-          if (Math.hypot(x - c.x, z - c.z) < c.r) return false;
+          const rad = c.r + extraTrailPad * 0.5;
+          if ((x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) < rad * rad) return false;
         }
-        if (x > -9.2 && x < 2.2 && z > -86 && z <= -46) return false;
+        for (let i = 0; i < trailSegments.length; i++) {
+          const ts = trailSegments[i];
+          const w = ts.w + extraTrailPad;
+          if (distToSegmentSq(x, z, ts.x1, ts.z1, ts.x2, ts.z2) < w * w) return false;
+        }
         return true;
       }
 
@@ -7225,76 +7384,104 @@
         return (seed - 1) / 2147483646;
       };
 
-      // 42 tall fir trees across the forest (rendered ONLY when within fog distance & camera view via InstancedMesh!)
-      const treeData = [];
-      for (let i = 0; i < 420 && treeData.length < 42; i++) {
-        const x = (rand() - 0.5) * 145;
-        const z = -128 + rand() * 82;
-        if (!isClearForest(x, z)) continue;
-        let tooClose = false;
-        for (let j = 0; j < treeData.length; j++) {
-          if (Math.hypot(x - treeData[j].x, z - treeData[j].z) < 5.6) {
-            tooClose = true;
-            break;
+      // Spatial spacing helper during generation so 900 firs + 300 dead trunks never fuse together
+      const genGrid = new Map();
+      const GEN_CELL = 4;
+      function hasNearbyPlaced(x, z, minDist) {
+        const cx = Math.floor(x / GEN_CELL);
+        const cz = Math.floor(z / GEN_CELL);
+        const minSq = minDist * minDist;
+        for (let gx = cx - 1; gx <= cx + 1; gx++) {
+          for (let gz = cz - 1; gz <= cz + 1; gz++) {
+            const arr = genGrid.get(`${gx},${gz}`);
+            if (!arr) continue;
+            for (let k = 0; k < arr.length; k++) {
+              const dx = x - arr[k].x, dz = z - arr[k].z;
+              if (dx * dx + dz * dz < minSq) return true;
+            }
           }
         }
-        if (tooClose) continue;
+        return false;
+      }
+      function markPlaced(x, z) {
+        const key = `${Math.floor(x / GEN_CELL)},${Math.floor(z / GEN_CELL)}`;
+        let arr = genGrid.get(key);
+        if (!arr) { arr = []; genGrid.set(key, arr); }
+        arr.push({ x, z });
+      }
 
-        const scale = 0.8 + rand() * 0.45; // 0.8 .. 1.25 -> 6..9m tall
+      // ==================== 1) 900 DENSE CREEPY FIR TREES (models/fir_tree.glb via THREE.InstancedMesh) ====================
+      const TARGET_FIRS = 900;
+      const treeData = [];
+      for (let tries = 0; tries < 9500 && treeData.length < TARGET_FIRS; tries++) {
+        // 84% in the main deep forest (z: -146..-42), 16% wrapping the east/west village forest flanks!
+        let x, z;
+        if (rand() < 0.84) {
+          x = (rand() - 0.5) * 172;       // -86 .. +86
+          z = -146 + rand() * 104;        // -146 .. -42
+        } else {
+          const side = rand() < 0.5 ? -1 : 1;
+          x = side * (52 + rand() * 34);  // ±52 .. ±86
+          z = -42 + rand() * 72;          // -42 .. +30
+        }
+
+        if (!isClearForest(x, z, 0)) continue;
+        if (hasNearbyPlaced(x, z, 2.75)) continue;
+
+        const scaleXZ = 0.8 + rand() * 0.5;   // width: 0.8 .. 1.3
+        const scaleY  = 0.7 + rand() * 1.0;   // height: 0.7 .. 1.7
         const rotY = rand() * Math.PI * 2;
-        treeData.push({ x, z, scale, rotY });
-        addCircleCollider(x, z, 0.48 * scale);
+        const rotX = (rand() - 0.5) * 0.14;   // subtle trunk tilt X
+        const rotZ = (rand() - 0.5) * 0.14;   // subtle trunk tilt Z
+        const groundY = getTerrainHeight(x, z) - 0.14;
+
+        // Subtle dark-green shade variation per tree via setColorAt (preserves GLB diffuse detail!)
+        const leafColor = new THREE.Color().setRGB(
+          0.46 + rand() * 0.30,
+          0.62 + rand() * 0.34,
+          0.44 + rand() * 0.26
+        );
+        const trunkColor = new THREE.Color().setRGB(
+          0.74 + rand() * 0.22,
+          0.68 + rand() * 0.22,
+          0.62 + rand() * 0.20
+        );
+
+        treeData.push({ x, y: groundY, z, scaleXZ, scaleY, rotX, rotY, rotZ, leafColor, trunkColor });
+        markPlaced(x, z);
+        // Solid trunk collision for player (Siren Head can pass through forest trunks!)
+        addTreeTrunkCollider(x, z, 0.36 * scaleXZ);
       }
 
       firCulling.trees = treeData;
       const count = treeData.length;
       const dummy = new THREE.Object3D();
 
-      // Ultra-lightweight fallback instanced firs while models/fir_tree.glb loads
-      const fbTrunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 4.2, 5);
+      // Lightweight fallback instanced firs while models/fir_tree.glb loads
+      const fbTrunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 4.2, 5);
       const fbTrunkMat = new THREE.MeshLambertMaterial({ map: texBark });
-      const fbCrownGeo = new THREE.ConeGeometry(2.3, 6.2, 6);
-      const fbCrownMat = new THREE.MeshLambertMaterial({ color: 0x112615 });
+      const fbCrownGeo = new THREE.ConeGeometry(2.1, 6.2, 6);
+      const fbCrownMat = new THREE.MeshLambertMaterial({ color: 0x1a381d });
 
       const fbTrunkInst = new THREE.InstancedMesh(fbTrunkGeo, fbTrunkMat, count);
       const fbCrownInst = new THREE.InstancedMesh(fbCrownGeo, fbCrownMat, count);
       fbTrunkInst.frustumCulled = false;
       fbCrownInst.frustumCulled = false;
+      if (count > 0) {
+        fbTrunkInst.setColorAt(0, treeData[0].trunkColor);
+        fbCrownInst.setColorAt(0, treeData[0].leafColor);
+      }
       scene.add(fbTrunkInst, fbCrownInst);
       firCulling.fbTrunkInst = fbTrunkInst;
       firCulling.fbCrownInst = fbCrownInst;
 
       // Load models/fir_tree.glb via GLTFLoader:
-      // - Groups strictly by material (checking BOTH child.name & mat.name for leaves_Material.001_0 / tree_Material.002_0)
-      // - Never welds foliage card vertices (preserves exact UVs & normals so trees are NEVER black jagged shards!)
-      // - Keeps original GLB diffuse/alpha textures intact and renders strictly via THREE.InstancedMesh
+      // Traverse EVERY mesh inside the loaded .glb and create a dedicated THREE.InstancedMesh for each!
       sharedGltfLoader.load(
         'models/fir_tree.glb',
         (gltf) => {
           gltf.scene.updateMatrixWorld(true);
-          const bucketMap = new Map();
-          const buckets = [];
-
-          const pushFirPart = (geom, mat, meshName) => {
-            const mKey = mat ? (mat.uuid || mat.name) : ('__mat_' + meshName);
-            let b = bucketMap.get(mKey);
-            if (!b) {
-              const combinedName = `${meshName || ''} ${(mat && mat.name) ? mat.name : ''}`.toLowerCase();
-              const explicitlyTrunk =
-                combinedName.includes('tree_material.002_0') ||
-                /trunk|bark|wood|stem/.test(combinedName);
-              const isLeaves = !explicitlyTrunk && (
-                combinedName.includes('leaves_material.001_0') ||
-                /leaf|leaves|needle|foliage|crown|pine_l|fir_l/.test(combinedName) ||
-                !!(mat && (mat.transparent || mat.alphaTest > 0 || mat.alphaMap))
-              );
-              b = { geoms: [], mat: mat || null, isLeaves, hasColor: false };
-              bucketMap.set(mKey, b);
-              buckets.push(b);
-            }
-            if (geom.attributes.color) b.hasColor = true;
-            b.geoms.push(geom);
-          };
+          const rawMeshParts = [];
 
           gltf.scene.traverse((child) => {
             if (!child.isMesh || !child.geometry) return;
@@ -7310,15 +7497,32 @@
               const vc = full.attributes.position.count;
               full.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vc * 2), 2));
             }
-            // Keep position, normal, uv, and optional vertex color (if material uses vertex colors)
             for (const attrName of Object.keys(full.attributes)) {
               if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv' && attrName !== 'color') {
                 full.deleteAttribute(attrName);
               }
             }
 
+            const pushChildPart = (geom, mat) => {
+              const combinedName = `${child.name || ''} ${(mat && mat.name) ? mat.name : ''}`.toLowerCase();
+              const explicitlyTrunk =
+                combinedName.includes('tree_material.002_0') ||
+                /trunk|bark|wood|stem/.test(combinedName);
+              const isLeaves = !explicitlyTrunk && (
+                combinedName.includes('leaves_material.001_0') ||
+                /leaf|leaves|needle|foliage|crown|pine_l|fir_l/.test(combinedName) ||
+                !!(mat && (mat.transparent || mat.alphaTest > 0 || mat.alphaMap))
+              );
+              rawMeshParts.push({
+                geo: geom,
+                mat: mat || null,
+                isLeaves,
+                useVertexColors: !!geom.attributes.color
+              });
+            };
+
             if (groups.length === 1) {
-              pushFirPart(full, mats[groups[0].materialIndex] || mats[0], child.name);
+              pushChildPart(full, mats[groups[0].materialIndex] || mats[0]);
             } else {
               const posArr = full.attributes.position.array;
               const normArr = full.attributes.normal.array;
@@ -7344,47 +7548,38 @@
                     colItemSize
                   ));
                 }
-                pushFirPart(sub, mats[grp.materialIndex] || mats[0], child.name);
+                pushChildPart(sub, mats[grp.materialIndex] || mats[0]);
               }
               full.dispose();
             }
           });
 
-          if (buckets.length === 0) return;
+          if (rawMeshParts.length === 0) return;
 
-          // Harmonize attributes inside each bucket so mergeGeometries never drops a bucket
+          // Compute unified bounding box across ALL meshes in fir_tree.glb for seamless alignment
           const totalBox = new THREE.Box3();
-          const preparedBuckets = [];
+          const preparedParts = [];
 
-          for (let i = 0; i < buckets.length; i++) {
-            const b = buckets[i];
-            const useVertexColors = b.hasColor && b.geoms.every((g) => !!g.attributes.color);
-            if (!useVertexColors) {
-              b.geoms.forEach((g) => { if (g.attributes.color) g.deleteAttribute('color'); });
-            }
+          for (let i = 0; i < rawMeshParts.length; i++) {
+            const mp = rawMeshParts[i];
+            let geo = mp.geo;
+            const triCount = Math.floor(geo.attributes.position.count / 3);
 
-            const rawMerged = b.geoms.length === 1 ? b.geoms[0] : mergeGeometries(b.geoms, false);
-            if (b.geoms.length > 1) b.geoms.forEach((g) => g.dispose());
-            if (!rawMerged) continue;
-
-            // SOLID TRUNK FIX:
-            // - Trunk (!isLeaves): NEVER stride-skip triangles (that tore huge strips/holes out of the trunk!).
-            //   Keep trunk 100% intact up to 6000 tris; if higher, use closed spatial clustering decimateGeometry(2800) so it stays solid!
-            // - Foliage (isLeaves): keep 100% intact up to 6500 tris; only gently thin whole cards if above 6500!
-            let geo = rawMerged;
-            const triCount = Math.floor(rawMerged.attributes.position.count / 3);
-            if (!b.isLeaves) {
-              if (triCount > 6000) {
-                geo = decimateGeometry(rawMerged, 2800);
-                if (geo !== rawMerged) rawMerged.dispose();
+            // Mobile-safe per-tree triangle budget for 900 dense trees @ 60-100 FPS:
+            // - Trunk: never stride-skipped (solid clustering only if > 2400 tris)
+            // - Leaves: whole-card thinning only if > 2600 tris (zero vertex welding, exact UVs intact!)
+            if (!mp.isLeaves) {
+              if (triCount > 2400) {
+                geo = decimateGeometry(mp.geo, 1350);
+                if (geo !== mp.geo) mp.geo.dispose();
               }
-            } else if (triCount > 6500) {
-              const pos = rawMerged.attributes.position;
-              const norm = rawMerged.attributes.normal;
-              const uv = rawMerged.attributes.uv;
-              const col = useVertexColors ? rawMerged.attributes.color : null;
+            } else if (triCount > 2600) {
+              const pos = mp.geo.attributes.position;
+              const norm = mp.geo.attributes.normal;
+              const uv = mp.geo.attributes.uv;
+              const col = mp.useVertexColors ? mp.geo.attributes.color : null;
               const colSize = col ? col.itemSize : 3;
-              const stride = triCount / 5500;
+              const stride = triCount / 2200;
               const outPos = [], outNorm = [], outUv = [], outCol = [];
               let acc = 0;
               for (let tIdx = 0; tIdx < triCount; tIdx++) {
@@ -7407,11 +7602,11 @@
               geo.setAttribute('normal', new THREE.Float32BufferAttribute(outNorm, 3));
               geo.setAttribute('uv', new THREE.Float32BufferAttribute(outUv, 2));
               if (col) geo.setAttribute('color', new THREE.Float32BufferAttribute(outCol, colSize));
-              rawMerged.dispose();
+              mp.geo.dispose();
             }
 
-            // Ensure foliage normals are valid & gently biased upward so branches never render dark/black!
-            if (b.isLeaves && geo.attributes.normal) {
+            // Gently lift foliage normals upward so dense night spruce needles never render pitch-black
+            if (mp.isLeaves && geo.attributes.normal) {
               const nAttr = geo.attributes.normal;
               for (let vi = 0; vi < nAttr.count; vi++) {
                 let nx = nAttr.getX(vi);
@@ -7425,21 +7620,19 @@
 
             geo.computeBoundingBox();
             totalBox.union(geo.boundingBox);
-            preparedBuckets.push({ geo, mat: b.mat, isLeaves: b.isLeaves, useVertexColors });
+            preparedParts.push({ geo, mat: mp.mat, isLeaves: mp.isLeaves, useVertexColors: mp.useVertexColors });
           }
-
-          if (preparedBuckets.length === 0) return;
 
           const rawHeight = Math.max(0.001, totalBox.max.y - totalBox.min.y);
           const minY = totalBox.min.y;
           const centerX = (totalBox.min.x + totalBox.max.x) * 0.5;
           const centerZ = (totalBox.min.z + totalBox.max.z) * 0.5;
-          const baseScale = 7.35 / rawHeight; // with random 0.8..1.25 -> 6..9m tall fir trees
+          const baseScale = 8.4 / rawHeight; // with scaleY 0.7..1.7 -> 5.9m..14.3m tall looming spruces!
 
           const glbInstMeshes = [];
 
-          for (let i = 0; i < preparedBuckets.length; i++) {
-            const pb = preparedBuckets[i];
+          for (let i = 0; i < preparedParts.length; i++) {
+            const pb = preparedParts[i];
             pb.geo.translate(-centerX, -minY, -centerZ);
             pb.geo.scale(baseScale, baseScale, baseScale);
 
@@ -7470,17 +7663,23 @@
               alphaMap: srcAlpha || null,
               color: matColorHex,
               vertexColors: pb.useVertexColors,
-              emissive: pb.isLeaves ? 0x0c1f0c : 0x0f0a06,
+              emissive: pb.isLeaves ? 0x0a1c0a : 0x0d0905,
               alphaTest: (pb.isLeaves && (srcMap || srcAlpha)) ? 0.45 : 0,
               transparent: false,
               depthWrite: true,
               side: THREE.DoubleSide
             });
 
+            // Create dedicated THREE.InstancedMesh for EVERY mesh inside models/fir_tree.glb
             const inst = new THREE.InstancedMesh(pb.geo, finalMat, count);
             inst.castShadow = false;
             inst.receiveShadow = false;
             inst.frustumCulled = false;
+            inst.userData.isLeaves = pb.isLeaves;
+            // Pre-allocate instanceColor attribute cleanly via setColorAt
+            if (count > 0) {
+              inst.setColorAt(0, pb.isLeaves ? treeData[0].leafColor : treeData[0].trunkColor);
+            }
             scene.add(inst);
             glbInstMeshes.push(inst);
           }
@@ -7498,7 +7697,132 @@
         () => {}
       );
 
-      // ==================== REALISTIC VEGETATION (STRICTLY THREE.InstancedMesh + DISTANCE CULLING) ====================
+      // ==================== 2) 300 BARE DEAD TREE TRUNKS (SIREN HEAD CAMOUFLAGE!) ====================
+      const TARGET_DEAD_TRUNKS = 300;
+      const deadTrunks = [];
+      for (let tries = 0; tries < 4500 && deadTrunks.length < TARGET_DEAD_TRUNKS; tries++) {
+        let x, z;
+        if (rand() < 0.88) {
+          x = (rand() - 0.5) * 168;
+          z = -144 + rand() * 102;
+        } else {
+          const side = rand() < 0.5 ? -1 : 1;
+          x = side * (50 + rand() * 34);
+          z = -42 + rand() * 70;
+        }
+        if (!isClearForest(x, z, 0.2)) continue;
+        if (hasNearbyPlaced(x, z, 2.2)) continue;
+
+        const scaleXZ = 0.72 + rand() * 0.52;  // slender trunks
+        const scaleY  = 0.78 + rand() * 0.62;  // 8.2m .. 14.7m tall (perfectly matching 12m Siren Head!)
+        const rotY = rand() * Math.PI * 2;
+        const rotX = (rand() - 0.5) * 0.12;
+        const rotZ = (rand() - 0.5) * 0.12;
+        const groundY = getTerrainHeight(x, z) - 0.18;
+        const shade = 0.55 + rand() * 0.35;
+        const color = new THREE.Color(shade * 0.92, shade * 0.82, shade * 0.74);
+
+        deadTrunks.push({ x, y: groundY, z, scaleXZ, scaleY, rotX, rotY, rotZ, color });
+        markPlaced(x, z);
+        // Player collides with dead trunks too; Siren Head passes right through!
+        addTreeTrunkCollider(x, z, 0.26 * scaleXZ);
+      }
+
+      // Tall slender branchless dark-bark cylinder (pivot at ground y = 0!)
+      const deadTrunkGeo = new THREE.CylinderGeometry(0.10, 0.23, 10.5, 6);
+      deadTrunkGeo.translate(0, 5.25, 0);
+      const deadTrunkMat = new THREE.MeshLambertMaterial({
+        map: texBark,
+        color: 0x3b2f26
+      });
+      const deadTrunkInst = new THREE.InstancedMesh(deadTrunkGeo, deadTrunkMat, deadTrunks.length);
+      deadTrunkInst.castShadow = false;
+      deadTrunkInst.receiveShadow = false;
+      deadTrunkInst.frustumCulled = false;
+      if (deadTrunks.length > 0) deadTrunkInst.setColorAt(0, deadTrunks[0].color);
+      scene.add(deadTrunkInst);
+      firCulling.deadTrunks = deadTrunks;
+      firCulling.deadTrunkInst = deadTrunkInst;
+
+      // ==================== 3) 400 LOW DARK UNDERGROWTH BUSHES (240) + FALLEN DEADWOOD (160) ====================
+      const TARGET_DARK_BUSHES = 240;
+      const underBushes = [];
+      for (let tries = 0; tries < 2400 && underBushes.length < TARGET_DARK_BUSHES; tries++) {
+        const x = (rand() - 0.5) * 164;
+        const z = -142 + rand() * 102;
+        if (!isClearForest(x, z, -0.4)) continue;
+
+        const scaleXZ = 0.72 + rand() * 0.78;
+        const scaleY  = 0.55 + rand() * 0.55;
+        const rotY = rand() * Math.PI * 2;
+        const rotX = (rand() - 0.5) * 0.14;
+        const rotZ = (rand() - 0.5) * 0.14;
+        const y = getTerrainHeight(x, z) - 0.05;
+        const color = new THREE.Color().setRGB(
+          0.32 + rand() * 0.24,
+          0.48 + rand() * 0.30,
+          0.30 + rand() * 0.22
+        );
+        underBushes.push({ x, y, z, scaleXZ, scaleY, rotX, rotY, rotZ, color });
+      }
+
+      // Compact multi-lobe low dark forest bush geometry (1 InstancedMesh draw call!)
+      const bLobe1 = new THREE.DodecahedronGeometry(0.62, 0); bLobe1.scale(1.25, 0.65, 1.15); bLobe1.translate(0, 0.34, 0);
+      const bLobe2 = new THREE.DodecahedronGeometry(0.46, 0); bLobe2.scale(1.15, 0.60, 1.10); bLobe2.translate(0.42, 0.24, 0.22);
+      const bLobe3 = new THREE.DodecahedronGeometry(0.42, 0); bLobe3.scale(1.10, 0.55, 1.20); bLobe3.translate(-0.36, 0.22, -0.24);
+      const underBushGeo = mergeGeometries([bLobe1, bLobe2, bLobe3], false);
+      bLobe1.dispose(); bLobe2.dispose(); bLobe3.dispose();
+      const underBushMat = new THREE.MeshLambertMaterial({ color: 0x1e381f });
+      const underBushInst = new THREE.InstancedMesh(underBushGeo, underBushMat, underBushes.length);
+      underBushInst.castShadow = false;
+      underBushInst.receiveShadow = false;
+      underBushInst.frustumCulled = false;
+      if (underBushes.length > 0) underBushInst.setColorAt(0, underBushes[0].color);
+      scene.add(underBushInst);
+      firCulling.underBushes = underBushes;
+      firCulling.underBushInst = underBushInst;
+
+      // 160 Fallen Deadwood Logs & Snapped Branches (валежник на земле)
+      const TARGET_DEADWOOD = 160;
+      const deadwoodLogs = [];
+      for (let tries = 0; tries < 1800 && deadwoodLogs.length < TARGET_DEADWOOD; tries++) {
+        const x = (rand() - 0.5) * 164;
+        const z = -142 + rand() * 102;
+        if (!isClearForest(x, z, 0.1)) continue;
+
+        const scaleXZ = 0.70 + rand() * 0.65;
+        const scaleY  = 0.75 + rand() * 0.55;
+        const scaleZ  = 0.70 + rand() * 0.95; // length variation
+        const rotY = rand() * Math.PI * 2;
+        const rotX = (rand() - 0.5) * 0.16;
+        const rotZ = (rand() - 0.5) * 0.16;
+        const y = getTerrainHeight(x, z) + 0.04;
+        const sh = 0.52 + rand() * 0.36;
+        const color = new THREE.Color(sh * 0.95, sh * 0.84, sh * 0.74);
+        deadwoodLogs.push({ x, y, z, scaleXZ, scaleY, scaleZ, rotX, rotY, rotZ, color });
+      }
+
+      // Fallen crooked moss-dark log + broken side branch (merged into 1 InstancedMesh!)
+      const dwMain = new THREE.CylinderGeometry(0.11, 0.17, 2.4, 5);
+      dwMain.rotateX(Math.PI / 2);
+      dwMain.translate(0, 0.11, 0);
+      const dwStub = new THREE.CylinderGeometry(0.05, 0.09, 0.95, 5);
+      dwStub.rotateZ(0.85);
+      dwStub.rotateY(0.55);
+      dwStub.translate(0.28, 0.24, 0.32);
+      const deadwoodGeo = mergeGeometries([dwMain, dwStub], false);
+      dwMain.dispose(); dwStub.dispose();
+      const deadwoodMat = new THREE.MeshLambertMaterial({ map: texBark, color: 0x453528 });
+      const deadwoodInst = new THREE.InstancedMesh(deadwoodGeo, deadwoodMat, deadwoodLogs.length);
+      deadwoodInst.castShadow = false;
+      deadwoodInst.receiveShadow = false;
+      deadwoodInst.frustumCulled = false;
+      if (deadwoodLogs.length > 0) deadwoodInst.setColorAt(0, deadwoodLogs[0].color);
+      scene.add(deadwoodInst);
+      firCulling.deadwoodLogs = deadwoodLogs;
+      firCulling.deadwoodInst = deadwoodInst;
+
+            // ==================== REALISTIC VEGETATION (STRICTLY THREE.InstancedMesh + DISTANCE CULLING) ====================
       window.vegCullLayers = [];
 
       function registerCulledVegetation(path, placements, opts) {
@@ -7568,9 +7892,10 @@
         fallbackColor: 0x1b381e
       });
 
-      // 2) models/fern_02_1k.gltf — forest ferns scattered in the dark forest right beneath the fir trees
+      // 2) models/fern_02_1k.gltf — ~80 detailed ferns sampled under fir trees (keeps 60-100 FPS with 900 firs!)
       const fernPlacements = [];
-      for (let i = 0; i < treeData.length; i++) {
+      const fernStep = Math.max(1, Math.floor(treeData.length / 80));
+      for (let i = 0; i < treeData.length && fernPlacements.length < 84; i += fernStep) {
         const td = treeData[i];
         const ang1 = rand() * Math.PI * 2;
         const r1 = 1.15 + rand() * 1.55;
@@ -7580,16 +7905,6 @@
           ry: rand() * Math.PI * 2,
           s: 0.8 + rand() * 0.48
         });
-        if (i % 3 === 0) {
-          const ang2 = ang1 + 1.9 + rand() * 1.4;
-          const r2 = 1.4 + rand() * 1.6;
-          fernPlacements.push({
-            x: td.x + Math.cos(ang2) * r2,
-            z: td.z + Math.sin(ang2) * r2,
-            ry: rand() * Math.PI * 2,
-            s: 0.75 + rand() * 0.4
-          });
-        }
       }
 
       registerCulledVegetation('models/fern_02_1k.gltf', fernPlacements, {
@@ -9660,6 +9975,29 @@
             const push = minD - dist;
             pos.x += (dx / dist) * push;
             pos.z += (dz / dist) * push;
+          }
+        }
+      }
+
+      // O(1) Spatial-grid tree & dead-trunk collisions (player cannot walk through any of the 1,200 trunks!)
+      const tcx = Math.floor(pos.x / TRUNK_CELL_SIZE);
+      const tcz = Math.floor(pos.z / TRUNK_CELL_SIZE);
+      for (let gx = tcx - 1; gx <= tcx + 1; gx++) {
+        for (let gz = tcz - 1; gz <= tcz + 1; gz++) {
+          const list = trunkGrid.get(`${gx},${gz}`);
+          if (!list) continue;
+          for (let ti = 0; ti < list.length; ti++) {
+            const tr = list[ti];
+            const dx = pos.x - tr.x;
+            const dz = pos.z - tr.z;
+            const minD = tr.r + radius;
+            const distSq = dx * dx + dz * dz;
+            if (distSq < minD * minD) {
+              const dist = Math.sqrt(distSq) || 0.0001;
+              const push = minD - dist;
+              pos.x += (dx / dist) * push;
+              pos.z += (dz / dist) * push;
+            }
           }
         }
       }

@@ -401,6 +401,40 @@
       will-change: transform;
     }
 
+    #madness-wrap {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 7px;
+      background: rgba(24, 6, 6, 0.88);
+      border: 1px solid var(--blood);
+      font-family: 'HorrorUI', monospace;
+      font-size: 11px;
+      color: var(--paper);
+      letter-spacing: 0.7px;
+    }
+
+    #madness-wrap.show {
+      display: inline-flex;
+    }
+
+    .madness-track {
+      width: 74px;
+      height: 7px;
+      background: rgba(216, 212, 200, 0.12);
+      border: 1px solid rgba(216, 212, 200, 0.25);
+      overflow: hidden;
+    }
+
+    #madness-bar {
+      width: 100%;
+      height: 100%;
+      background: var(--blood);
+      transform-origin: left center;
+      transform: scaleX(0);
+      will-change: transform;
+    }
+
     .stealth-badge {
       font-family: 'HorrorMarker', cursive;
       font-size: clamp(14px, 2.6vh, 17px);
@@ -1404,8 +1438,8 @@
   <div id="sms-toast" title="Открыть телефон">
     <div class="sms-icon" id="sms-toast-icon">💬</div>
     <div class="sms-meta">
-      <div class="sms-sender" id="sms-toast-sender">Виктор (Сосед)</div>
-      <div class="sms-preview" id="sms-toast-text">Не иди туда. Завтра всё объясню.</div>
+      <div class="sms-sender" id="sms-toast-sender">Сводка</div>
+      <div class="sms-preview" id="sms-toast-text">Новое оповещение</div>
     </div>
   </div>
 
@@ -1418,6 +1452,7 @@
       </div>
       <div class="status-row">
         <div class="stamina-wrap"><div id="stamina-bar"></div></div>
+        <div id="madness-wrap"><span>БЕЗУМИЕ</span><div class="madness-track"><div id="madness-bar"></div></div></div>
         <div class="stealth-badge" id="stealth-badge">В ДОМЕ</div>
         <div class="time-badge" id="time-badge">02:48 • НОЧЬ</div>
         <div id="fps-badge">60 FPS</div>
@@ -1492,7 +1527,7 @@
         <div class="title-kicker">3D Хоррор • Деревня и Лес • День / Ночь</div>
         <h1 class="title-main">СИРЕНОГОЛОВЫЙ:<br>ЧАСТОТА ЛЕСА</h1>
         <p class="title-sub">
-          Переезд из города в тихую деревню должен был принести покой. Но среди ночи из глубины соседнего леса донёсся хриплый голос старого радио — и телефон вспыхнул сообщением от соседа.
+          Переезд из города в тихую деревню должен был принести покой. Но среди ночи из глубины леса за полем донёсся хриплый гул старого радио — соседи не выходят из домов, а на телефон пришла тревожная сводка.
         </p>
         <div class="asset-status">
           <span class="asset-dot" id="asset-dot"></span>
@@ -1504,8 +1539,8 @@
         <button class="btn-primary" id="btn-start-game" disabled>Загрузка...</button>
         <button class="btn-secondary" id="btn-title-settings">Настройки</button>
         <div class="controls-mini">
-          <div><b>Деревня и Заброшка</b>Сосед Виктор и старые дома</div>
-          <div><b>Лес за полем</b>Ели, лагерь и радиовышка</div>
+          <div><b>Тихая деревня</b>Соседи заперлись по домам</div>
+          <div><b>Глухой лес</b>Заброшка, лагерь и вышка</div>
           <div><b>День и Ночь</b>Живая смена времени суток</div>
           <div><b>Сводки и Чат</b>Оповещения о пропажах</div>
         </div>
@@ -1522,8 +1557,8 @@
       <div class="intro-step-label" id="intro-label">ПРОЛОГ • 02:47</div>
       <div class="intro-text" id="intro-text"></div>
       <div class="intro-sms-card" id="intro-sms-card">
-        <div class="intro-sms-sender">СМС • ВИКТОР (СОСЕД) • 02:48</div>
-        <div class="intro-sms-body">«Не иди туда. Завтра всё объясню.»</div>
+        <div class="intro-sms-sender">🚨 СВОДКА • СОСЕДНЕЕ СЕЛО СОСНОВКА • 02:48</div>
+        <div class="intro-sms-body">«Пропал местный житель. Ночью ушёл в лес на странный звук радио и не вернулся.»</div>
       </div>
       <button class="btn-primary" id="btn-intro-next" style="max-width:260px;">Далее</button>
     </div>
@@ -1537,13 +1572,13 @@
           <span id="phone-clock">02:48</span>
           <span>📶 2/4</span>
         </div>
-        <button class="phone-tab active" data-tab="sms">
-          <span>💬 Виктор</span>
-          <span class="tab-pill" id="pill-sms">0</span>
-        </button>
-        <button class="phone-tab" data-tab="alerts">
+        <button class="phone-tab active" data-tab="alerts">
           <span>🚨 Сводки</span>
           <span class="tab-pill" id="pill-alerts">0</span>
+        </button>
+        <button class="phone-tab" data-tab="sms">
+          <span>💬 Сообщения</span>
+          <span class="tab-pill" id="pill-sms">0</span>
         </button>
         <button class="phone-tab" data-tab="notes">
           <span>📄 Записки (<span id="notes-count-tab">0</span>/3)</span>
@@ -1555,10 +1590,12 @@
       </div>
 
       <div class="phone-content">
-        <div class="phone-pane active" id="pane-sms"></div>
-        <div class="phone-pane" id="pane-alerts"></div>
+        <div class="phone-pane active" id="pane-alerts"></div>
+        <div class="phone-pane" id="pane-sms">
+          <div class="empty-notes-hint">Новых сообщений нет. Соседи сидят по домам и не выходят на связь.</div>
+        </div>
         <div class="phone-pane" id="pane-notes">
-          <div class="empty-notes-hint">Записок пока нет. Загляни к Виктору, в лесной лагерь у радио и на охотничью вышку.</div>
+          <div class="empty-notes-hint">Записок пока нет. Обыщи заброшку в глубине леса, лесной лагерь у радио и охотничью вышку.</div>
         </div>
         <div class="phone-pane" id="pane-radar">
           <div class="radar-wrap">
@@ -2226,7 +2263,7 @@
       }
 
       // Smoothly crossfades Siren Head's PositionalAudio sources so they never overlap erroneously
-      updateMonsterAudio(dt, sirenState, ambushZone, jammerActive, waitingOutsideShelter = false) {
+      updateMonsterAudio(dt, sirenState, ambushZone, jammerActive, waitingOutsideShelter = false, stalkingAbandoned = false) {
         if (!this.unlocked) return;
 
         let targetHum = 0;
@@ -2235,9 +2272,14 @@
         let allowRadioBurst = false;
 
         if (!jammerActive && sirenState !== 'day_dormant' && sirenState !== 'stunned') {
-          if (waitingOutsideShelter) {
-            // Waiting 5-7s outside player's starting house or Viktor's fortified house:
-            // eerie radio static hum + crackles before losing interest and retreating into the forest
+          if (sirenState === 'alert_stare') {
+            // 4-second tense stare before moving/chasing -> blares sounds/usa_alarm.mp3!
+            targetUsa = 0.96;
+          } else if (stalkingAbandoned) {
+            // Slowly circling the abandoned house while player hides inside -> eerie sounds/usa_alarm.mp3!
+            targetUsa = 0.92;
+          } else if (waitingOutsideShelter) {
+            // Waiting 5-7s outside player's starting house -> radio static hum + crackles
             targetHum = 0.88;
             allowRadioBurst = true;
           } else if (sirenState === 'pole_disguise' && ambushZone === 'house') {
@@ -3482,10 +3524,11 @@
     // ==================== RELIEF TERRAIN (80x80) WITH FLAT HOUSE PADS & ROAD RUTS ====================
     // Strictly flat pads (y = 0) under all buildings, porches, towers & camp so foundations never float or sink!
     const flatTerrainPads = [
-      { x: 0,    z: 6,   hw: 4.5, hd: 5.8 },   // Player 2-story house + porch
-      { x: 21,   z: 4,   hw: 5.2, hd: 6.2 },   // Viktor's house + porch
-      { x: -22,  z: 4,   hw: 7.4, hd: 5.8 },   // Massive 2-story abandoned house + porch
-      { x: -42,  z: 3,   hw: 6.8, hd: 5.0 },   // West house + shed
+      { x: 0,    z: 6,    hw: 4.5, hd: 5.8 },   // Player 2-story house + porch
+      { x: 21,   z: 4,    hw: 5.2, hd: 6.2 },   // East neighbor house + porch
+      { x: -21,  z: 4,    hw: 5.2, hd: 5.4 },   // West neighbor house + porch
+      { x: -26,  z: -106, hw: 8.6, hd: 7.4 },   // Massive 2-story abandoned house DEEP in the forest!
+      { x: -42,  z: 3,    hw: 6.8, hd: 5.0 },   // Far-West house + shed
       { x: 42,   z: 3,   hw: 5.4, hd: 5.0 },   // East brick house
       { x: -21,  z: 26,  hw: 7.2, hd: 5.2 },   // SW house + shed
       { x: 21,   z: 26,  hw: 5.2, hd: 5.2 },   // SE house
@@ -3546,18 +3589,18 @@
       return h * flatWeight;
     }
 
-    // Subdivided 80x80 relief terrain mesh!
-    const groundGeo = new THREE.PlaneGeometry(240, 260, 80, 80);
+    // Subdivided 80x80 relief terrain mesh covering village + deep forest beyond (-26, -106)!
+    const groundGeo = new THREE.PlaneGeometry(240, 290, 80, 80);
     groundGeo.rotateX(-Math.PI / 2);
     const gPos = groundGeo.attributes.position;
     for (let i = 0; i < gPos.count; i++) {
       const wx = gPos.getX(i);
-      const wz = gPos.getZ(i) - 45;
+      const wz = gPos.getZ(i) - 55;
       gPos.setY(i, getTerrainHeight(wx, wz));
     }
     groundGeo.computeVertexNormals();
     const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.position.set(0, 0, -45);
+    ground.position.set(0, 0, -55);
     ground.receiveShadow = true;
     scene.add(ground);
 
@@ -3613,6 +3656,7 @@
     addRoad(0, -12, -6, -84, 2.7);
     addRoad(-6, -84, 34, -90, 2.3);
     addRoad(-6, -84, -38, -74, 2.3);
+    addRoad(-6, -84, -26, -101, 2.0); // Faint trail deeper into the woods -> Abandoned Building
 
     // Realistic reflective rain puddles (roughness: 0.05) on the road right in front of the player's house & street!
     const texPuddleAlpha = makeCanvasTex(128, (ctx, s) => {
@@ -4633,13 +4677,8 @@
         audio.playDoorCreak();
         if (frontDoorOpen && !gameState.leftHouseOnce) {
           gameState.leftHouseOnce = true;
-          setObjective('Загляни к Виктору (дом справа по улице) или иди к лесу за полем');
-          showSubtitle('Ты вышел на деревенскую улицу. Справа укреплённый дом Виктора, слева большая двухэтажная заброшка, а впереди за полем — лес...');
-          setTimeout(() => {
-            if (!gameState.ended) {
-              pushSms('Виктор (Сосед)', 'Вижу, вышел всё-таки! Я у себя заколотился — заходи внутрь и закрывай дверь, объясню что к чему. Кстати, с твоего чердака хорошо видно улицу и вышку!');
-            }
-          }, 4200);
+          setObjective('Иди через поле в глухой лес: найди заброшку, лагерь и радиовышку');
+          showSubtitle('Деревня мертвецки тиха — соседи заперлись по домам. Где-то далеко в лесу за полем всё отчётливее шумит радио...');
         }
       }, true);
 
@@ -4648,185 +4687,68 @@
       });
     }
 
-        // ==================== 2. VIKTOR'S FORTIFIED HOUSE (x=+21, z=+4) — ENTERABLE SAFE SHELTER ====================
-    const viktorDialogues = [
-      'Виктор: «Заходи, закрывай за собой дверь! Я тут окна наглухо заколотил и крышу укрепил — внутрь эта тварь не пролезет. Постоит снаружи секунд шесть, погудит радиопомехами и уйдёт в лес.»',
-      'Виктор: «Запомни главное: в заброшку слева во время погони НЕ суйся — у неё нет крыши! Для 12-метровой твари это открытая коробка, она просто наклонится сверху и схватит тебя.»',
-      'Виктор: «Не стой у незаколоченных окон и открытых дверей — её длинные руки достают метров на пять. Отойди вглубь комнаты и погаси фонарь. Луч фонаря в её рупоры за пару секунд срывает её с места!»',
-      'Виктор: «Не бегай рядом ближе 35 метров и не подходи к "столбам" вплотную ближе 10–12 метров — почует вибрацию. Собери 3 записки и вруби глушилку на радиовышке (104.7 МГц)!»'
-    ];
-    let viktorTalkIndex = 0;
-
-    let viktorDoorPivot = null;
-    let viktorDoorOpen = false;
-    let viktorDoorCollider = null;
-    let viktorDoorInteractable = null;
-
+        // ==================== 2. LOCKED NEIGHBOR HOUSE (x=+21, z=+4 — neighbors stay quietly indoors) ====================
     function buildViktorHouse() {
+      // Kept function name for clean call graph — ordinary locked rural neighbor's house (no Viktor storyline!)
       const vx = 21, vz = 4;
       const g = new THREE.Group();
       g.position.set(vx, 0, vz);
       scene.add(g);
 
-      const boardMat = new THREE.MeshLambertMaterial({ color: 0x694c33 });
+      const baseH = 0.34;
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(7.9, baseH, 6.9), dirtyConcreteSlabMat);
+      plinth.position.set(0, baseH * 0.5, 0);
+      plinth.receiveShadow = true;
+      g.add(plinth);
 
-      const makeWall = (w, h, d, x, y, z, mat = logDarkMat) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-        m.position.set(x, y, z);
-        m.castShadow = true;
-        m.receiveShadow = true;
-        g.add(m);
-        return m;
-      };
-
-      // Floor & sturdy walls with enterable front doorway (local x: -0.9..+0.9, z = -3.3)
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.25, 6.6), woodMat);
-      floor.position.set(0, 0.125, 0);
-      floor.receiveShadow = true;
-      g.add(floor);
-
-      makeWall(7.6, 3.5, 0.28, 0, 1.75, 3.3);          // Back wall
-      makeWall(0.28, 3.5, 6.6, -3.8, 1.75, 0);         // Left wall
-      makeWall(0.28, 3.5, 6.6, 3.8, 1.75, 0);          // Right wall
-      makeWall(2.9, 3.5, 0.28, -2.35, 1.75, -3.3);     // Front-left wall
-      makeWall(2.9, 3.5, 0.28, 2.35, 1.75, -3.3);      // Front-right wall
-      makeWall(1.8, 1.15, 0.28, 0, 2.92, -3.3);        // Door transom
-      makeWall(8.0, 0.24, 7.2, 0, 3.52, -0.1);         // Solid fortified ceiling
-
-      // Concrete foundation plinth
-      const vPlinth = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.28, 6.9), dirtyConcreteSlabMat);
-      vPlinth.position.set(0, 0.14, 0);
-      vPlinth.receiveShadow = true;
-      g.add(vPlinth);
-
-      addFoundationGrimeSkirt(g, 7.6, 6.6, 0.78, { minX: -1.35, maxX: 1.35 });
+      addFoundationGrimeSkirt(g, 7.6, 6.6, 0.78);
       addDownspout(g, 3.92, 0.05, 3.45, -3.38);
       addDownspout(g, -3.92, 0.05, 3.45, 3.38);
-      // Realistic steep gable roof with overhanging eaves
-      addGableRoofToGroup(g, 7.6, 6.6, 3.55, 2.35, roofGreenMat, logDarkMat, false, { eaveSide: 0.45, eaveFront: 0.48 });
 
-      // Roof radio scanner antenna
-      const antMast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 3.2, 5), new THREE.MeshLambertMaterial({ color: 0x8a949e }));
-      antMast.position.set(1.8, 6.4, -0.6);
-      g.add(antMast);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.4, 6.6), logDarkMat);
+      body.position.set(0, baseH + 1.7, 0);
+      body.receiveShadow = true;
+      g.add(body);
 
-      // Realistic wooden fortified porch with steps, posts & canopy
-      addWoodenPorch(g, 0, -3.3, 3.8, 2.1, 0.25, roofGreenMat);
-      addWalkRamp(vx - 1.6, vx + 1.6, vz - 6.0, vz - 5.3, 'z', 0, 0.25);
-      addWalkFloor(vx - 3.8, vx + 3.8, vz - 5.4, vz + 3.2, 0.25);
+      addGableRoofToGroup(g, 7.6, 6.6, baseH + 3.4, 2.35, roofGreenMat, logDarkMat, false, { eaveSide: 0.45, eaveFront: 0.48 });
 
-      // Volumetric recessed dirty-glass windows with crooked criss-cross wooden boards!
-      [-2.35, 2.35].forEach((wx) => {
-        const vw = buildVolumetricWindow(1.24, 1.26, { lit: true, boarded: true });
-        vw.position.set(wx, 1.88, -3.44);
+      const chim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.5, 0.62), new THREE.MeshLambertMaterial({ map: texBrick }));
+      chim.position.set(1.8, baseH + 5.2, 0.6);
+      g.add(chim);
+
+      addWoodenPorch(g, 0, -3.3, 3.0, 1.6, baseH, roofGreenMat);
+
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.26, 2.18, 0.14), windowFrameMat);
+      doorFrame.position.set(0, baseH + 1.09, -3.32);
+      g.add(doorFrame);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.04, 0.10), boardPlankMat);
+      door.position.set(0, baseH + 1.04, -3.36);
+      g.add(door);
+
+      // Volumetric recessed dirty-glass windows (locked from inside, some dimly lit at night)
+      [-2.35, 2.35].forEach((wx, idx) => {
+        const vw = buildVolumetricWindow(1.22, 1.24, { lit: idx === 0, boarded: true });
+        vw.position.set(wx, baseH + 1.82, -3.34);
         vw.rotation.y = Math.PI;
         g.add(vw);
       });
-      // Boarded side windows on Viktor's house
-      const vSideL = buildVolumetricWindow(1.18, 1.20, { lit: false, boarded: true });
-      vSideL.position.set(-3.94, 1.88, 0.2);
+      const vSideL = buildVolumetricWindow(1.16, 1.20, { lit: false, boarded: true });
+      vSideL.position.set(-3.82, baseH + 1.82, 0.2);
       vSideL.rotation.y = -Math.PI / 2;
       g.add(vSideL);
-      const vSideR = buildVolumetricWindow(1.18, 1.20, { lit: true, boarded: true });
-      vSideR.position.set(3.94, 1.88, 0.2);
+      const vSideR = buildVolumetricWindow(1.16, 1.20, { lit: true });
+      vSideR.position.set(3.82, baseH + 1.82, 0.2);
       vSideR.rotation.y = Math.PI / 2;
       g.add(vSideR);
 
-      // Heavy closable fortified door at Viktor's entrance (local x = -0.88, z = -3.3)
-      viktorDoorPivot = new THREE.Group();
-      viktorDoorPivot.position.set(-0.88, 0.25, -3.3);
-      const vDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.74, 2.25, 0.14), boardMat);
-      vDoorMesh.position.set(0.87, 1.12, 0);
-      const vKnob = new THREE.Mesh(
-        new THREE.SphereGeometry(0.07, 6, 6),
-        new THREE.MeshBasicMaterial({ color: 0xd4a44a })
-      );
-      vKnob.position.set(1.54, 1.05, -0.1);
-      vDoorMesh.add(vKnob);
-      viktorDoorPivot.add(vDoorMesh);
-      g.add(viktorDoorPivot);
-
-      // Viktor's radio desk & Viktor NPC standing safely INSIDE his fortified house!
-      const vDesk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.85, 0.9), boardMat);
-      vDesk.position.set(-1.6, 0.65, 1.6);
-      g.add(vDesk);
-
-      const vScanner = new THREE.Mesh(
-        new THREE.BoxGeometry(0.55, 0.32, 0.34),
-        new THREE.MeshLambertMaterial({ color: 0x222a30, emissive: 0x164a28 })
-      );
-      vScanner.position.set(-1.6, 1.24, 1.6);
-      g.add(vScanner);
-
-      const viktorGroup = new THREE.Group();
-      viktorGroup.position.set(-1.6, 0.25, 0.55);
-      const vLegs = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.88, 8), new THREE.MeshLambertMaterial({ color: 0x262b30 }));
-      vLegs.position.y = 0.44;
-      viktorGroup.add(vLegs);
-      const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.74, 8), new THREE.MeshLambertMaterial({ color: 0x2c4738 }));
-      jacket.position.y = 1.22;
-      viktorGroup.add(jacket);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 8), new THREE.MeshLambertMaterial({ color: 0xd9a886 }));
-      head.position.y = 1.74;
-      viktorGroup.add(head);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.1, 8), new THREE.MeshLambertMaterial({ color: 0x1e262c }));
-      cap.position.y = 1.85;
-      viktorGroup.add(cap);
-      g.add(viktorGroup);
-
-      // Interior warm lamp + porch floodlight
-      const floodBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe09e }));
-      floodBulb.position.set(0, 2.75, -5.5);
-      g.add(floodBulb);
-      registerWorldLight(vx, 2.6, vz + 0.5, 0xffbe70, 1.55, 13);
-      registerWorldLight(vx, 2.7, vz - 5.3, 0xffb35c, 1.75, 17, { nightOnly: true });
-
-      // Walkable room colliders leaving Viktor's doorway open when viktorDoorOpen = true
-      addBoxCollider(vx - 4.05, vx + 4.05, vz + 3.05, vz + 3.55);   // back
-      addBoxCollider(vx - 4.05, vx - 3.55, vz - 3.55, vz + 3.55);   // left
-      addBoxCollider(vx + 3.55, vx + 4.05, vz - 3.55, vz + 3.55);   // right
-      addBoxCollider(vx - 4.05, vx - 0.95, vz - 3.55, vz - 3.05);   // front left
-      addBoxCollider(vx + 0.95, vx + 4.05, vz - 3.55, vz - 3.05);   // front right
-      addBoxCollider(vx - 2.6,  vx - 0.6,  vz + 1.0,  vz + 2.2);    // Viktor's radio desk
-      viktorDoorCollider = addBoxCollider(vx - 0.95, vx + 0.95, vz - 3.55, vz - 3.05);
-      addMonsterBoxCollider(vx - 4.3, vx + 4.3, vz - 4.0, vz + 3.8); // Solid fortified house for monster
-
-      viktorDoorInteractable = addInteractable(vDoorMesh, 'Открыть дверь Виктора', 3.4, () => {
-        viktorDoorOpen = !viktorDoorOpen;
-        viktorDoorInteractable.label = viktorDoorOpen ? 'Закрыть дверь Виктора' : 'Открыть дверь Виктора';
-        viktorDoorCollider.enabled = !viktorDoorOpen;
-        audio.playDoorCreak();
-      }, true);
-
-      // Interact with Viktor directly inside his fortified room!
-      addInteractable(jacket, 'Поговорить с Виктором', 3.8, () => {
-        audio.playSelect();
-        const line = viktorDialogues[viktorTalkIndex % viktorDialogues.length];
-        viktorTalkIndex++;
-        showSubtitle(line, 7200);
-        if (!gameState.talkedToViktor) {
-          gameState.talkedToViktor = true;
-          pushSms('Виктор (Сосед)', 'Мой дом и твой — надёжные укрытия, если закрыть дверь и не светить у окон. В заброшку без крыши во время погони не беги!');
-        }
-      });
-
-      // Note #1 on Viktor's porch crate
-      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.85), boardMat);
-      crate.position.set(1.35, 0.5, -4.4);
-      g.add(crate);
-
-      const note1Mesh = createNoteMesh(22.35, 0.92, -0.4);
-      addInteractable(note1Mesh, 'Взять записку Виктора #1', 3.4, () => {
-        collectNote(1, 'Записка #1 — Дом Виктора',
-          '«Сосед, раз уж решил разобраться: тварь не заходит в крепкие закрытые дома (мой и твой) — постоит снаружи 5–7 секунд и уйдёт. А вот заброшка напротив без крыши — смертельная ловушка! Найди предохранитель на охотничьей вышке и запусти глушилку на радиовышке.»',
-          note1Mesh);
-        setObjective('Осмотри заброшку в деревне и найди предохранитель на вышке в лесу');
-      });
+      addBoxCollider(vx - 4.1, vx + 4.1, vz - 3.6, vz + 3.6);
+      addMonsterBoxCollider(vx - 4.3, vx + 4.3, vz - 4.0, vz + 3.8);
     }
 
     // ==================== 3. VILLAGE HOUSES + ONE ENTERABLE ABANDONED HOUSE (NO BIRCHES!) ====================
     const houseConfigs = [
-      // 9 inhabited wooden/brick village houses (damaged_plaster is NEVER used here — ONLY on the single abandoned house!)
+      // 10 inhabited wooden/brick village houses (damaged_plaster is NEVER used here — ONLY on the deep-forest abandoned building!)
+      { x: -21, z: 4,   w: 7.2, d: 6.2, h: 3.2, tex: texSidingBlue,       roof: roofSlateMat, rotY: 0,           shed: false },
       { x: -42, z: 3,   w: 6.8, d: 6.0, h: 3.1, tex: texSidingOchre,      roof: roofBrownMat, rotY: 0,           shed: true },
       { x: 42,  z: 3,   w: 7.8, d: 6.6, h: 3.5, tex: texBrick,            roof: roofGreenMat, rotY: 0,           shed: false },
       { x: -21, z: 26,  w: 7.2, d: 6.2, h: 3.2, tex: texSidingGreen,      roof: roofBrownMat, rotY: Math.PI,     shed: true },
@@ -4919,7 +4841,7 @@
       if (triCount <= maxTriangles) return g;
 
       const stride = triCount / maxTriangles;
-      const expand = 1.0 + Math.min(0.55, Math.sqrt(stride - 1) * 0.18);
+      const expand = 1.0 + Math.min(0.12, Math.sqrt(Math.max(0, stride - 1)) * 0.05);
       const outPos = [];
       const outNorm = [];
       const outUv = [];
@@ -5184,7 +5106,7 @@
       });
     }
     let abandonedInteriorGroup = null;
-    const ABANDONED_POS = new THREE.Vector3(-22, 0, 4);
+    const ABANDONED_POS = new THREE.Vector3(-26, 0, -106);
 
     // THE SINGLE ABANDONED BUILDING IN THE VILLAGE (x=-21, z=+4):
     // - Uses damaged_plaster_diff_1k.jpg ONLY here
@@ -5616,7 +5538,37 @@
 
       window.sirenDrawingWorldPos = new THREE.Vector3(ax, Y1 + 1.56, az + 3.22);
 
-      // 2) Wet glistening blood pool & droplets on Floor 1 concrete right below the drawing
+      // 1b) Note #1 ("День 3") placed right beside the Siren Head wall drawing inside the deep-forest abandoned house!
+      const noteLedge = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.44, 0.56), logDarkMat);
+      noteLedge.position.set(-1.68, Y1 + 0.22, 2.86);
+      noteLedge.rotation.y = 0.14;
+      abandonedInteriorGroup.add(noteLedge);
+
+      const note1Mesh = createNoteMesh(ax - 1.68, Y1 + 0.46, az + 2.86);
+      addInteractable(note1Mesh, 'Прочитать записку у рисунка', 3.4, () => {
+        collectNote(
+          1,
+          'День 3 — Заброшка в лесу',
+          'День 3: Я еле как оторвался от этой 12-ти метровой неизвестной мне твари, сейчас она стоит возле столба, притворяясь им и издавая пугающие звуки. Делать мне тут нечего. На стене я нарисовал иллюстрацию того, что видел пару дней назад в соседнем селе. Я должен выбраться отсюда.',
+          note1Mesh
+        );
+        setObjective('Найди предохранитель на охотничьей вышке и запусти глушилку на радиовышке (104.7 МГц)');
+      });
+
+      // Half-burned paper scraps scattered beside the coals (lost/burned Day 1 & Day 2 notes)
+      const burnedScrapMat = new THREE.MeshLambertMaterial({ color: 0x26211c });
+      [
+        { x: -3.55, z: 1.95, ry: 0.4 },
+        { x: -4.55, z: 1.15, ry: 1.8 }
+      ].forEach((sc) => {
+        const scrap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.015, 0.18), burnedScrapMat);
+        scrap.position.set(sc.x, Y1 + 0.01, sc.z);
+        scrap.rotation.y = sc.ry;
+        abandonedInteriorGroup.add(scrap);
+      });
+
+      // 2) Wet glistening blood pool, drag smears & droplets RIGHT OUTSIDE the abandoned house
+      //    (as if Siren Head tore off the victim's limbs outside the exit, leaving only the torso for wild predators)
       const bloodTexture = makeCanvasTex(256, (ctx, s) => {
         ctx.clearRect(0, 0, s, s);
         const cx = s * 0.5;
@@ -5637,12 +5589,12 @@
           ctx.ellipse(bx, by, rx, ry, ang, 0, Math.PI * 2);
           ctx.fill();
         }
-        for (let d = 0; d < 65; d++) {
+        for (let d = 0; d < 75; d++) {
           const ang = Math.random() * Math.PI * 2;
-          const rad = (0.22 + Math.random() * 0.24) * s;
+          const rad = (0.20 + Math.random() * 0.27) * s;
           const dx = cx + Math.cos(ang) * rad;
           const dy = cy + Math.sin(ang) * rad;
-          const r = 1.5 + Math.random() * 5.5;
+          const r = 1.6 + Math.random() * 5.8;
           ctx.fillStyle = `rgba(255, 255, 255, ${(0.55 + Math.random() * 0.4).toFixed(2)})`;
           ctx.beginPath();
           ctx.ellipse(dx, dy, r, r * (0.7 + Math.random() * 0.6), ang, 0, Math.PI * 2);
@@ -5661,13 +5613,25 @@
         polygonOffsetFactor: -4
       });
 
-      const bloodPoolMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.75), bloodPoolMat);
+      // Primary blood pool & torn torso ribcage right outside front-left of the abandoned house (local x = -2.65, z = -4.85)
+      const boneLocalX = -2.95;
+      const boneLocalZ = -5.15;
+      const boneGroundY = getTerrainHeight(ax + boneLocalX, az + boneLocalZ);
+
+      const bloodPoolMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 2.15), bloodPoolMat);
       bloodPoolMesh.rotation.x = -Math.PI / 2;
-      bloodPoolMesh.rotation.z = 0.4;
-      bloodPoolMesh.position.set(0.25, Y1 + 0.012, 2.05);
+      bloodPoolMesh.rotation.z = 0.45;
+      bloodPoolMesh.position.set(boneLocalX, boneGroundY + 0.028, boneLocalZ);
       abandonedInteriorGroup.add(bloodPoolMesh);
 
-      // 3) Lying human ribcage (models/ribcage.glb) in the blood pool
+      // Secondary blood drag smear leading from the porch toward the remains
+      const dragSmear = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), bloodPoolMat);
+      dragSmear.rotation.x = -Math.PI / 2;
+      dragSmear.rotation.z = -0.65;
+      dragSmear.position.set(-1.35, getTerrainHeight(ax - 1.35, az - 4.7) + 0.025, -4.70);
+      abandonedInteriorGroup.add(dragSmear);
+
+      // 3) Lying human ribcage (models/ribcage.glb) RIGHT OUTSIDE next to the abandoned house in the wet blood pool!
       sharedGltfLoader.load(
         'models/ribcage.glb',
         (gltf) => {
@@ -5725,11 +5689,16 @@
           });
 
           const ribMesh = new THREE.Mesh(optimizedRibGeo, ribMaterial);
-          ribMesh.position.set(0.25, Y1 + 0.012, 2.05);
-          ribMesh.rotation.set(0.03, 0.72, -0.04);
+          ribMesh.position.set(boneLocalX, boneGroundY + 0.025, boneLocalZ);
+          ribMesh.rotation.set(0.04, 0.85, -0.05);
           ribMesh.castShadow = false;
           ribMesh.receiveShadow = false;
           abandonedInteriorGroup.add(ribMesh);
+
+          addInteractable(ribMesh, 'Осмотреть останки', 3.2, () => {
+            audio.playSelect();
+            showSubtitle('Лишь обглоданный зверями торс в луже крови прямо у выхода из заброшки... Ни рук, ни ног — автор записки так и не смог выбраться отсюда.', 6200);
+          });
         },
         undefined,
         () => {}
@@ -6030,6 +5999,7 @@
       const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), shedMat);
       signPost.position.set(2.6, 1.1, -28);
       scene.add(signPost);
+      addCircleCollider(2.6, -28, 0.25);
       const signPlate = new THREE.Mesh(
         new THREE.BoxGeometry(1.5, 0.75, 0.08),
         new THREE.MeshLambertMaterial({ color: 0xb88428 })
@@ -6044,9 +6014,9 @@
       // ==================== VILLAGE & RADIO TOWER 3D PROPS (STRICT MANUAL COORDINATES + BOX3 COLLIDERS) ====================
       // Every prop sits strictly on flat ground (y = 0) with >= 0.93m–1.26m clearance from all walls, porches, doors & slabs!
 
-      // 1) models/wooden_crate_01_1k.gltf — строго ОДИН ящик возле крыльца большой заброшки (+ невидимый Box3 коллайдер)
+      // 1) models/wooden_crate_01_1k.gltf — строго ОДИН ящик возле крыльца лесной заброшки (+ невидимый Box3 коллайдер)
       const CRATE_PLACEMENTS = [
-        { x: -18.45, y: 0.0, z: -1.10, ry: 0.35, s: 0.96 } // единственный ящик у заброшки (отступ > 1.2 м от крыльца и стены)
+        { x: -22.25, y: 0.0, z: -110.95, ry: 0.35, s: 0.96 } // единственный ящик у крыльца заброшки в лесу (отступ > 1.2 м)
       ];
       spawnInstancedProp('models/wooden_crate_01_1k.gltf', CRATE_PLACEMENTS, {
         targetHeight: 0.78,
@@ -6060,9 +6030,9 @@
 
       // 2) models/barrel_03_1k.gltf — strict fixed positions + invisible THREE.Box3 colliders
       const BARREL_PLACEMENTS = [
-        { x: 38.25,  y: 0.0, z: -86.80, ry: 0.65, s: 1.0 }, // 1. у входа на радиовышку (справа от плиты)
-        { x: -29.45, y: 0.0, z: 2.25,   ry: 1.25, s: 1.0 }, // 2. сбоку от западной стены заброшки (отступ > 1.25 м)
-        { x: -32.70, y: 0.0, z: -18.80, ry: 0.25, s: 1.0 }  // 3. сбоку от северного дома (отступ > 1.15 м)
+        { x: 38.25,  y: 0.0, z: -86.80,  ry: 0.65, s: 1.0 }, // 1. у входа на радиовышку (справа от плиты)
+        { x: -33.35, y: 0.0, z: -107.60, ry: 1.25, s: 1.0 }, // 2. сбоку от западной стены лесной заброшки (отступ > 1.2 м)
+        { x: -32.70, y: 0.0, z: -18.80,  ry: 0.25, s: 1.0 }  // 3. сбоку от северного дома в деревне (отступ > 1.15 м)
       ];
       spawnInstancedProp('models/barrel_03_1k.gltf', BARREL_PLACEMENTS, {
         targetHeight: 0.92,
@@ -6074,31 +6044,37 @@
         colliderHalfD: 0.34
       });
 
-      // 3) models/metal_jerrycan_1k.gltf — beside electrical box at radio tower + corner inside compact player house
+      // 3) models/metal_jerrycan_1k.gltf — beside electrical box at radio tower + corner inside player house (+ Box3 collider)
       const JERRYCAN_PLACEMENTS = [
-        { x: 35.15, y: 0.26, z: -87.85, ry: -0.45, s: 1.0 }, // на плите рядом с электрощитком радиовышки
-        { x: -2.15, y: 0.28, z: 3.45,   ry: 0.65,  s: 1.0 }  // в переднем левом углу дома игрока
+        { x: 35.15, y: 0.26, z: -87.85, ry: -0.45, s: 1.0 },
+        { x: -2.15, y: 0.28, z: 3.45,   ry: 0.65,  s: 1.0 }
       ];
       spawnInstancedProp('models/metal_jerrycan_1k.gltf', JERRYCAN_PLACEMENTS, {
         targetHeight: 0.46,
         maxTrisPerPart: 1100,
         texMaxDim: 512,
-        fallbackColor: 0x3a4a38
+        fallbackColor: 0x3a4a38,
+        addBox3Collider: true,
+        colliderHalfW: 0.22,
+        colliderHalfD: 0.18
       });
 
-      // 4) models/old_tyre_1k.gltf — strict fixed positions flat on the ground (y = 0, no tilt/sinking)
+      // 4) models/old_tyre_1k.gltf — flat on the ground + invisible THREE.Box3 colliders
       const TYRE_PLACEMENTS = [
-        { x: -11.50, y: 0.0, z: -3.55, ry: 0.55, s: 1.0  }, // 1. вдоль деревенской улицы
-        { x: -10.25, y: 0.0, z: -3.85, ry: 1.80, s: 0.96 }, // 2. вторая покрышка рядом
-        { x: 10.80,  y: 0.0, z: -3.55, ry: 0.35, s: 1.0  }, // 3. возле участка Виктора
-        { x: -26.20, y: 0.0, z: -1.85, ry: 0.90, s: 1.0  }  // 4. на земле перед участком заброшки
+        { x: -11.50, y: 0.0, z: -3.55,   ry: 0.55, s: 1.0  }, // 1. вдоль деревенской улицы
+        { x: -10.25, y: 0.0, z: -3.85,   ry: 1.80, s: 0.96 }, // 2. вторая покрышка рядом
+        { x: 10.80,  y: 0.0, z: -3.55,   ry: 0.35, s: 1.0  }, // 3. у забора вдоль улицы
+        { x: -29.85, y: 0.0, z: -111.50, ry: 0.90, s: 1.0  }  // 4. на земле перед лесной заброшкой
       ];
       spawnInstancedProp('models/old_tyre_1k.gltf', TYRE_PLACEMENTS, {
         targetMaxDim: 0.72,
         maxTrisPerPart: 1000,
         texMaxDim: 512,
         layFlat: true,
-        fallbackColor: 0x222428
+        fallbackColor: 0x222428,
+        addBox3Collider: true,
+        colliderHalfW: 0.36,
+        colliderHalfD: 0.36
       });
     }
 
@@ -6124,6 +6100,8 @@
       const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.75, 8), new THREE.MeshLambertMaterial({ map: texBark }));
       stump.position.set(1.6, 0.37, -1.1);
       g.add(stump);
+      addCircleCollider(-6 + 1.6, -84 - 1.1, 0.55);
+      addCircleCollider(-6, -84, 0.85);
 
       const radioBox = new THREE.Mesh(
         new THREE.BoxGeometry(0.62, 0.42, 0.32),
@@ -6208,7 +6186,7 @@
       const note3Mesh = createNoteMesh(-38 - 0.3, 0.8, -74 + 0.1);
       addInteractable(note3Mesh, 'Взять записку #3', 3.4, () => {
         collectNote(3, 'Записка #3 — Охотничья вышка',
-          '«Виктор выяснил частоту резонанса — 104.7 МГц. Старая радиовышка на северо-востоке леса способна подавить её импульсом. Если вставить предохранитель и включить глушилку, чудовище отступит в чащу, и деревня снова станет тихой.»',
+          '«Частота резонанса этой твари — 104.7 МГц. Старая радиовышка на северо-востоке леса способна подавить её импульсом. Если вставить предохранитель и включить глушилку, чудовище отступит в чащу, и деревня снова станет тихой.»',
           note3Mesh);
       });
     }
@@ -6304,7 +6282,7 @@
             triggerEnding(
               'СЕКРЕТНАЯ КОНЦОВКА • ТИШИНА В ЭФИРЕ',
               'Частота 104.7 МГц подавлена',
-              'Собрав все записи Виктора и запустив глушилку на полную мощность, вы разорвали акустическую ловушку. Искажённый вой Сиреноголового оборвался, и гигантская тень растворилась в глухой чаще. Вы вернулись в деревню — Виктор встретил вас на крыльце: угроза миновала.'
+              'Собрав все три записи и запустив глушилку на полную мощность, вы разорвали акустическую ловушку. Искажённый вой Сиреноголового оборвался, и гигантская тень растворилась в глухой чаще. На рассвете деревня наконец стихла — угроза миновала.'
             );
           }, 2600);
         } else {
@@ -6312,7 +6290,7 @@
             triggerEnding(
               'КОНЦОВКА 1 • СИГНАЛ ЗАГЛУШЕН',
               'Сиреноголовый отступил',
-              'Глушилка на вышке сорвала аномальную передачу и заставила 12-метровое существо отступить в глухую чащу. Вы выжили и вернулись в деревню к Виктору, но не успели собрать все три его записки, чтобы навсегда закрыть частоту.'
+              'Глушилка на вышке сорвала аномальную передачу и заставила 12-метровое существо отступить в глухую чащу. Вы выжили и вернулись в деревню, но не собрали все три записки, чтобы до конца раскрыть тайну леса.'
             );
           }, 2600);
         }
@@ -6489,9 +6467,10 @@
 
     function buildForestAndOutskirts() {
       const clearZones = [
-        { x: -6, z: -84, r: 9.0 },   // Camp
-        { x: -38, z: -74, r: 8.0 },  // Watchtower
-        { x: 34, z: -90, r: 8.5 }    // Radio tower
+        { x: -6,  z: -84,  r: 9.0  }, // Camp
+        { x: -38, z: -74,  r: 8.0  }, // Watchtower
+        { x: 34,  z: -90,  r: 8.5  }, // Radio tower
+        { x: -26, z: -106, r: 12.2 }  // Deep-forest 2-story Abandoned House + siege perimeter!
       ];
 
       function isClearForest(x, z) {
@@ -6565,10 +6544,14 @@
             let b = bucketMap.get(mKey);
             if (!b) {
               const combinedName = `${meshName || ''} ${(mat && mat.name) ? mat.name : ''}`.toLowerCase();
-              const isLeaves =
+              const explicitlyTrunk =
+                combinedName.includes('tree_material.002_0') ||
+                /trunk|bark|wood|stem/.test(combinedName);
+              const isLeaves = !explicitlyTrunk && (
                 combinedName.includes('leaves_material.001_0') ||
-                /leaf|leaves|needle|foliage|branch|crown|pine_l|fir_l/.test(combinedName) ||
-                !!(mat && (mat.transparent || mat.alphaTest > 0 || mat.alphaMap));
+                /leaf|leaves|needle|foliage|crown|pine_l|fir_l/.test(combinedName) ||
+                !!(mat && (mat.transparent || mat.alphaTest > 0 || mat.alphaMap))
+              );
               b = { geoms: [], mat: mat || null, isLeaves, hasColor: false };
               bucketMap.set(mKey, b);
               buckets.push(b);
@@ -6648,20 +6631,24 @@
             if (b.geoms.length > 1) b.geoms.forEach((g) => g.dispose());
             if (!rawMerged) continue;
 
-            // Keep intact triangles & exact UVs:
-            // - Foliage: NEVER weld vertices; only thin whole intact triangles if > 4200 tris!
-            // - Trunk: keep original up to 2000 tris; otherwise gentle thinning without scrambling UVs
+            // SOLID TRUNK FIX:
+            // - Trunk (!isLeaves): NEVER stride-skip triangles (that tore huge strips/holes out of the trunk!).
+            //   Keep trunk 100% intact up to 6000 tris; if higher, use closed spatial clustering decimateGeometry(2800) so it stays solid!
+            // - Foliage (isLeaves): keep 100% intact up to 6500 tris; only gently thin whole cards if above 6500!
             let geo = rawMerged;
             const triCount = Math.floor(rawMerged.attributes.position.count / 3);
-            const triBudget = b.isLeaves ? 4200 : 2000;
-            if (triCount > triBudget) {
-              // Clean whole-triangle stride thinning preserving 100% original UVs & normals (no vertex welding!)
+            if (!b.isLeaves) {
+              if (triCount > 6000) {
+                geo = decimateGeometry(rawMerged, 2800);
+                if (geo !== rawMerged) rawMerged.dispose();
+              }
+            } else if (triCount > 6500) {
               const pos = rawMerged.attributes.position;
               const norm = rawMerged.attributes.normal;
               const uv = rawMerged.attributes.uv;
               const col = useVertexColors ? rawMerged.attributes.color : null;
               const colSize = col ? col.itemSize : 3;
-              const stride = triCount / triBudget;
+              const stride = triCount / 5500;
               const outPos = [], outNorm = [], outUv = [], outCol = [];
               let acc = 0;
               for (let tIdx = 0; tIdx < triCount; tIdx++) {
@@ -6751,7 +6738,7 @@
               alphaTest: (pb.isLeaves && (srcMap || srcAlpha)) ? 0.45 : 0,
               transparent: false,
               depthWrite: true,
-              side: pb.isLeaves ? THREE.DoubleSide : THREE.FrontSide
+              side: THREE.DoubleSide
             });
 
             const inst = new THREE.InstancedMesh(pb.geo, finalMat, count);
@@ -6917,23 +6904,36 @@
 
       registerCulledVegetation('models/grass_medium_01_1k.gltf', grassPlacements, {
         targetHeight: 0.68,
-        maxTrisPerPart: 260,
+        maxTrisPerPart: 600,
         baseDist: 38,
         fallbackColor: 0x2a4522
       });
 
-      // Lightweight instanced forest rocks textured with textures/dry_riverbed_rock_diff_1k.jpg (detail 0, 24 rocks)
+      // Instanced forest rocks textured with textures/dry_riverbed_rock_diff_1k.jpg — EACH ROCK HAS ITS OWN SOLID COLLIDER!
       const rockGeo = new THREE.DodecahedronGeometry(0.65, 0);
       const rockInst = new THREE.InstancedMesh(rockGeo, dryRiverbedRockMat, 24);
-      for (let i = 0; i < 24; i++) {
+      let placedRocks = 0;
+      for (let tries = 0; tries < 200 && placedRocks < 24; tries++) {
         const rx = (rand() - 0.5) * 125;
-        const rz = -124 + rand() * 88;
+        const rz = -132 + rand() * 94;
+        if (!isClearForest(rx, rz) && rz < -46) continue;
+        // Keep main roads & abandoned house clearing unobstructed
+        if (Math.abs(rx) < 3.5 && rz > -86) continue;
+        if (Math.hypot(rx - ABANDONED_POS.x, rz - ABANDONED_POS.z) < 12.5) continue;
+
+        const sx = 0.78 + rand() * 1.05;
+        const sy = 0.55 + rand() * 0.65;
+        const sz = 0.78 + rand() * 1.05;
         dummy.position.set(rx, getTerrainHeight(rx, rz) + 0.16, rz);
         dummy.rotation.set(rand(), rand(), rand());
-        dummy.scale.set(0.75 + rand() * 1.1, 0.5 + rand() * 0.7, 0.75 + rand() * 1.1);
+        dummy.scale.set(sx, sy, sz);
         dummy.updateMatrix();
-        rockInst.setMatrixAt(i, dummy.matrix);
+        rockInst.setMatrixAt(placedRocks, dummy.matrix);
+        // Register solid rock collider (blocks BOTH player AND Siren Head!)
+        addCircleCollider(rx, rz, 0.58 * Math.max(sx, sz));
+        placedRocks++;
       }
+      rockInst.count = placedRocks;
       rockInst.instanceMatrix.needsUpdate = true;
       scene.add(rockInst);
 
@@ -6978,21 +6978,23 @@
         this.isFBX = false;
         this.proceduralParts = null;
 
-        // States: 'pole_disguise', 'chase', 'patrol', 'stunned', 'day_dormant'
+        // States: 'pole_disguise', 'alert_stare' (4s usa_alarm stare!), 'chase', 'patrol', 'stunned', 'day_dormant'
         this.state = 'pole_disguise';
         this.ambushZone = 'house';
         this.targetPos = new THREE.Vector3(-6, 0, -82);
         this.stunTimer = 0;
-        this.shelterWaitTimer = 0;      // 5-7s (6.0s) wait outside fortified/starting house before retreating to forest
+        this.alertStareTimer = 0;        // 4.0s motionless stare with usa_alarm.mp3 before starting to walk!
+        this.shelterWaitTimer = 0;       // 6.0s wait outside player's starting house
         this.waitingOutsideShelter = false;
-        this.lightExposureTimer = 0;    // 1.5-2.0s (1.65s) direct flashlight exposure on head/sirens
+        this.stalkingAbandoned = false;  // Slowly circles abandoned house playing usa_alarm.mp3!
+        this.abandonedOrbitAngle = 0;
+        this.abandonedOrbitDir = 1;
+        this.lightExposureTimer = 0;
         this.lightSwipeAlertTimer = 0;
-        this.stalkerStareTimer = 0;  // Brief accidental swipe turns sirens toward player without aggro
-        this.stalkerStareTimer = 0;     // 1.0s distant stare (>45m) with flashlight -> Stalker Illusion vanish!
-        this.rooflessTrapTimer = 0;     // Leaning over roofless abandoned house wall before grabbing player
-        this.leanOverAmount = 0;        // 0..1 forward spine lean over roofless walls / windows
-        this.windowReachTimer = 0;      // Risk timer if player stands right at window/open door provoking monster
-        this.chaseWindupTimer = 0;
+        this.stalkerStareTimer = 0;
+        this.rooflessTrapTimer = 0;
+        this.leanOverAmount = 0;
+        this.windowReachTimer = 0;
         this.stepAccum = 0;
         this.animClock = 0;
         this.breathClock = 0;
@@ -7000,31 +7002,24 @@
         this.steerSign = 1;
         this.inTPose = false;
 
-        // Procedural twitching state (15-30 deg convulsive snap every 2-4s)
-        this.twitchCooldown = 8.0 + Math.random() * 7.0;
-        this.twitchHoldTimer = 0;
-        this.twitchTarget = { x: 0, y: 0, z: 0 };
-        this.twitchCurrent = { x: 0, y: 0, z: 0 };
-
-        // Smooth creepy horn/neck tracking toward player camera
+        // Smooth creepy horn/neck tracking toward player (ZERO twitching!)
         this.trackYaw = 0;
         this.trackPitch = 0;
 
         this._tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
         this._tmpQuat = new THREE.Quaternion();
 
-        // Clean ambush positions (all well clear of poles and house walls)
         this.poleAmbushSpots = [
-          { x: -6.2,  z: -15.2, yaw: 0.15,  zone: 'house' },
-          { x: 13.5,  z: -15.2, yaw: -0.25, zone: 'road' },
-          { x: -27.5, z: -15.2, yaw: 0.30,  zone: 'road' },
-          { x: 4.5,   z: -36.0, yaw: -1.40, zone: 'road' },
-          { x: -2.5,  z: -48.0, yaw: 0.08,  zone: 'forest' },
-          { x: -11.5, z: -74.0, yaw: 1.20,  zone: 'forest' },
-          { x: 14.5,  z: -80.0, yaw: -1.60, zone: 'forest' },
-          { x: -24.0, z: -64.0, yaw: 0.90,  zone: 'forest' },
-          { x: 24.0,  z: -68.0, yaw: -1.10, zone: 'forest' },
-          { x: 18.0,  z: -52.0, yaw: -0.45, zone: 'forest' }
+          { x: -6.2,  z: -15.2,  yaw: 0.15,  zone: 'house' },
+          { x: 13.5,  z: -15.2,  yaw: -0.25, zone: 'road' },
+          { x: -27.5, z: -15.2,  yaw: 0.30,  zone: 'road' },
+          { x: 4.5,   z: -36.0,  yaw: -1.40, zone: 'road' },
+          { x: -2.5,  z: -48.0,  yaw: 0.08,  zone: 'forest' },
+          { x: -11.5, z: -74.0,  yaw: 1.20,  zone: 'forest' },
+          { x: 14.5,  z: -80.0,  yaw: -1.60, zone: 'forest' },
+          { x: -24.0, z: -64.0,  yaw: 0.90,  zone: 'forest' },
+          { x: 24.0,  z: -68.0,  yaw: -1.10, zone: 'forest' },
+          { x: -14.0, z: -108.0, yaw: -1.35, zone: 'forest' } // Near deep-forest abandoned building
         ];
 
         this.buildProceduralFallback();
@@ -7125,11 +7120,9 @@
           } else if (n.includes('spine') && !spineFallback) {
             spineFallback = obj;
           }
-
           if (n.includes('neck') && !this.bones.neck) {
             this.bones.neck = obj;
           }
-
           if (n.includes('head')) {
             if (n.includes('end') || n.includes('top')) {
               if (!headEndFallback) headEndFallback = obj;
@@ -7175,9 +7168,6 @@
         return clip;
       }
 
-      // Slim, tightly tucked pole-disguise pose:
-      // Resets skeleton to its narrow straight arms-down stance (not wide legs/arms!) so he looks just like a pole,
-      // then subtle breathing + creepy neck tracking + twitches layer cleanly on top every frame!
       enterSlimPolePose() {
         this.inTPose = true;
         this.currentAnim = null;
@@ -7193,7 +7183,6 @@
         if (this.proceduralParts) {
           this.proceduralParts.leftLeg.rotation.set(0, 0, 0);
           this.proceduralParts.rightLeg.rotation.set(0, 0, 0);
-          // Arms pressed tightly down alongside his torso (slim silhouette like a pole!)
           this.proceduralParts.leftArm.rotation.set(0, 0, -0.05);
           this.proceduralParts.rightArm.rotation.set(0, 0, 0.05);
         }
@@ -7331,7 +7320,7 @@
           this.root.add(standModel);
           this.isFBX = true;
 
-          if (this.state === 'pole_disguise') {
+          if (this.state === 'pole_disguise' || this.state === 'alert_stare') {
             this.enterSlimPolePose();
           }
 
@@ -7347,7 +7336,7 @@
             this.actions.walk = act;
           }
 
-          if (this.state === 'pole_disguise') {
+          if (this.state === 'pole_disguise' || this.state === 'alert_stare') {
             this.enterSlimPolePose();
           } else if (!this.inTPose) {
             this.playContinuousWalk(0.82);
@@ -7389,53 +7378,21 @@
         this.currentAnimName = 'walk';
       }
 
+      // Smooth eerie neck/horn tracking + gentle breathing + roofless lean (ZERO twitching!)
       applyProceduralSkeletonHorror(dt, playerPos, dist) {
         this.breathClock += dt;
 
-        // 1) Rare, subtle neck twitches ONLY when standing still in pole disguise (every 9-17s, gentle 5°-11°)!
-        //    No constant twitching while walking or chasing.
-        if (this.twitchHoldTimer > 0) {
-          this.twitchHoldTimer -= dt;
-          const snapIn = Math.min(1, dt * 24);
-          this.twitchCurrent.x += (this.twitchTarget.x - this.twitchCurrent.x) * snapIn;
-          this.twitchCurrent.y += (this.twitchTarget.y - this.twitchCurrent.y) * snapIn;
-          this.twitchCurrent.z += (this.twitchTarget.z - this.twitchCurrent.z) * snapIn;
-        } else if (this.state === 'pole_disguise') {
-          this.twitchCooldown -= dt;
-          if (this.twitchCooldown <= 0) {
-            const deg = 5 + Math.random() * 6; // Subtle 5-11 degrees
-            const rad = deg * (Math.PI / 180);
-            const signZ = Math.random() < 0.5 ? -1 : 1;
-            const signY = Math.random() < 0.5 ? -1 : 1;
-            this.twitchTarget.z = signZ * rad;
-            this.twitchTarget.y = signY * (rad * 0.42);
-            this.twitchTarget.x = (Math.random() - 0.5) * rad * 0.35;
-            this.twitchHoldTimer = 0.14 + Math.random() * 0.12;
-            this.twitchCooldown = 9.0 + Math.random() * 8.0; // Rare: every 9-17 seconds
-          } else {
-            const snapOut = Math.min(1, dt * 12);
-            this.twitchCurrent.x *= (1 - snapOut);
-            this.twitchCurrent.y *= (1 - snapOut);
-            this.twitchCurrent.z *= (1 - snapOut);
-          }
-        } else {
-          // Walking/chasing: smoothly zero out any residual twitch
-          const decay = Math.min(1, dt * 14);
-          this.twitchCurrent.x *= (1 - decay);
-          this.twitchCurrent.y *= (1 - decay);
-          this.twitchCurrent.z *= (1 - decay);
-        }
-
-        // 2) Eerie horn/neck tracking toward player camera (intensifies on accidental flashlight swipe or leaning over roofless ruins)
         let desiredTrackYaw = 0;
         let desiredTrackPitch = 0;
         const shouldListenTrack = (
           this.state === 'pole_disguise' ||
+          this.state === 'alert_stare' ||
           this.state === 'patrol' ||
           this.lightSwipeAlertTimer > 0 ||
           this.leanOverAmount > 0.05 ||
-          this.waitingOutsideShelter
-        ) && dist < 56;
+          this.waitingOutsideShelter ||
+          this.stalkingAbandoned
+        ) && dist < 58;
 
         if (shouldListenTrack) {
           const toPlayerYaw = Math.atan2(
@@ -7446,68 +7403,49 @@
           while (relYaw > Math.PI) relYaw -= Math.PI * 2;
           while (relYaw < -Math.PI) relYaw += Math.PI * 2;
           desiredTrackYaw = Math.max(-1.12, Math.min(1.12, relYaw));
-          const rawPitch = Math.atan2(8.4, Math.max(3.5, dist)) * (this.leanOverAmount > 0.1 ? 0.65 : 0.36);
+          const rawPitch = Math.atan2(8.4, Math.max(3.5, dist)) * (this.leanOverAmount > 0.1 ? 0.65 : 0.38);
           desiredTrackPitch = Math.max(-0.22, Math.min(0.65, rawPitch));
         }
 
-        const trackSpeed = this.lightSwipeAlertTimer > 0 ? 6.5 : (this.state === 'pole_disguise' ? 1.85 : 3.2);
+        const trackSpeed = (this.state === 'alert_stare' || this.lightSwipeAlertTimer > 0)
+          ? 5.2
+          : (this.state === 'pole_disguise' ? 1.85 : 3.0);
         this.trackYaw += (desiredTrackYaw - this.trackYaw) * Math.min(1, dt * trackSpeed);
         this.trackPitch += (desiredTrackPitch - this.trackPitch) * Math.min(1, dt * trackSpeed);
 
-        // 3) Subtle living-pole breathing sway + heavy forward spine lean when reaching over roofless ruins!
-        const breathAmp = this.state === 'pole_disguise' ? 1.0 : 0.4;
-        const breathX = Math.sin(this.breathClock * 0.85) * 0.025 * breathAmp;
-        const breathZ = Math.cos(this.breathClock * 0.62) * 0.018 * breathAmp;
+        const breathAmp = (this.state === 'pole_disguise' || this.state === 'alert_stare') ? 0.9 : 0.3;
+        const breathX = Math.sin(this.breathClock * 0.85) * 0.022 * breathAmp;
+        const breathZ = Math.cos(this.breathClock * 0.62) * 0.016 * breathAmp;
         const leanPitch = this.leanOverAmount * 0.62;
 
         if (this.isFBX) {
           const { spine, neck, head } = this.bones;
 
           if (spine) {
-            this._tmpEuler.set(
-              breathX + leanPitch + this.twitchCurrent.x * 0.16,
-              this.trackYaw * 0.24 + this.twitchCurrent.y * 0.18,
-              breathZ + this.twitchCurrent.z * 0.22,
-              'YXZ'
-            );
+            this._tmpEuler.set(breathX + leanPitch, this.trackYaw * 0.24, breathZ, 'YXZ');
             this._tmpQuat.setFromEuler(this._tmpEuler);
             spine.quaternion.multiply(this._tmpQuat);
           }
 
           if (neck && head) {
-            this._tmpEuler.set(
-              this.trackPitch * 0.55 + this.twitchCurrent.x * 0.52,
-              this.trackYaw * 0.65 + this.twitchCurrent.y * 0.52,
-              this.twitchCurrent.z * 0.58,
-              'YXZ'
-            );
+            this._tmpEuler.set(this.trackPitch * 0.55, this.trackYaw * 0.65, 0, 'YXZ');
             this._tmpQuat.setFromEuler(this._tmpEuler);
             neck.quaternion.multiply(this._tmpQuat);
 
-            this._tmpEuler.set(
-              this.trackPitch * 0.45 + this.twitchCurrent.x * 0.58,
-              this.trackYaw * 0.35 + this.twitchCurrent.y * 0.58,
-              this.twitchCurrent.z * 0.55,
-              'YXZ'
-            );
+            this._tmpEuler.set(this.trackPitch * 0.45, this.trackYaw * 0.35, 0, 'YXZ');
             this._tmpQuat.setFromEuler(this._tmpEuler);
             head.quaternion.multiply(this._tmpQuat);
           } else if (neck || head) {
             const targetBone = neck || head;
-            this._tmpEuler.set(
-              this.trackPitch + this.twitchCurrent.x,
-              this.trackYaw + this.twitchCurrent.y,
-              this.twitchCurrent.z,
-              'YXZ'
-            );
+            this._tmpEuler.set(this.trackPitch, this.trackYaw, 0, 'YXZ');
             this._tmpQuat.setFromEuler(this._tmpEuler);
             targetBone.quaternion.multiply(this._tmpQuat);
           }
         } else if (this.proceduralParts) {
           this.proceduralParts.headGroup.rotation.set(
-            this.trackPitch + this.twitchCurrent.x + breathX,
-            this.trackYaw + this.twitchCurrent.y,
-            this.twitchCurrent.z + breathZ
+            this.trackPitch + breathX,
+            this.trackYaw,
+            breathZ
           );
         }
       }
@@ -7517,7 +7455,6 @@
         return forestSpots[(Math.random() * forestSpots.length) | 0] || this.poleAmbushSpots[this.poleAmbushSpots.length - 1];
       }
 
-      // Relocate Siren Head silently to a different distant ambush spot in the fog (Stalker Illusion!)
       teleportToDistantFogSpot(playerPos) {
         const curX = this.root.position.x;
         const curZ = this.root.position.z;
@@ -7528,15 +7465,13 @@
         for (let i = 0; i < this.poleAmbushSpots.length; i++) {
           const sp = this.poleAmbushSpots[i];
           const movedFromCur = Math.hypot(sp.x - curX, sp.z - curZ);
-          if (movedFromCur < 12) continue; // must be a different spot
+          if (movedFromCur < 12) continue;
           const dPlayer = Math.hypot(sp.x - playerPos.x, sp.z - playerPos.z);
           if (dPlayer > farthestDist) {
             farthestDist = dPlayer;
             farthestIdx = i;
           }
-          if (dPlayer > 44) {
-            candidates.push(i);
-          }
+          if (dPlayer > 44) candidates.push(i);
         }
 
         const chosenIdx = candidates.length > 0
@@ -7545,12 +7480,26 @@
         this.placeAtPoleAmbush(chosenIdx);
       }
 
-      triggerViolentNeckSnap() {
-        const sign = Math.random() < 0.5 ? -1 : 1;
-        this.twitchTarget.z = sign * 0.52;
-        this.twitchTarget.y = -sign * 0.32;
-        this.twitchTarget.x = -0.22;
-        this.twitchHoldTimer = 0.35;
+      // Begin 4-second motionless stare with sounds/usa_alarm.mp3 before walking after the player!
+      beginAlertStare(reason, playerPos) {
+        this.state = 'alert_stare';
+        this.alertStareTimer = 4.0;
+        this.ambushZone = 'forest';
+        this.targetPos.set(playerPos.x, 0, playerPos.z);
+        this.shelterWaitTimer = 0;
+        this.waitingOutsideShelter = false;
+        this.stalkingAbandoned = false;
+        this.rooflessTrapTimer = 0;
+        this.windowReachTimer = 0;
+        this.enterSlimPolePose();
+
+        const warnMap = {
+          light: 'ЛУЧ ПОПАЛ НА НЕГО! ОН ЗАМЕР И СМОТРИТ ПРЯМО НА ТЕБЯ — УХОДИ!!',
+          sprint: 'ОН УСЛЫШАЛ БЕГ! ОН СМОТРИТ НА ТЕБЯ — БЕГИ ПОКА ОН НЕ ДВИНУЛСЯ!!',
+          walk_noise: 'ОН УСЛЫШАЛ ШАГИ! ОН ПОВЕРНУЛСЯ К ТЕБЕ — УХОДИ!!',
+          proximity: 'СЛИШКОМ БЛИЗКО! ОН ПРОСНУЛСЯ И СМОТРИТ НА ТЕБЯ — БЕГИ!!'
+        };
+        showSubtitle(warnMap[reason] || warnMap.light, 4200, true);
       }
 
       placeAtPoleAmbush(spotIdx) {
@@ -7560,9 +7509,10 @@
         this.root.visible = true;
         this.ambushZone = spot.zone;
         this.state = 'pole_disguise';
-        this.chaseWindupTimer = 0;
+        this.alertStareTimer = 0;
         this.shelterWaitTimer = 0;
         this.waitingOutsideShelter = false;
+        this.stalkingAbandoned = false;
         this.lightExposureTimer = 0;
         this.lightSwipeAlertTimer = 0;
         this.stalkerStareTimer = 0;
@@ -7575,13 +7525,9 @@
       alertAt(x, z, aggressive = false) {
         if (this.state === 'stunned' || this.state === 'day_dormant') return;
         this.targetPos.set(x, 0, z);
-        if (aggressive) {
-          this.state = 'chase';
-          this.ambushZone = 'forest';
-          this.shelterWaitTimer = 0;
-          this.waitingOutsideShelter = false;
-          this.playContinuousWalk(0.95);
-        } else if (this.state !== 'chase') {
+        if (aggressive && this.state !== 'chase' && this.state !== 'alert_stare') {
+          this.beginAlertStare('walk_noise', { x, z });
+        } else if (this.state !== 'chase' && this.state !== 'alert_stare') {
           this.state = 'patrol';
           this.playContinuousWalk(0.85);
         }
@@ -7591,35 +7537,34 @@
         this.state = 'stunned';
         this.stunTimer = duration;
         this.waitingOutsideShelter = false;
+        this.stalkingAbandoned = false;
         this.leanOverAmount = 0;
         this.enterSlimPolePose();
       }
 
       reset() {
         this.stunTimer = 0;
+        this.alertStareTimer = 0;
         this.shelterWaitTimer = 0;
         this.waitingOutsideShelter = false;
+        this.stalkingAbandoned = false;
         this.lightExposureTimer = 0;
         this.lightSwipeAlertTimer = 0;
         this.stalkerStareTimer = 0;
         this.rooflessTrapTimer = 0;
         this.windowReachTimer = 0;
         this.leanOverAmount = 0;
-        this.chaseWindupTimer = 0;
         this.stepAccum = 0;
         this.trackYaw = 0;
         this.trackPitch = 0;
-        this.twitchHoldTimer = 0;
-        this.twitchCooldown = 9.0;
         this.root.visible = true;
         this.placeAtPoleAmbush(0);
       }
 
-      // Compute obstacle-free movement direction around buildings & trees (zero wall clipping!)
       computeSteeredDirection(rawNx, rawNz, probeDist) {
         const curX = this.root.position.x;
         const curZ = this.root.position.z;
-        if (!isMonsterPosBlocked(curX + rawNx * probeDist, curZ + rawNz * probeDist, 1.05)) {
+        if (!isMonsterPosBlocked(curX + rawNx * probeDist, curZ + rawNz * probeDist, 1.02)) {
           return [rawNx, rawNz];
         }
         const baseAng = Math.atan2(rawNx, rawNz);
@@ -7628,7 +7573,7 @@
           const ang = baseAng + offsets[i] * this.steerSign;
           const tx = Math.sin(ang);
           const tz = Math.cos(ang);
-          if (!isMonsterPosBlocked(curX + tx * probeDist, curZ + tz * probeDist, 1.05)) {
+          if (!isMonsterPosBlocked(curX + tx * probeDist, curZ + tz * probeDist, 1.02)) {
             return [tx, tz];
           }
         }
@@ -7639,12 +7584,13 @@
       update(dt, playerPos, shelterInfo, playerSprinting, flashlightOn, dayFactor, playerYawVal, playerPitchVal, playerMoving, playerCrouching) {
         const isDay = dayFactor > 0.45;
         const {
-          inReliableShelter,      // Inside Player Starting House or Viktor's Fortified House (intact roof + sturdy walls)
-          inRooflessRuins,        // Inside the roofless Abandoned House (DEATH TRAP!)
-          doorClosed,             // Whether current shelter's door is closed
-          inDeepSafeZone,         // >= 2.6m away from windows/open doors inside a roofed house
-          nearUnboardedWindow,    // < 2.5m from unboarded window inside starting house
-          nearOpenDoorway         // < 2.6m from an OPEN doorway inside a roofed house
+          inStartingHouse,
+          inAbandonedIntact,
+          inRooflessRuins,
+          doorClosed,
+          inDeepSafeZone,
+          nearUnboardedWindow,
+          nearOpenDoorway
         } = shelterInfo;
 
         // 1) DAYTIME: Siren Head DISAPPEARS completely until night returns!
@@ -7652,8 +7598,10 @@
           if (this.state !== 'day_dormant' || this.root.visible) {
             this.state = 'day_dormant';
             this.root.visible = false;
+            this.alertStareTimer = 0;
             this.shelterWaitTimer = 0;
             this.waitingOutsideShelter = false;
+            this.stalkingAbandoned = false;
             this.rooflessTrapTimer = 0;
             this.windowReachTimer = 0;
             this.leanOverAmount = 0;
@@ -7676,12 +7624,10 @@
 
         const dist = Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
 
-        // Decay brief flashlight-swipe alert timer
         if (this.lightSwipeAlertTimer > 0) {
           this.lightSwipeAlertTimer = Math.max(0, this.lightSwipeAlertTimer - dt);
         }
 
-        // Stunned by radio tower jammer
         if (this.state === 'stunned') {
           this.stunTimer -= dt;
           if (this.stunTimer <= 0) {
@@ -7690,12 +7636,12 @@
           return dist;
         }
 
-        // Exact 3D check: is player shining the flashlight beam directly into Siren Head's sirens/head (~10.4m high)?
+        // Exact 3D check: flashlight beam on sirens/head
         let beamOnSirens = false;
         let headDist = dist;
         if (flashlightOn && dist < 40) {
           const hx = this.root.position.x - playerPos.x;
-          const hy = 10.4 - ((playerPos.y || 0) + 1.68);
+          const hy = (this.root.position.y + 10.4) - ((playerPos.y || 0) + 1.68);
           const hz = this.root.position.z - playerPos.z;
           headDist = Math.hypot(hx, hy, hz) || 1;
           const cosP = Math.cos(playerPitchVal);
@@ -7710,9 +7656,7 @@
 
         // ==================== 4 CANONICAL DETECTION CONDITIONS ====================
         const evaluateCanonicalDetection = () => {
-          // Condition 4: Does NOT trigger passively inside Viktor's fortified house or starting house,
-          // UNLESS player provokes him right at an unboarded window/open door with flashlight!
-          if (inReliableShelter) {
+          if (inStartingHouse) {
             const provokingAtWindow = beamOnSirens && (nearUnboardedWindow || nearOpenDoorway) && headDist < 28;
             if (!provokingAtWindow) {
               this.lightExposureTimer = Math.max(0, this.lightExposureTimer - dt * 1.5);
@@ -7720,13 +7664,10 @@
             }
           }
 
-          // Condition 1: Direct flashlight beam into head/sirens (< 38m, hold 1.65s)
-          // Short swipe (< 1.65s) only makes him eerily turn his sirens toward you!
+          // 1) Direct flashlight into head/sirens (< 38m, hold 1.65s)
           if (beamOnSirens) {
             this.lightExposureTimer += dt;
-            if (this.lightExposureTimer > 0.10) {
-              this.lightSwipeAlertTimer = 2.6;
-            }
+            if (this.lightExposureTimer > 0.10) this.lightSwipeAlertTimer = 2.6;
             if (this.lightExposureTimer >= 1.65) {
               this.lightExposureTimer = 0;
               return 'light';
@@ -7735,22 +7676,14 @@
             this.lightExposureTimer = Math.max(0, this.lightExposureTimer - dt * 1.4);
           }
 
-          // Inside a reliable shelter, only direct window provocation counts
-          if (inReliableShelter) return null;
+          if (inStartingHouse || inAbandonedIntact) return null;
 
-          // Condition 2: Running noise (БЕГ) within 35 meters -> instant chase!
-          // Walking normally or crouching (ТИХО) is NOT heard until 12-15m (13.5m for normal walk; crouch unheard until Condition 3)
-          if (playerSprinting && dist < 35) {
-            return 'sprint';
-          }
-          if (playerMoving && !playerCrouching && !playerSprinting && dist < 13.5) {
-            return 'walk_noise';
-          }
+          // 2) Running noise (< 35m) or loud upright walking (< 13.5m)
+          if (playerSprinting && dist < 35) return 'sprint';
+          if (playerMoving && !playerCrouching && !playerSprinting && dist < 13.5) return 'walk_noise';
 
-          // Condition 3: Point-blank approach (< 11m) even in total darkness & crouch -> wakes up from vibration & heat!
-          if (dist < 11.0) {
-            return 'proximity';
-          }
+          // 3) Point-blank approach (< 11m)
+          if (dist < 11.0) return 'proximity';
 
           return null;
         };
@@ -7758,10 +7691,11 @@
         // 2) NIGHT SLIM POLE DISGUISE
         if (this.state === 'pole_disguise') {
           this.waitingOutsideShelter = false;
+          this.stalkingAbandoned = false;
           this.leanOverAmount += (0 - this.leanOverAmount) * Math.min(1, dt * 6);
           this.enterSlimPolePose();
 
-          // STALKER ILLUSION (> 45m): holding camera center + flashlight directly on him for 1.0s causes a 0.15s static glitch & he vanishes to another distant spot in the fog!
+          // Stalker Illusion (> 45m stare with flashlight for 1.0s -> 0.15s glitch & relocate in fog!)
           if (dist > 45 && flashlightOn) {
             const eyeY = (playerPos.y || 0) + 1.68;
             const mx = this.root.position.x - playerPos.x;
@@ -7791,19 +7725,37 @@
 
           const detectedBy = evaluateCanonicalDetection();
           if (detectedBy) {
-            this.triggerViolentNeckSnap();
-            this.state = 'chase';
-            this.ambushZone = 'forest';
-            this.targetPos.set(playerPos.x, 0, playerPos.z);
-            this.shelterWaitTimer = 0;
-            this.rooflessTrapTimer = 0;
-            this.windowReachTimer = 0;
-            this.chaseWindupTimer = 1.25;
-            this.playContinuousWalk(0.95);
-            triggerSirenAmbushStun(this.root.position.x, this.root.position.z, detectedBy);
+            // Stand still and stare at the player for 4 seconds with sounds/usa_alarm.mp3 BEFORE chasing!
+            this.beginAlertStare(detectedBy, playerPos);
           }
 
           this.applyProceduralSkeletonHorror(dt, playerPos, dist);
+          return dist;
+        }
+
+        // 3) 4-SECOND ALERT STARE (stands completely still staring at player, playing usa_alarm.mp3!)
+        if (this.state === 'alert_stare') {
+          this.waitingOutsideShelter = false;
+          this.stalkingAbandoned = false;
+          this.enterSlimPolePose();
+
+          // Smoothly rotate body to face the player directly while standing still
+          const lookYaw = Math.atan2(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
+          let diff = lookYaw - this.root.rotation.y;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          this.root.rotation.y += diff * Math.min(1, dt * 3.8);
+
+          this.applyProceduralSkeletonHorror(dt, playerPos, dist);
+
+          this.alertStareTimer -= dt;
+          if (this.alertStareTimer <= 0) {
+            // 4 seconds elapsed -> NOW begin walking/chasing after the player!
+            this.state = 'chase';
+            this.targetPos.set(playerPos.x, 0, playerPos.z);
+            this.playContinuousWalk(0.95);
+            showSubtitle('ОН ПОШЁЛ ЗА ТОБОЙ!!', 2600, true);
+          }
           return dist;
         }
 
@@ -7812,29 +7764,24 @@
           this.mixer.update(dt);
         }
 
-        if (this.chaseWindupTimer > 0) {
-          this.chaseWindupTimer -= dt;
-        }
-
-        // 3) ACTIVE CHASE vs SHELTER / TRAP RULES
+        // 4) ACTIVE CHASE / ABANDONED HOUSE SIEGE / STARTING HOUSE SHELTER
         let wantLeanOver = 0;
         this.waitingOutsideShelter = false;
+        this.stalkingAbandoned = false;
 
         if (this.state === 'chase') {
-          this.targetPos.set(playerPos.x, 0, playerPos.z);
-
-          // ---- SHELTER CASE 1: ROOFLESS ABANDONED HOUSE (DEATH TRAP!) ----
+          // ---- CASE A: ROOFLESS FLOOR 2 BREACH IN ABANDONED HOUSE (DEATH TRAP!) ----
           if (inRooflessRuins) {
+            this.targetPos.set(playerPos.x, 0, playerPos.z);
             this.shelterWaitTimer = 0;
             this.windowReachTimer = 0;
-            if (dist < 7.2) {
+            if (dist < 8.5) {
               wantLeanOver = 1.0;
               if (this.rooflessTrapTimer === 0) {
-                this.triggerViolentNeckSnap();
-                showSubtitle('КРЫШИ НЕТ!! ОН НАКЛОНЯЕТСЯ СВЕРХУ ЧЕРЕЗ СТЕНУ!!', 2600, true);
+                showSubtitle('ПРОЛОМ В КРЫШЕ!! ОН НАКЛОНЯЕТСЯ СВЕРХУ!!', 2600, true);
               }
               this.rooflessTrapTimer += dt;
-              if (this.rooflessTrapTimer >= 0.85 && !gameState.ended) {
+              if (this.rooflessTrapTimer >= 0.9 && !gameState.ended) {
                 triggerJumpscare('roofless');
                 return dist;
               }
@@ -7842,17 +7789,60 @@
               this.rooflessTrapTimer = Math.max(0, this.rooflessTrapTimer - dt);
             }
           }
-          // ---- SHELTER CASE 2 & 3: RELIABLE ROOFED HOUSE (STARTING HOUSE OR VIKTOR'S HOUSE) ----
-          else if (inReliableShelter) {
+          // ---- CASE B: PLAYER HIDING INSIDE THE DEEP-FOREST ABANDONED HOUSE (SLOW SIEGE + USA_ALARM + MADNESS!) ----
+          else if (inAbandonedIntact) {
+            this.rooflessTrapTimer = 0;
+            this.shelterWaitTimer = 0;
+
+            // Standing in front of open doorway or shining flashlight at broken window -> arm reach risk!
+            const exposedAtOpenDoor = nearOpenDoorway && dist < 8.0;
+            const provokingAtWindow = nearUnboardedWindow && flashlightOn && (beamOnSirens || dist < 10.5);
+            if (exposedAtOpenDoor || provokingAtWindow) {
+              wantLeanOver = 0.55;
+              this.targetPos.set(playerPos.x, 0, playerPos.z);
+              if (this.windowReachTimer === 0) {
+                showSubtitle('ОТОЙДИ ОТ ПРОЁМА И ПОГАСИ ФОНАРЬ — ОН ДОСТАНЕТ РУКОЙ!', 2600, true);
+              }
+              this.windowReachTimer += dt;
+              if (this.windowReachTimer >= 1.65 && !gameState.ended) {
+                triggerJumpscare('window_reach');
+                return dist;
+              }
+            } else {
+              this.windowReachTimer = Math.max(0, this.windowReachTimer - dt * 1.5);
+              // SLOWLY CIRCLE AROUND THE ABANDONED HOUSE PLAYING usa_alarm.mp3!
+              // Player must wait until Siren Head circles behind the back/side wall, then bolt out!
+              this.stalkingAbandoned = true;
+              const abX = ABANDONED_POS.x;
+              const abZ = ABANDONED_POS.z;
+              const rx = 8.4; // clears the 11.6m wide building cleanly
+              const rz = 6.2; // clears the 6.8m deep building cleanly
+
+              // Initialize orbit angle seamlessly from Siren Head's current side of the building
+              const curAngle = Math.atan2((this.root.position.z - abZ) / rz, (this.root.position.x - abX) / rx);
+              if (Math.abs(this.abandonedOrbitAngle - curAngle) > 1.2) {
+                this.abandonedOrbitAngle = curAngle;
+              }
+              // Very slow angular crawl around the building (~36 seconds per full lap!)
+              this.abandonedOrbitAngle += dt * 0.175 * this.abandonedOrbitDir;
+              const leadAngle = this.abandonedOrbitAngle + 0.35 * this.abandonedOrbitDir;
+              this.targetPos.set(
+                abX + Math.cos(leadAngle) * rx,
+                0,
+                abZ + Math.sin(leadAngle) * rz
+              );
+            }
+          }
+          // ---- CASE C: PLAYER'S STARTING HOUSE (RELIABLE SHELTER — WAITS 6s THEN LEAVES) ----
+          else if (inStartingHouse) {
+            this.targetPos.set(playerPos.x, 0, playerPos.z);
             this.rooflessTrapTimer = 0;
 
-            // Risk: standing right at an OPEN doorway (< 2.6m) OR right at an unboarded window (< 2.5m) shining flashlight at him!
             const exposedAtOpenDoor = nearOpenDoorway && !doorClosed;
             const provokingAtWindow = nearUnboardedWindow && flashlightOn && (beamOnSirens || dist < 11);
             const atReachRisk = exposedAtOpenDoor || provokingAtWindow;
 
             if (atReachRisk && dist < 7.5) {
-              // He reaches his 4-5m bony arm inside the open door/window!
               wantLeanOver = 0.55;
               this.shelterWaitTimer = 0;
               if (this.windowReachTimer === 0) {
@@ -7871,9 +7861,6 @@
               }
             } else {
               this.windowReachTimer = Math.max(0, this.windowReachTimer - dt * 1.6);
-
-              // Reliable shelter protection: door closed (or deep safe zone >= 2.6m away with flashlight off)
-              // Siren Head waits outside for 6.0s (5-7s) humming with radio static, then loses interest & returns to the forest!
               const safeInsideShelter = (doorClosed && !provokingAtWindow) || (inDeepSafeZone && !flashlightOn);
               if (safeInsideShelter) {
                 this.waitingOutsideShelter = dist < 16;
@@ -7891,8 +7878,10 @@
                 this.shelterWaitTimer = Math.max(0, this.shelterWaitTimer - dt);
               }
             }
-          } else {
-            // Player is outside in the open -> relentless chase!
+          }
+          // ---- CASE D: PLAYER OUTSIDE IN THE OPEN -> RELENTLESS CHASE! ----
+          else {
+            this.targetPos.set(playerPos.x, 0, playerPos.z);
             this.rooflessTrapTimer = 0;
             this.windowReachTimer = 0;
             this.shelterWaitTimer = Math.max(0, this.shelterWaitTimer - dt * 1.5);
@@ -7902,18 +7891,8 @@
           this.windowReachTimer = 0;
           const patrolTrigger = evaluateCanonicalDetection();
           if (patrolTrigger) {
-            this.triggerViolentNeckSnap();
-            this.state = 'chase';
-            this.ambushZone = 'forest';
-            this.targetPos.set(playerPos.x, 0, playerPos.z);
-            this.shelterWaitTimer = 0;
-            this.playContinuousWalk(1.0);
-            const msg = patrolTrigger === 'light'
-              ? 'ЛУЧ ФОНАРЯ ПОПАЛ В РУПОРЫ!! БЕГИ В ДОМ!'
-              : (patrolTrigger === 'proximity'
-                  ? 'СЛИШКОМ БЛИЗКО!! ОН ПОЧУЯЛ ТЕБЯ — БЕГИ!'
-                  : 'ОН УСЛЫШАЛ ШАГИ!! БЕГИ В ДОМ!');
-            showSubtitle(msg, 3200, true);
+            this.beginAlertStare(patrolTrigger, playerPos);
+            return dist;
           }
         }
 
@@ -7937,22 +7916,21 @@
           return dist;
         }
 
-        // Erratic chase tempo (timeScale 0.85..1.25)
+        // Movement speed & animation rate
         let speed = 1.85;
         let animRate = 0.82;
-        if (this.state === 'chase') {
+        if (this.stalkingAbandoned) {
+          // Very, very slow eerie stalking walk around the abandoned house!
+          speed = 0.95;
+          animRate = 0.48;
+        } else if (this.state === 'chase') {
           this.chaseClock += dt;
-          if (this.chaseWindupTimer > 0) {
-            speed = 1.45;
-            animRate = 0.85;
-          } else {
-            const erraticWave = 1.05 + 0.14 * Math.sin(this.chaseClock * 2.9) + 0.06 * Math.sin(this.chaseClock * 7.1);
-            animRate = Math.max(0.85, Math.min(1.25, erraticWave));
-            speed = 3.3 * animRate;
-          }
+          const erraticWave = 1.04 + 0.12 * Math.sin(this.chaseClock * 2.6) + 0.05 * Math.sin(this.chaseClock * 6.4);
+          animRate = Math.max(0.85, Math.min(1.22, erraticWave));
+          speed = 3.25 * animRate;
         }
 
-        const stopDist = (this.state === 'chase' && (inReliableShelter || inRooflessRuins)) ? 5.2 : 1.2;
+        const stopDist = (!this.stalkingAbandoned && this.state === 'chase' && (inStartingHouse || inRooflessRuins)) ? 5.2 : 0.85;
 
         if (distToTarget > stopDist && wantLeanOver < 0.5) {
           const invD = 1 / distToTarget;
@@ -7962,23 +7940,23 @@
           const [nx, nz] = this.computeSteeredDirection(rawNx, rawNz, 1.85);
           this.root.position.x += nx * speed * dt;
           this.root.position.z += nz * speed * dt;
-          resolveMonsterCollisions(this.root.position, 1.05);
+          resolveMonsterCollisions(this.root.position, 1.02);
           this.root.position.y = getTerrainHeight(this.root.position.x, this.root.position.z);
 
           const desiredYaw = Math.atan2(nx, nz);
           let diff = desiredYaw - this.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          this.root.rotation.y += diff * Math.min(1, dt * 3.8);
+          this.root.rotation.y += diff * Math.min(1, dt * 3.4);
 
           this.playContinuousWalk(animRate);
 
-          const strideLen = this.state === 'chase' ? 3.05 : 3.85;
+          const strideLen = this.stalkingAbandoned ? 4.4 : (this.state === 'chase' ? 3.15 : 3.85);
           this.stepAccum += speed * dt;
           if (this.stepAccum >= strideLen) {
             this.stepAccum -= strideLen;
             if (dist < 25) {
-              triggerMonsterStepShake(dist, this.state === 'chase');
+              triggerMonsterStepShake(dist, this.state === 'chase' && !this.stalkingAbandoned);
             }
           }
 
@@ -7990,21 +7968,20 @@
             this.proceduralParts.leftArm.rotation.x = -s * 0.32;
             this.proceduralParts.rightArm.rotation.x = s * 0.32;
           }
-        } else if (this.state === 'chase' && (inReliableShelter || inRooflessRuins)) {
-          // Stands menacingly right outside the house wall looking directly at the player!
+        } else if (this.state === 'chase' && (inStartingHouse || inRooflessRuins || inAbandonedIntact)) {
           const lookYaw = Math.atan2(dx, dz);
           let diff = lookYaw - this.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
           this.root.rotation.y += diff * Math.min(1, dt * 4.0);
-          resolveMonsterCollisions(this.root.position, 1.05);
+          resolveMonsterCollisions(this.root.position, 1.02);
           this.playContinuousWalk(wantLeanOver > 0.2 ? 0.08 : 0.22);
         }
 
         this.applyProceduralSkeletonHorror(dt, playerPos, dist);
 
-        // Open-air catch (cannot catch inside a reliable shelter except via window_reach / roofless above)
-        if (!inReliableShelter && !inRooflessRuins && this.state === 'chase' && this.chaseWindupTimer <= 0 && dist < 2.75 && !gameState.ended) {
+        // Open-air catch
+        if (!inStartingHouse && !inAbandonedIntact && !inRooflessRuins && this.state === 'chase' && dist < 2.65 && !gameState.ended) {
           triggerJumpscare('open');
         }
 
@@ -8021,8 +7998,9 @@
       ended: false,
       phoneOpen: false,
       leftHouseOnce: false,
-      talkedToViktor: false,
       sleptOnce: false,
+      madness: 0,
+      madnessStage: 0,
       hasFuse: false,
       jammerActive: false,
       flashlightOn: true,
@@ -8057,6 +8035,8 @@
     const subtitleBox = document.getElementById('subtitle-box');
     const objectiveText = document.getElementById('objective-text');
     const staminaBar = document.getElementById('stamina-bar');
+    const madnessWrap = document.getElementById('madness-wrap');
+    const madnessBar = document.getElementById('madness-bar');
     const stealthBadge = document.getElementById('stealth-badge');
     const timeBadge = document.getElementById('time-badge');
     const fpsBadge = document.getElementById('fps-badge');
@@ -8202,18 +8182,14 @@
         gameState.timeMinutes = 7 * 60 + 30; // 07:30 morning!
         fadeScreen.style.opacity = '0';
 
-        pushSms(
-          'Виктор (Сосед)',
-          'Доброе утро! Вижу, ты послушался и не полез ночью в лес — голова на плечах есть. Я у себя заколотился, всё спокойно. Загляни ко мне на веранду, пока светло, обсудим план.'
-        );
         pushAlert(
           'morning_sosnovka',
           'Чат соседней д. Сосновка',
-          'Поисковый отряд нашёл у лесного лагеря только разбитый фонарик пропавшего Алексея Ковалёва. Вглубь чащи спасатели идти боятся — там странный гул...'
+          'Поисковый отряд нашёл у лесного лагеря только разбитый фонарик пропавшего Алексея Ковалёва. Вглубь чащи к старой заброшке идти боятся — ночью там слышен оглушительный вой...'
         );
 
-        setObjective('Утро 07:30. Поговори с Виктором у его дома или разведай лес при свете дня');
-        showSubtitle('07:30. Наступило утро. Виктор в порядке и ждёт тебя у своего укреплённого дома!', 5800);
+        setObjective('Утро 07:30. Разведай лес при свете дня: найди заброшку, лагерь и радиовышку');
+        showSubtitle('07:30. Наступило утро. Соседи по-прежнему не выходят из домов — самое время осмотреть лес.', 5800);
         sirenHead.state = 'day_dormant';
         sirenHead.root.visible = false;
         sirenHead.enterSlimPolePose();
@@ -8233,8 +8209,8 @@
         sms: false
       },
       {
-        label: '02:48 • ПРЕДУПРЕЖДЕНИЕ',
-        text: 'Ты уже встал и собирался идти к лесу, как вдруг экран телефона вспыхнул сообщением от соседа...',
+        label: '02:48 • ТРЕВОЖНАЯ СВОДКА',
+        text: 'Соседи давно заперлись по домам и не отвечают. Ты уже собирался выйти в ночь, как вдруг экран телефона вспыхнул экстренной сводкой из соседнего села...',
         sms: true
       }
     ];
@@ -8296,8 +8272,12 @@
       gameState.ended = false;
       gameState.phoneOpen = false;
       gameState.leftHouseOnce = false;
-      gameState.talkedToViktor = false;
       gameState.sleptOnce = false;
+      gameState.madness = 0;
+      gameState.madnessStage = 0;
+      if (madnessWrap) madnessWrap.classList.remove('show');
+      if (madnessBar) madnessBar.style.transform = 'scaleX(0)';
+      if (container) container.style.filter = '';
       gameState.hasFuse = false;
       gameState.jammerActive = false;
       gameState.flashlightOn = true;
@@ -8323,17 +8303,11 @@
       gameState.unreadSms = 0;
       gameState.unreadAlerts = 0;
       gameState.triggeredAlertIds.clear();
-      viktorTalkIndex = 0;
 
       frontDoorOpen = false;
       if (frontDoorPivot) frontDoorPivot.rotation.y = 0;
       if (frontDoorCollider) frontDoorCollider.enabled = true;
       if (frontDoorInteractable) frontDoorInteractable.label = 'Открыть дверь';
-
-      viktorDoorOpen = false;
-      if (viktorDoorPivot) viktorDoorPivot.rotation.y = 0;
-      if (viktorDoorCollider) viktorDoorCollider.enabled = true;
-      if (viktorDoorInteractable) viktorDoorInteractable.label = 'Открыть дверь Виктора';
       if (radioBoxLed) radioBoxLed.material.color.setHex(0xff3b30);
 
       interactables.forEach(it => {
@@ -8341,21 +8315,21 @@
         if (it.mesh) it.mesh.visible = true;
       });
 
-      document.getElementById('pane-notes').innerHTML = '<div class="empty-notes-hint">Записок пока нет. Загляни к Виктору, в лесной лагерь у радио и на охотничью вышку.</div>';
+      document.getElementById('pane-sms').innerHTML = '<div class="empty-notes-hint">Новых сообщений нет. Соседи сидят по домам и не выходят на связь.</div>';
+      document.getElementById('pane-notes').innerHTML = '<div class="empty-notes-hint">Записок пока нет. Обыщи заброшку в глубине леса, лесной лагерь у радио и охотничью вышку.</div>';
 
       sirenHead.reset();
       updateInventoryUI();
       syncActionButtons();
-      pushSms('Виктор (Сосед)', 'Не иди туда. Завтра всё объясню.', true);
       pushAlert(
         'init_missing',
         'Чат соседней д. Сосновка',
         'Внимание! Вечером в соседней Сосновке пропал местный житель Алексей Ковалёв (34 года) — пошёл в сторону леса на странный звук радио и не вернулся.',
         true
       );
-      setObjective('Поспать до утра на кровати или выйти в деревню и зайти к Виктору');
+      setObjective('Поспать до утра или выйти в ночной лес и найти источник радио');
       hudEl.classList.add('visible');
-      showSubtitle('На телефоне СМС от Виктора и сводка из соседней деревни. Можешь поспать до утра или выйти на улицу.', 5800);
+      showSubtitle('В телефоне тревожная сводка из соседнего села. Можешь переждать ночь на кровати или выйти на улицу.', 5800);
     }
 
     // ==================== STALKER ILLUSION 0.15s GLITCH FLASH ====================
@@ -8416,9 +8390,9 @@
       staticOverlay.style.opacity = '0.35';
 
       const deathTexts = {
-        roofless: 'Заброшка оказалась смертельной ловушкой: без крыши четырёхметровые стены для 12-метрового монстра — просто открытая коробка. Сиреноголовый наклонился сверху и схватил тебя. Укрывайся только в своём доме или в укреплённом доме Виктора!',
+        roofless: 'Заброшка оказалась смертельной ловушкой: без крыши четырёхметровые стены для 12-метрового монстра — просто открытая коробка. Сиреноголовый наклонился сверху и схватил тебя. Укрывайся под целой частью крыши или беги в свой дом!',
         window_reach: 'Длинные костлявые руки Сиреноголового достают на пять метров! Ты стоял слишком близко к окну или открытой двери. В следующий раз закрой дверь, отойди вглубь комнаты (дальше 3 метров от окон) и выключи фонарик.',
-        open: 'Оглушительный рёв двух металлических рупоров разорвал ночную тишину. Совет: не держи свет фонаря на его рупорах, не бегай ближе 35 м и не подходи к «столбам» ближе 11 м — при погоне беги в свой дом или к Виктору и закрой дверь!'
+        open: 'Оглушительный рёв двух металлических рупоров разорвал ночную тишину. Совет: не держи свет фонаря на его рупорах, не бегай ближе 35 м и не подходи к «столбам» ближе 11 м — при погоне беги в свой дом и закрой дверь!'
       };
 
       setTimeout(() => {
@@ -8742,7 +8716,7 @@
     // ==================== COLLISION RESOLUTION ====================
     function resolveCollisions(pos, radius = 0.45) {
       pos.x = Math.max(-72, Math.min(72, pos.x));
-      pos.z = Math.max(-128, Math.min(44, pos.z));
+      pos.z = Math.max(-138, Math.min(44, pos.z));
       const rSq = radius * radius;
 
       const footY = pos.y || 0;
@@ -8765,6 +8739,7 @@
           }
         } else if (c.type === 'box3') {
           const b = c.box3;
+          if (headY <= b.min.y || footY >= b.max.y) continue;
           const cx = Math.max(b.min.x, Math.min(pos.x, b.max.x));
           const cz = Math.max(b.min.z, Math.min(pos.z, b.max.z));
           const dx = pos.x - cx;
@@ -8789,11 +8764,30 @@
           }
         }
       }
+
+      // Solid Siren Head body collider so player can NEVER walk through Siren Head!
+      if (typeof sirenHead !== 'undefined' && sirenHead && sirenHead.root && sirenHead.root.visible) {
+        const sx = sirenHead.root.position.x;
+        const sz = sirenHead.root.position.z;
+        const sy = sirenHead.root.position.y;
+        if (footY < sy + 11.8) {
+          const dx = pos.x - sx;
+          const dz = pos.z - sz;
+          const minD = 0.95 + radius;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < minD * minD) {
+            const dist = Math.sqrt(distSq) || 0.0001;
+            const push = minD - dist;
+            pos.x += (dx / dist) * push;
+            pos.z += (dz / dist) * push;
+          }
+        }
+      }
     }
 
-    // Solid collision resolution for Siren Head so he NEVER passes through houses, walls, towers, or trees!
-    function isMonsterPosBlocked(px, pz, radius = 1.05) {
-      if (px < -70 || px > 70 || pz < -126 || pz > 42) return true;
+    // Solid collision resolution for Siren Head so he NEVER passes through houses, rocks, crates, barrels, tyres, poles, or trees!
+    function isMonsterPosBlocked(px, pz, radius = 1.02) {
+      if (px < -70 || px > 70 || pz < -136 || pz > 42) return true;
       const rSq = radius * radius;
       for (let i = 0; i < monsterColliders.length; i++) {
         const c = monsterColliders[i];
@@ -8806,22 +8800,29 @@
       for (let i = 0; i < colliders.length; i++) {
         const c = colliders[i];
         if (!c.enabled) continue;
-        if (c.type === 'circle' && c.r >= 0.35) {
+        if (c.type === 'circle' && c.r >= 0.24) {
           const dx = px - c.x;
           const dz = pz - c.z;
-          const minD = c.r + radius * 0.72;
+          const minD = c.r + radius * 0.78;
           if (dx * dx + dz * dz < minD * minD) return true;
+        } else if (c.type === 'box3') {
+          const b = c.box3;
+          const cx = Math.max(b.min.x, Math.min(px, b.max.x));
+          const cz = Math.max(b.min.z, Math.min(pz, b.max.z));
+          const dx = px - cx;
+          const dz = pz - cz;
+          if (dx * dx + dz * dz < (radius * 0.75) * (radius * 0.75)) return true;
         }
       }
       return false;
     }
 
-    function resolveMonsterCollisions(pos, radius = 1.05) {
+    function resolveMonsterCollisions(pos, radius = 1.02) {
       pos.x = Math.max(-70, Math.min(70, pos.x));
-      pos.z = Math.max(-126, Math.min(42, pos.z));
+      pos.z = Math.max(-136, Math.min(42, pos.z));
       const rSq = radius * radius;
+      const propRSq = (radius * 0.75) * (radius * 0.75);
 
-      // 2 passes to cleanly resolve building corners without clipping
       for (let pass = 0; pass < 2; pass++) {
         for (let i = 0; i < monsterColliders.length; i++) {
           const c = monsterColliders[i];
@@ -8832,7 +8833,6 @@
           const distSq = dx * dx + dz * dz;
           if (distSq < rSq) {
             if (distSq < 0.00001) {
-              // Inside box fallback: push out along nearest face
               const dL = Math.abs(pos.x - c.minX);
               const dR = Math.abs(c.maxX - pos.x);
               const dT = Math.abs(pos.z - c.minZ);
@@ -8853,14 +8853,27 @@
         for (let i = 0; i < colliders.length; i++) {
           const c = colliders[i];
           if (!c.enabled) continue;
-          if (c.type === 'circle' && c.r >= 0.35) {
+          if (c.type === 'circle' && c.r >= 0.24) {
             const dx = pos.x - c.x;
             const dz = pos.z - c.z;
-            const minD = c.r + radius * 0.72;
+            const minD = c.r + radius * 0.78;
             const distSq = dx * dx + dz * dz;
             if (distSq < minD * minD) {
               const dist = Math.sqrt(distSq) || 0.0001;
               const push = minD - dist;
+              pos.x += (dx / dist) * push;
+              pos.z += (dz / dist) * push;
+            }
+          } else if (c.type === 'box3') {
+            const b = c.box3;
+            const cx = Math.max(b.min.x, Math.min(pos.x, b.max.x));
+            const cz = Math.max(b.min.z, Math.min(pos.z, b.max.z));
+            const dx = pos.x - cx;
+            const dz = pos.z - cz;
+            const distSq = dx * dx + dz * dz;
+            if (distSq < propRSq) {
+              const dist = Math.sqrt(distSq) || 0.0001;
+              const push = (radius * 0.75) - dist;
               pos.x += (dx / dist) * push;
               pos.z += (dz / dist) * push;
             }
@@ -8869,7 +8882,7 @@
       }
     }
 
-    // ==================== RADAR CANVAS DRAWING ====================
+        // ==================== RADAR CANVAS DRAWING ====================
     const radarCanvas = document.getElementById('radar-canvas');
     const radarCtx = radarCanvas.getContext('2d');
     const radarDistEl = document.getElementById('radar-dist');
@@ -8926,7 +8939,8 @@
     const tmpToObj = new THREE.Vector3();
     const tmpCamWorldPos = new THREE.Vector3();
     const shelterInfo = {
-      inReliableShelter: false,
+      inStartingHouse: false,
+      inAbandonedIntact: false,
       inRooflessRuins: false,
       doorClosed: false,
       inDeepSafeZone: false,
@@ -9029,13 +9043,7 @@
         }
       }
 
-      if (viktorDoorPivot) {
-        const targetRotV = viktorDoorOpen ? -1.45 : 0;
-        const diffV = targetRotV - viktorDoorPivot.rotation.y;
-        if (Math.abs(diffV) > 0.002) {
-          viktorDoorPivot.rotation.y += diffV * Math.min(1, dt * 6);
-        }
-      }
+
 
       const px = playerHolder.position.x;
       const pz = playerHolder.position.z;
@@ -9141,16 +9149,11 @@
         const inPlayerAttic = inPlayerHouse && curPy > 5.0;
         const inPlayerFloor2 = inPlayerHouse && curPy > 2.3 && curPy <= 5.0;
 
-        const inViktorHouse = Math.abs(curPx - 21) < 3.7 && Math.abs(curPz - 4) < 3.2;
-
         const inAbandonedHouse = Math.abs(curPx - ABANDONED_POS.x) < 5.75 && Math.abs(curPz - ABANDONED_POS.z) < 3.35;
         const abLocalX = curPx - ABANDONED_POS.x;
         const onAbandonedFloor2 = inAbandonedHouse && curPy > 2.4;
-        // Roof breach ONLY exposes you on Floor 2 in the collapsed western wing (Floor 1 has a solid concrete ceiling above!)
         const inAbandonedBreach = onAbandonedFloor2 && (abLocalX < 0.35);
-        const inAbandonedIntactRoof = inAbandonedHouse && !inAbandonedBreach;
-
-        const inReliableShelter = inPlayerHouse || inViktorHouse || inAbandonedIntactRoof;
+        const inAbandonedIntact = inAbandonedHouse && !inAbandonedBreach;
 
         let doorClosed = false;
         let inDeepSafeZone = false;
@@ -9159,29 +9162,22 @@
 
         if (inPlayerHouse) {
           doorClosed = !frontDoorOpen || curPy > 2.3;
-          const distFromFront = curPz - 2.8; // front wall z = 2.8
+          const distFromFront = curPz - 2.8;
           const distFromDoor = Math.hypot(curPx + 0.6, curPz - 2.8);
           nearOpenDoorway = frontDoorOpen && curPy < 2.0 && distFromDoor < 2.2;
           nearUnboardedWindow = distFromFront < 2.0 && Math.abs(curPx - 1.35) < 1.5;
           inDeepSafeZone = distFromFront >= 2.0 || curPy > 2.3;
-        } else if (inViktorHouse) {
-          doorClosed = !viktorDoorOpen;
-          const distFromFront = curPz - 0.7;
-          const distFromDoor = Math.hypot(curPx - 21, curPz - 0.7);
-          nearOpenDoorway = viktorDoorOpen && distFromDoor < 2.6;
-          nearUnboardedWindow = false;
-          inDeepSafeZone = distFromFront >= 2.4;
-        } else if (inAbandonedIntactRoof) {
-          // Floor 1 has solid Floor 2 concrete ceiling; Floor 2 east wing has intact gable roof!
+        } else if (inAbandonedIntact) {
           doorClosed = false;
           const distFromFront = curPz - (ABANDONED_POS.z - 3.4);
           const distFromOpenDoor = Math.hypot(abLocalX, distFromFront);
-          nearOpenDoorway = !onAbandonedFloor2 && distFromOpenDoor < 2.5;
-          nearUnboardedWindow = distFromFront < 2.2 && (Math.abs(abLocalX - 3.4) < 1.5 || Math.abs(abLocalX + 3.4) < 1.5);
-          inDeepSafeZone = distFromFront >= 2.3 && !nearOpenDoorway;
+          nearOpenDoorway = !onAbandonedFloor2 && distFromOpenDoor < 2.3;
+          nearUnboardedWindow = distFromFront < 2.0 && (Math.abs(abLocalX - 3.4) < 1.4 || Math.abs(abLocalX + 3.4) < 1.4);
+          inDeepSafeZone = distFromFront >= 2.1 && !nearOpenDoorway;
         }
 
-        shelterInfo.inReliableShelter = inReliableShelter;
+        shelterInfo.inStartingHouse = inPlayerHouse;
+        shelterInfo.inAbandonedIntact = inAbandonedIntact;
         shelterInfo.inRooflessRuins = inAbandonedBreach;
         shelterInfo.doorClosed = doorClosed;
         shelterInfo.inDeepSafeZone = inDeepSafeZone;
@@ -9216,6 +9212,55 @@
           gameState.crouching
         );
 
+        // ==================== ABANDONED HOUSE SIEGE SANITY / MADNESS SYSTEM ====================
+        if (sirenHead.stalkingAbandoned && inAbandonedIntact) {
+          // Listening to usa_alarm.mp3 while Siren Head slowly circles the abandoned house drives player mad (~24s to 100%)
+          gameState.madness = Math.min(1.0, gameState.madness + dt * 0.042);
+
+          if (gameState.madness >= 0.25 && gameState.madnessStage < 1) {
+            gameState.madnessStage = 1;
+            showSubtitle('Вой сирены за стенами давит на голову... Дождись, пока он зайдёт за заднюю стену, и беги!', 4600, true);
+          } else if (gameState.madness >= 0.58 && gameState.madnessStage < 2) {
+            gameState.madnessStage = 2;
+            showSubtitle('ЭТОТ ЗВУК У МЕНЯ В ГОЛОВЕ... ВЫХОДИ ИЗ ЗАБРОШКИ ПОКА НЕ ПОЗДНО!!', 4200, true);
+            audio.playBehindHallucination(curPx, curPy, curPz, playerYaw);
+          } else if (gameState.madness >= 0.85 && gameState.madnessStage < 3) {
+            gameState.madnessStage = 3;
+            showSubtitle('РАССУДОК ТЕРЯЕТСЯ!! БЕГИ ИЗ ЗДАНИЯ!!', 3600, true);
+          }
+
+          if (gameState.madness >= 1.0 && !gameState.ended) {
+            container.style.filter = '';
+            triggerEnding(
+              'ЗАПИСЬ ПРЕРВАНА • ПОТЕРЯ РАССУДКА',
+              'ТЫ СОШЁЛ С УМА',
+              'Бесконечный вой сирены за стенами лесной заброшки выжег все мысли. Ты так и не решился выбежать, когда 12-метровая тварь зашла за глухую стену — и остался в темноте среди обглоданных костей, повторяя чужую частоту в унисон с лесом.',
+              true
+            );
+          }
+        } else if (gameState.madness > 0) {
+          gameState.madness = Math.max(0, gameState.madness - dt * 0.085);
+          if (gameState.madness < 0.15) gameState.madnessStage = 0;
+        }
+
+        // Update Madness HUD meter & subtle psychological camera/filter distortion
+        if (madnessWrap && madnessBar) {
+          const showMad = gameState.madness > 0.04;
+          madnessWrap.classList.toggle('show', showMad);
+          if (showMad) {
+            madnessBar.style.transform = `scaleX(${gameState.madness.toFixed(3)})`;
+          }
+        }
+        if (gameState.madness > 0.08) {
+          const mVal = gameState.madness;
+          camera.rotation.z += Math.sin(t * (1.8 + mVal * 3.5)) * mVal * 0.11;
+          const contrast = (1.0 + mVal * 0.45).toFixed(2);
+          const sat = (1.0 - mVal * 0.55).toFixed(2);
+          container.style.filter = `contrast(${contrast}) saturate(${sat})`;
+        } else if (container.style.filter) {
+          container.style.filter = '';
+        }
+
         // Zone & Stealth Badge
         let nextStealth = inPlayerAttic
           ? 'ЧЕРДАК ДОМА'
@@ -9223,22 +9268,27 @@
               ? '2-Й ЭТАЖ ДОМА'
               : (inPlayerHouse
                   ? 'В ДОМЕ'
-                  : (inViktorHouse
-                      ? 'У ВИКТОРА'
-                      : (inAbandonedBreach
-                          ? 'ЗАБРОШКА (ПРОЛОМ КРЫШИ)'
-                          : (inAbandonedIntactRoof
-                              ? (onAbandonedFloor2 ? 'ЗАБРОШКА • 2 ЭТАЖ' : 'ЗАБРОШКА • 1 ЭТАЖ')
-                              : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ')))))));
+                  : (inAbandonedBreach
+                      ? 'ЗАБРОШКА (ПРОЛОМ КРЫШИ)'
+                      : (inAbandonedIntact
+                          ? (onAbandonedFloor2 ? 'ЗАБРОШКА • 2 ЭТАЖ' : 'ЗАБРОШКА • 1 ЭТАЖ')
+                          : (inVillage ? 'В ДЕРЕВНЕ' : (inMeadow ? 'ПОЛЕ / ОКРАИНА' : 'В ЛЕСУ'))))));
         let nextStealthCls = 'stealth-badge';
-        if (isPlayerStunned) {
-          nextStealth = 'ОГЛУШЁН СИРЕНОЙ!';
+        if (sirenHead.state === 'alert_stare') {
+          nextStealth = `ОН СМОТРИТ (${Math.max(1, Math.ceil(sirenHead.alertStareTimer))}с)`;
           nextStealthCls = 'stealth-badge danger';
         } else if (sirenHead.state === 'chase') {
           if (inAbandonedBreach) {
             nextStealth = 'ПРОЛОМ В КРЫШЕ! ЛОВУШКА!';
             nextStealthCls = 'stealth-badge danger';
-          } else if (inReliableShelter) {
+          } else if (sirenHead.stalkingAbandoned && inAbandonedIntact) {
+            // Tell player when Siren Head has circled behind the back wall (z > az + 1.5) so they can bolt!
+            const sirenBehindBackWall = sirenHead.root.position.z > (ABANDONED_POS.z + 1.5);
+            nextStealth = sirenBehindBackWall
+              ? 'ОН ЗА СТЕНОЙ — БЕГИ СЕЙЧАС!'
+              : 'ОН ОБХОДИТ ЗАБРОШКУ...';
+            nextStealthCls = sirenBehindBackWall ? 'stealth-badge hidden-bush' : 'stealth-badge danger';
+          } else if (inPlayerHouse) {
             if (nearOpenDoorway && !doorClosed) {
               nextStealth = 'ЗАКРОЙ ДВЕРЬ!';
               nextStealthCls = 'stealth-badge danger';
@@ -9246,7 +9296,7 @@
               nextStealth = 'ОТОЙДИ ОТ ОКНА / СВЕТ!';
               nextStealthCls = 'stealth-badge danger';
             } else if (!doorClosed && (!inDeepSafeZone || gameState.flashlightOn)) {
-              nextStealth = inAbandonedIntactRoof ? 'ВГЛУБЬ И ВЫКЛЮЧИ СВЕТ!' : 'ЗАКРОЙ ДВЕРЬ ИЛИ ВГЛУБЬ!';
+              nextStealth = 'ЗАКРОЙ ДВЕРЬ ИЛИ ВГЛУБЬ!';
               nextStealthCls = 'stealth-badge danger';
             } else {
               const secLeft = Math.max(1, Math.ceil(6.0 - sirenHead.shelterWaitTimer));
@@ -9254,7 +9304,7 @@
               nextStealthCls = 'stealth-badge hidden-bush';
             }
           } else {
-            nextStealth = 'БЕГИ В ДОМ / К ВИКТОРУ!';
+            nextStealth = 'БЕГИ В ДОМ!';
             nextStealthCls = 'stealth-badge danger';
           }
         } else if (sirenHead.lightExposureTimer > 0.35) {
@@ -9288,9 +9338,10 @@
           checkTimedAlerts(curPz);
         }
 
-        // 1) TUNNEL VISION (camera.fov smoothly narrows by up to -10 deg when Siren Head < 25m!)
+        // 1) TUNNEL VISION (camera.fov smoothly narrows by up to -10 deg when Siren Head < 25m + madness pulse!)
         const prox25 = (sirenHead.root.visible && sirenDist < 25) ? Math.max(0, 1 - sirenDist / 25) : 0;
-        const targetFov = BASE_FOV - 10.0 * prox25;
+        const madnessFov = gameState.madness * (6.0 + Math.sin(t * 4.5) * 2.5);
+        const targetFov = Math.max(54, BASE_FOV - 10.0 * prox25 - madnessFov);
         currentFov += (targetFov - currentFov) * Math.min(1, dt * 3.4);
         if (Math.abs(currentFov - camera.fov) > 0.02) {
           camera.fov = currentFov;
@@ -9300,20 +9351,22 @@
         // 2) PROXIMITY RADIO INTERFERENCE, FLASHLIGHT FLICKER/BLACKOUTS (< 22m) & ENHANCED VHS SCANLINES
         const threat = (sirenHead.root.visible && sirenDist < 22) ? Math.max(0, 1 - sirenDist / 22) : 0;
 
-        // Subtle edge danger vignette
-        const dangerStr = threat > 0.02 ? (threat * (0.24 + 0.12 * Math.sin(t * 6))).toFixed(2) : '0';
+        const dangerVal = Math.min(0.75, threat * (0.24 + 0.12 * Math.sin(t * 6)) + gameState.madness * (0.45 + 0.2 * Math.sin(t * 7)));
+        const dangerStr = dangerVal > 0.02 ? dangerVal.toFixed(2) : '0';
         if (dangerStr !== lastDangerStr) {
           lastDangerStr = dangerStr;
           dangerOverlay.style.opacity = dangerStr;
         }
 
-        // Stalker Illusion 0.15s glitch flash OR light atmospheric static
         let staticOp = 0;
         if (gameState.illusionFlashTimer > 0) {
           gameState.illusionFlashTimer = Math.max(0, gameState.illusionFlashTimer - dt);
           staticOp = 0.52 * (gameState.illusionFlashTimer / 0.15);
-        } else if (threat > 0.05 && sirenHead.state !== 'pole_disguise') {
-          staticOp = Math.min(0.09, threat * (sirenHead.state === 'chase' ? 0.09 : 0.045));
+        } else {
+          const proxStatic = (threat > 0.05 && sirenHead.state !== 'pole_disguise')
+            ? Math.min(0.09, threat * (sirenHead.state === 'chase' ? 0.09 : 0.045))
+            : 0;
+          staticOp = Math.min(0.28, proxStatic + gameState.madness * 0.22);
         }
 
         const staticStr = staticOp > 0.005 ? staticOp.toFixed(2) : '0';
@@ -9329,22 +9382,20 @@
           }
         }
 
-        // VHS scanlines become noticeably more prominent when Siren Head < 22m (without obscuring vision!)
         if (vhsScanlinesEl) {
           const targetVhsOp = gameState.illusionFlashTimer > 0
             ? 1.0
-            : (0.66 + threat * 0.34);
+            : Math.min(1.0, 0.66 + threat * 0.34 + gameState.madness * 0.28);
           const vhsStr = targetVhsOp.toFixed(2);
           if (vhsStr !== lastVhsOpacityStr) {
             lastVhsOpacityStr = vhsStr;
             vhsScanlinesEl.style.opacity = vhsStr;
           }
-          if (threat > 0.12 && staticTimer === 0) {
+          if ((threat > 0.12 || gameState.madness > 0.2) && staticTimer === 0) {
             vhsScanlinesEl.style.backgroundPositionY = `${((Math.random() * 4) | 0)}px`;
           }
         }
 
-        // Flashlight proximity flickering, brightness dips & brief crackle blackouts (< 22m)
         const baseFlash = currentDayFactor > 0.6 ? 2.6 : 5.8;
         if (gameState.flashlightOn) {
           if (threat > 0.02) {
@@ -9354,14 +9405,11 @@
             } else {
               gameState.flashFlickerTimer -= dt;
               if (gameState.flashFlickerTimer <= 0) {
-                // Interval tightens smoothly from ~2.0s at 21m to ~0.35s right next to him
                 gameState.flashFlickerTimer = (0.35 + (1 - threat) * 1.65) * (0.7 + Math.random() * 0.6);
                 if (Math.random() < 0.24 + threat * 0.36) {
-                  // Brief blackout (0.07s .. 0.19s) with crisp electric crackle!
                   gameState.flashBlackoutTimer = 0.07 + Math.random() * 0.12;
                   audio.playFlashlightCrackle(threat, 140 + ((Math.random() * 70) | 0));
                 } else {
-                  // Brightness dip/surge flicker
                   gameState.flashFlickerMult = 0.28 + Math.random() * 0.68;
                   if (Math.random() < 0.35) audio.playFlashlightCrackle(threat * 0.55, 100);
                 }
@@ -9378,7 +9426,7 @@
           }
         }
 
-        // 3) NIGHT AUDIO HALLUCINATIONS BEHIND PLAYER'S BACK (every 45-70s when not in chase!)
+                // 3) NIGHT AUDIO HALLUCINATIONS BEHIND PLAYER'S BACK (every 45-70s when not in chase!)
         if (currentDayFactor < 0.45 && sirenHead.state !== 'chase') {
           gameState.hallucinationTimer -= dt;
           if (gameState.hallucinationTimer <= 0) {
@@ -9392,10 +9440,10 @@
         audio.updateEnvironmentAndPlayer(
           dt,
           moving && !isPlayerStunned,
-          inReliableShelter,
+          inPlayerHouse || inAbandonedHouse,
           wantSprint,
           gameState.crouching,
-          sirenDist,
+          Math.min(sirenDist, gameState.madness > 0.2 ? (20 * (1 - gameState.madness)) : sirenDist),
           currentDayFactor,
           false
         );
@@ -9404,7 +9452,8 @@
           sirenHead.state,
           sirenHead.ambushZone,
           gameState.jammerActive,
-          sirenHead.waitingOutsideShelter
+          sirenHead.waitingOutsideShelter,
+          sirenHead.stalkingAbandoned
         );
 
         interactTimer += dt;

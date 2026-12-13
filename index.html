@@ -117,8 +117,18 @@
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.52) 78%, rgba(0, 0, 0, 0.88) 100%);
+      background: radial-gradient(ellipse at center, transparent 32%, rgba(0, 0, 0, 0.68) 72%, rgba(0, 0, 0, 0.96) 100%);
       z-index: 5;
+    }
+
+    #jumpscare-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 26;
+      background: #000;
+      will-change: opacity, background-color;
     }
 
     #vhs-scanlines {
@@ -1529,6 +1539,7 @@
   <div id="vhs-rec"><span class="rec-dot">●</span><span>REC</span></div>
   <div id="danger-overlay"></div>
   <div id="static-overlay"></div>
+  <div id="jumpscare-flash"></div>
   <div id="fade-screen"></div>
   <div id="crosshair"></div>
 
@@ -1992,7 +2003,12 @@
         this.buffers = {};
         this.loader = new THREE.AudioLoader();
 
-        // Ambient, Player & UI sounds (THREE.Audio)
+        // Ambient, Menu Music, Player & UI sounds (THREE.Audio)
+        this.menuMusic = new THREE.Audio(listener);
+        this.menuMusic.setLoop(true);
+        this.menuMusic.setVolume(0);
+        this.menuMusicGain = 0;
+
         this.nightForest = new THREE.Audio(listener);
         this.walkGrass = new THREE.Audio(listener);
         this.heartbeat = new THREE.Audio(listener);
@@ -2002,17 +2018,31 @@
         this.toggleSfx = new THREE.Audio(listener);
         this.drawingStatic = new THREE.Audio(listener);
 
+        // Direct stereo non-positional jumpscare channels (maximum loudness right in the ears!)
+        this.jumpscareDirect = new THREE.Audio(listener);
+        this.jumpscareDirect.setLoop(false);
+        this.jumpscareDirect.setVolume(1.0);
+
+        this.jumpscareLayer = new THREE.Audio(listener);
+        this.jumpscareLayer.setLoop(false);
+        this.jumpscareLayer.setVolume(0.85);
+
         // Siren Head 3D PositionalAudio tracks (attached to Siren Head model)
         this.monsterRadioBurst = new THREE.PositionalAudio(listener);
         this.monsterRadioHum = new THREE.PositionalAudio(listener);
         this.monsterUsaAlarm = new THREE.PositionalAudio(listener);
         this.monsterSirenMain = new THREE.PositionalAudio(listener);
+        // 3D PositionalAudio growling tracks (sounds/Growling.mp3 & sounds/growling2.mp3)
+        this.monsterGrowl = new THREE.PositionalAudio(listener);
+        this.monsterGrowl2 = new THREE.PositionalAudio(listener);
 
         [
           this.monsterRadioBurst,
           this.monsterRadioHum,
           this.monsterUsaAlarm,
-          this.monsterSirenMain
+          this.monsterSirenMain,
+          this.monsterGrowl,
+          this.monsterGrowl2
         ].forEach((pa) => {
           pa.setRefDistance(8);
           pa.setMaxDistance(110);
@@ -2020,10 +2050,22 @@
           pa.setVolume(0);
         });
 
+        // Growls carry richly around the house & nearby woods
+        this.monsterGrowl.setRefDistance(10);
+        this.monsterGrowl2.setRefDistance(10);
+
         this.monsterRadioHum.setLoop(true);
         this.monsterUsaAlarm.setLoop(true);
         this.monsterSirenMain.setLoop(true);
+        this.monsterGrowl.setLoop(false);
+        this.monsterGrowl2.setLoop(false);
         this.monsterRadioBurst.setLoop(false);
+
+        // Infrasound horror dread drone (Web Audio low-frequency beating rumble)
+        this.dreadOsc1 = null;
+        this.dreadOsc2 = null;
+        this.dreadGain = null;
+        this.dreadStarted = false;
 
         this.nightForest.setLoop(true);
         this.nightForest.setVolume(0.22);
@@ -2054,10 +2096,13 @@
           hum: 0,
           burst: 0,
           usa: 0,
-          siren: 0
+          siren: 0,
+          growl: 0
         };
         this.burstTimer = 2.2;
         this.burstRemaining = 0;
+        this.growlNextTimer = 0.25;
+        this.activeGrowlSlot = 0; // alternates between Growling.mp3 (0) and growling2.mp3 (1)
 
         // Drawing static timer (2-3s quiet burst when shining flashlight on rock drawing)
         this.drawingPlayTimer = 0;
@@ -2081,7 +2126,12 @@
         this.hallucinationStopTimer = null;
         this.twigSnapBuffer = null;
 
-        // Defer MP3 preloading slightly so FBX models get priority on mobile connections
+        // Load menu music right away so it plays immediately on first tap in loading/title menu
+        this.loadBuffer('sounds/scary_music.mp3', (buf) => {
+          this.menuMusic.setBuffer(buf);
+        });
+
+        // Defer remaining MP3 preloading slightly so 3D models get priority on mobile connections
         setTimeout(() => this.preloadAllSounds(), 900);
       }
 
@@ -2137,9 +2187,6 @@
         // 11 sounds in sounds/ (exact filenames and casing)
         this.loadBuffer('sounds/night_forest_sounds.mp3', (buf) => {
           this.nightForest.setBuffer(buf);
-          if (this.unlocked && !this.nightForest.isPlaying) {
-            this.nightForest.play();
-          }
         });
         this.loadBuffer('sounds/walk_on_grass.mp3', (buf) => {
           this.walkGrass.setBuffer(buf);
@@ -2175,6 +2222,13 @@
         this.loadBuffer('sounds/sirenhead.mp3', (buf) => {
           this.monsterSirenMain.setBuffer(buf);
         });
+        // Monster growling tracks when prowling around player's house or sensing player nearby (exact casing!)
+        this.loadBuffer('sounds/Growling.mp3', (buf) => {
+          this.monsterGrowl.setBuffer(buf);
+        });
+        this.loadBuffer('sounds/growling2.mp3', (buf) => {
+          this.monsterGrowl2.setBuffer(buf);
+        });
       }
 
       attachToMonster(monsterGroup) {
@@ -2184,6 +2238,8 @@
         audioNode.add(this.monsterRadioHum);
         audioNode.add(this.monsterUsaAlarm);
         audioNode.add(this.monsterSirenMain);
+        audioNode.add(this.monsterGrowl);
+        audioNode.add(this.monsterGrowl2);
         monsterGroup.add(audioNode);
       }
 
@@ -2194,12 +2250,34 @@
         }
         this.unlocked = true;
         this.listener.setMasterVolume(this.volume);
-        // Play night_forest_sounds.mp3 on unlock ONLY if it is currently night
-        if (typeof currentDayFactor === 'undefined' || currentDayFactor < 0.45) {
-          if (this.nightForest.buffer && !this.nightForest.isPlaying) {
-            try { this.nightForest.play(); } catch (e) {}
-          }
+        // Start ultra-low infrasound dread drone (34 Hz + 35.45 Hz beating sub-bass)
+        if (!this.dreadStarted && this.ctx) {
+          try {
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 88;
+
+            this.dreadGain = this.ctx.createGain();
+            this.dreadGain.gain.value = 0.0;
+
+            this.dreadOsc1 = this.ctx.createOscillator();
+            this.dreadOsc2 = this.ctx.createOscillator();
+            this.dreadOsc1.type = 'sawtooth';
+            this.dreadOsc2.type = 'triangle';
+            this.dreadOsc1.frequency.value = 34.0;
+            this.dreadOsc2.frequency.value = 35.45;
+
+            this.dreadOsc1.connect(lp);
+            this.dreadOsc2.connect(lp);
+            lp.connect(this.dreadGain);
+            this.dreadGain.connect(this.listener.getInput());
+
+            this.dreadOsc1.start();
+            this.dreadOsc2.start();
+            this.dreadStarted = true;
+          } catch (e) {}
         }
+
       }
 
       init() {
@@ -2307,16 +2385,16 @@
         } catch (e) {}
       }
 
-      updateEnvironmentAndPlayer(dt, isMoving, indoors, sprinting, crouching, sirenDist, dayFactor, isPausedOrMenu) {
+      updateEnvironmentAndPlayer(dt, isMoving, indoors, sprinting, crouching, sirenDist, dayFactor, isPausedOrMenu, dreadLevel = 0, forceDeadSilence = false) {
         if (!this.unlocked) return;
 
-        // 1) night_forest_sounds.mp3 — plays ONLY at night, AND smoothly drops to dead silence when Siren Head < 25m!
+        // 1) night_forest_sounds.mp3 — plays ONLY during active gameplay at night, fades to dead silence < 25m or in menu!
         if (this.nightForest.buffer) {
-          const isNight = dayFactor < 0.45;
+          const isNight = dayFactor < 0.45 && !isPausedOrMenu;
           // Dead-silence factor: 1.0 at >= 25m -> smoothly fades to 0.0 as monster approaches (< 25m)
-          const monsterSilence = sirenDist < 25
-            ? Math.pow(Math.max(0, (sirenDist - 7) / 18), 1.35)
-            : 1.0;
+          const monsterSilence = forceDeadSilence
+            ? 0.0
+            : (sirenDist < 25 ? Math.pow(Math.max(0, (sirenDist - 7) / 18), 1.35) : 1.0);
           const targetForestVol = isNight
             ? (0.24 * Math.max(0, 1 - dayFactor / 0.45) * monsterSilence)
             : 0;
@@ -2387,28 +2465,67 @@
             try { this.drawingStatic.pause(); } catch (e) {}
           }
         }
+
+        // 5) Oppressive infrasound horror dread drone (swells in deep forest, abandoned house & near Siren Head)
+        if (this.dreadGain && this.ctx) {
+          const targetDread = isPausedOrMenu ? 0.0 : Math.min(0.24, dreadLevel * 0.24);
+          this.dreadGain.gain.setTargetAtTime(targetDread, this.ctx.currentTime, 0.25);
+        }
       }
 
-      // Smoothly crossfades Siren Head's PositionalAudio sources so they never overlap erroneously
-      updateMonsterAudio(dt, sirenState, ambushZone, jammerActive, waitingOutsideShelter = false, stalkingAbandoned = false) {
+      // Smoothly controls sounds/scary_music.mp3 in loading/title/intro/pause/ending screens
+      updateMenuMusic(dt, targetVol) {
+        if (!this.unlocked || !this.menuMusic.buffer) return;
+        const rate = targetVol > this.menuMusicGain ? 2.4 : 3.6;
+        this.menuMusicGain += (targetVol - this.menuMusicGain) * Math.min(1, dt * rate);
+        if (this.menuMusicGain > 0.004) {
+          this.menuMusic.setVolume(this.menuMusicGain);
+          if (!this.menuMusic.isPlaying) {
+            try { this.menuMusic.play(); } catch (e) {}
+          }
+        } else {
+          this.menuMusicGain = 0;
+          this.menuMusic.setVolume(0);
+          if (this.menuMusic.isPlaying) {
+            try { this.menuMusic.pause(); } catch (e) {}
+          }
+        }
+      }
+
+      // Smoothly crossfades Siren Head's PositionalAudio sources including Growling.mp3 & growling2.mp3
+      updateMonsterAudio(dt, sirenState, ambushZone, jammerActive, prowlingPlayerHouse = false, stalkingAbandoned = false, rooflessPause = false, sensingPlayerNear = false) {
         if (!this.unlocked) return;
 
         let targetHum = 0;
         let targetUsa = 0;
         let targetSiren = 0;
+        let targetGrowl = 0;
         let allowRadioBurst = false;
 
-        if (!jammerActive && sirenState !== 'stunned') {
+        if (!jammerActive && sirenState !== 'stunned' && !rooflessPause) {
           if (sirenState === 'alert_stare') {
             // 4-second tense stare before moving/chasing -> blares sounds/usa_alarm.mp3!
             targetUsa = 0.96;
           } else if (stalkingAbandoned) {
             // Slowly circling the abandoned house while player hides inside -> eerie sounds/usa_alarm.mp3!
             targetUsa = 0.92;
-          } else if (waitingOutsideShelter) {
-            // Waiting 5-7s outside player's starting house -> radio static hum + crackles
-            targetHum = 0.88;
-            allowRadioBurst = true;
+          } else if (prowlingPlayerHouse) {
+            // Prowling/walking around the player's house -> Growling.mp3 & growling2.mp3!
+            targetGrowl = 0.98;
+            targetHum = 0.16;
+          } else if (sensingPlayerNear) {
+            // Siren Head senses the player nearby -> menacing Growling.mp3 & growling2.mp3!
+            targetGrowl = sirenState === 'chase' ? 0.92 : 0.86;
+            if (sirenState === 'chase') {
+              targetSiren = 0.58;
+            } else if (sirenState === 'pole_disguise' && ambushZone === 'house') {
+              targetHum = 0.35;
+              allowRadioBurst = true;
+            } else if (sirenState === 'pole_disguise' && ambushZone === 'road') {
+              targetUsa = 0.35;
+            } else {
+              targetSiren = 0.35;
+            }
           } else if (sirenState === 'pole_disguise' && ambushZone === 'house') {
             targetHum = 0.82;
             allowRadioBurst = true;
@@ -2426,7 +2543,7 @@
           } else {
             this.burstTimer -= dt;
             if (this.burstTimer <= 0) {
-              this.burstRemaining = 1.6 + Math.random() * 1.1; // 1.6 - 2.7s crackle burst
+              this.burstRemaining = 1.6 + Math.random() * 1.1;
               this.burstTimer = 4.2 + Math.random() * 3.8;
               if (this.monsterRadioBurst.buffer) {
                 try {
@@ -2446,14 +2563,50 @@
         this.gains.burst += (targetBurst - this.gains.burst) * Math.min(1, dt * 8);
         this.gains.usa += (targetUsa - this.gains.usa) * fade;
         this.gains.siren += (targetSiren - this.gains.siren) * fade;
+        this.gains.growl += (targetGrowl - this.gains.growl) * Math.min(1, dt * 5.2);
 
         this.syncPositionalTrack(this.monsterRadioHum, this.gains.hum, true);
         this.syncPositionalTrack(this.monsterRadioBurst, this.gains.burst, false);
         this.syncPositionalTrack(this.monsterUsaAlarm, this.gains.usa, true);
         this.syncPositionalTrack(this.monsterSirenMain, this.gains.siren, true);
+
+        // Alternate organically between sounds/Growling.mp3 and sounds/growling2.mp3 in 3D space!
+        const g1 = this.monsterGrowl;
+        const g2 = this.monsterGrowl2;
+        const anyGrowlPlaying = (g1.buffer && g1.isPlaying) || (g2.buffer && g2.isPlaying);
+
+        if (this.gains.growl > 0.008) {
+          if (g1.buffer) g1.setVolume(this.gains.growl);
+          if (g2.buffer) g2.setVolume(this.gains.growl);
+
+          if (!anyGrowlPlaying) {
+            this.growlNextTimer -= dt;
+            if (this.growlNextTimer <= 0) {
+              // Alternate between Growling.mp3 (slot 0) and growling2.mp3 (slot 1), falling back if only one loaded
+              const firstPick = this.activeGrowlSlot === 0 ? g1 : g2;
+              const secondPick = this.activeGrowlSlot === 0 ? g2 : g1;
+              const chosen = firstPick.buffer ? firstPick : (secondPick.buffer ? secondPick : null);
+              if (chosen) {
+                try {
+                  chosen.setVolume(this.gains.growl);
+                  chosen.setPlaybackRate(0.93 + Math.random() * 0.13);
+                  chosen.play();
+                } catch (e) {}
+              }
+              this.activeGrowlSlot = 1 - this.activeGrowlSlot;
+              this.growlNextTimer = prowlingPlayerHouse
+                ? (0.55 + Math.random() * 0.85)
+                : (1.1 + Math.random() * 1.4);
+            }
+          }
+        } else {
+          this.growlNextTimer = 0.2;
+          if (g1.isPlaying) { try { g1.stop(); } catch (e) {} }
+          if (g2.isPlaying) { try { g2.stop(); } catch (e) {} }
+        }
       }
 
-      syncPositionalTrack(snd, gain, autoLoopStart) {
+            syncPositionalTrack(snd, gain, autoLoopStart) {
         if (!snd || !snd.buffer) return;
         snd.setVolume(gain);
         if (gain > 0.004) {
@@ -2465,15 +2618,105 @@
         }
       }
 
-      playJumpscare() {
+      // Sharp visceral horror sting when Siren Head suddenly spots the player
+      playDreadSting() {
+        if (!this.unlocked || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const boom = this.ctx.createOscillator();
+          const bGain = this.ctx.createGain();
+          boom.type = 'sawtooth';
+          boom.frequency.setValueAtTime(72, now);
+          boom.frequency.exponentialRampToValueAtTime(28, now + 0.9);
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 240;
+          bGain.gain.setValueAtTime(0.001, now);
+          bGain.gain.linearRampToValueAtTime(0.42, now + 0.03);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+          boom.connect(lp).connect(bGain).connect(this.listener.getInput());
+          boom.start(now);
+          boom.stop(now + 1.2);
+
+          [587, 622].forEach((f) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now);
+            osc.frequency.linearRampToValueAtTime(f * 0.92, now + 0.85);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.11, now + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+            osc.connect(g).connect(this.listener.getInput());
+            osc.start(now);
+            osc.stop(now + 1.0);
+          });
+        } catch (e) {}
+      }
+
+      // 3x scarier multi-layered jumpscare: direct stereo usa_alarm.mp3 (for roofless breach) or sirenhead.mp3 + sub-bass shockwave + shriek!
+      playJumpscare(useUsaAlarm = false) {
         this.unlock();
-        if (this.monsterSirenMain.buffer) {
+        const usaBuf = this.buffers['sounds/usa_alarm.mp3'];
+        const sirenBuf = this.buffers['sounds/sirenhead.mp3'];
+        const primaryBuf = useUsaAlarm ? (usaBuf || sirenBuf) : (sirenBuf || usaBuf);
+
+        try { if (this.nightForest.isPlaying) this.nightForest.pause(); } catch (e) {}
+        try { if (this.menuMusic.isPlaying) this.menuMusic.pause(); this.menuMusicGain = 0; } catch (e) {}
+
+        if (primaryBuf) {
           try {
-            this.monsterSirenMain.setVolume(1.0);
-            if (!this.monsterSirenMain.isPlaying) this.monsterSirenMain.play();
+            if (this.jumpscareDirect.isPlaying) this.jumpscareDirect.stop();
+            this.jumpscareDirect.setBuffer(primaryBuf);
+            this.jumpscareDirect.setVolume(1.0);
+            this.jumpscareDirect.setPlaybackRate(useUsaAlarm ? 1.04 : 1.08);
+            this.jumpscareDirect.play();
+          } catch (e) {}
+
+          try {
+            if (this.jumpscareLayer.isPlaying) this.jumpscareLayer.stop();
+            this.jumpscareLayer.setBuffer(primaryBuf);
+            this.jumpscareLayer.setVolume(0.72);
+            this.jumpscareLayer.setPlaybackRate(useUsaAlarm ? 0.91 : 0.86);
+            this.jumpscareLayer.play();
           } catch (e) {}
         }
-        if (navigator.vibrate) navigator.vibrate([220, 60, 260, 60, 350]);
+
+        if (this.ctx) {
+          try {
+            const now = this.ctx.currentTime;
+            const sub = this.ctx.createOscillator();
+            const subG = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(115, now);
+            sub.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+            subG.gain.setValueAtTime(0.68, now);
+            subG.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+            sub.connect(subG).connect(this.listener.getInput());
+            sub.start(now);
+            sub.stop(now + 1.4);
+
+            [295, 311, 587, 830].forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
+              osc.frequency.setValueAtTime(freq, now);
+              osc.frequency.exponentialRampToValueAtTime(freq * (idx % 2 === 0 ? 1.32 : 0.82), now + 1.35);
+              g.gain.setValueAtTime(0.14, now);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+              osc.connect(g).connect(this.listener.getInput());
+              osc.start(now);
+              osc.stop(now + 1.5);
+            });
+          } catch (e) {}
+        }
+
+        if (navigator.vibrate) navigator.vibrate([180, 40, 260, 40, 320, 40, 420]);
+      }
+
+      stopJumpscareAudio() {
+        try { if (this.jumpscareDirect.isPlaying) this.jumpscareDirect.stop(); } catch (e) {}
+        try { if (this.jumpscareLayer.isPlaying) this.jumpscareLayer.stop(); } catch (e) {}
       }
 
       playJammerBlast() {
@@ -2482,14 +2725,8 @@
 
       playDeafeningSirenBlast() {
         this.unlock();
-        this.gains.siren = 1.0;
-        if (this.monsterSirenMain.buffer) {
-          try {
-            this.monsterSirenMain.setVolume(1.0);
-            if (!this.monsterSirenMain.isPlaying) this.monsterSirenMain.play();
-          } catch (e) {}
-        }
-        if (navigator.vibrate) navigator.vibrate([260, 50, 320, 60, 220]);
+        this.playDreadSting();
+        if (navigator.vibrate) navigator.vibrate([240, 50, 280]);
       }
     }
 
@@ -2984,9 +3221,14 @@
     celestLight.shadow.bias = -0.0006;
     scene.add(celestLight);
 
-    // Flashlight
-    const flashlight = new THREE.SpotLight(0xfff1d6, 5.8, 46, Math.PI / 5.0, 0.52, 1.25);
+    // Dramatic tight-cone tungsten flashlight cutting through pitch-black night
+    const flashlight = new THREE.SpotLight(0xffe6bd, 6.2, 44, Math.PI / 5.5, 0.58, 1.32);
     flashlight.position.set(0.16, -0.14, 0.05);
+
+    // Harsh close-range jumpscare strobe light (off during normal play, blazing crimson/pale during jumpscare!)
+    const jumpscareLight = new THREE.PointLight(0xff241c, 0, 12);
+    jumpscareLight.position.set(0, 0.1, -0.65);
+    camera.add(jumpscareLight);
     flashlight.castShadow = false;
     flashlight.shadow.mapSize.set(512, 512);
     flashlight.shadow.camera.near = 0.5;
@@ -3312,14 +3554,14 @@
     }
 
     // ==================== PERMANENT ATMOSPHERIC NIGHT (NO DAY/NIGHT CYCLE) ====================
-    const cNightTop = new THREE.Color(0x04070e);
-    const cNightHor = new THREE.Color(0x0b1526);
-    const cNightFog = new THREE.Color(0x060a12);
-    const cCloudNight = new THREE.Color(0x213048);
-    const cCloudNightSh = new THREE.Color(0x090f19);
-    const cMoonLight = new THREE.Color(0x88a8e0);
+    const cNightTop = new THREE.Color(0x020308);
+    const cNightHor = new THREE.Color(0x060b14);
+    const cNightFog = new THREE.Color(0x030509);
+    const cCloudNight = new THREE.Color(0x141d2c);
+    const cCloudNightSh = new THREE.Color(0x05080f);
+    const cMoonLight = new THREE.Color(0x6d89bd);
 
-    // Always night!
+    // Always oppressive, terrifying night!
     const currentDayFactor = 0;
     const currentNightLevel = 1;
 
@@ -3328,22 +3570,22 @@
     skyUniforms.uGlowStrength.value = 0.0;
     skyUniforms.uCloudColor.value.copy(cCloudNight);
     skyUniforms.uCloudShadow.value.copy(cCloudNightSh);
-    skyUniforms.uCloudOpacity.value = 0.46;
+    skyUniforms.uCloudOpacity.value = 0.52;
     skyUniforms.uSunDir.value.set(0.45, 0.55, -0.65).normalize();
 
     scene.fog.color.copy(cNightFog);
-    hemiLight.intensity = 0.54;
-    hemiLight.color.setHex(0x466090);
-    hemiLight.groundColor.setHex(0x162115);
+    hemiLight.intensity = 0.29;
+    hemiLight.color.setHex(0x364a70);
+    hemiLight.groundColor.setHex(0x0b100b);
     celestLight.position.set(36, 60, -26);
     celestLight.color.copy(cMoonLight);
-    celestLight.intensity = 0.76;
-    renderer.toneMappingExposure = 1.05;
+    celestLight.intensity = 0.44;
+    renderer.toneMappingExposure = 1.02;
 
     sunMesh.visible = false;
     moonMesh.visible = true;
     starField.visible = true;
-    starMat.opacity = 0.92;
+    starMat.opacity = 0.85;
 
     function updateNightAtmosphere(px, pz, timeSec) {
       skyUniforms.uTime.value = timeSec || 0;
@@ -3351,8 +3593,8 @@
       starField.position.set(px, 0, pz);
       moonMesh.position.set(px + 42, 56, pz - 46);
 
-      const inDeepForest = pz < -48 ? Math.min(1, (-48 - pz) / 38) : 0;
-      scene.fog.density = 0.026 + inDeepForest * 0.008;
+      const inDeepForest = pz < -46 ? Math.min(1, (-46 - pz) / 36) : 0;
+      scene.fog.density = 0.032 + inDeepForest * 0.011;
 
       for (let i = 0; i < nightOnlyVisuals.length; i++) {
         const nv = nightOnlyVisuals[i];
@@ -7142,8 +7384,12 @@
         this.targetPos = new THREE.Vector3(-6, 0, -82);
         this.stunTimer = 0;
         this.alertStareTimer = 0;        // 4.0s motionless stare with usa_alarm.mp3 before starting to walk!
-        this.shelterWaitTimer = 0;       // 6.0s wait outside player's starting house
+        this.shelterWaitTimer = 0;       // ~7.5s prowling around player's starting house before retreating to forest
         this.waitingOutsideShelter = false;
+        this.prowlingPlayerHouse = false; // Walks slowly around player's house emitting Growling.mp3 / growling2.mp3
+        this.sensingPlayerNear = false;   // True when monster senses player nearby -> Growling.mp3 / growling2.mp3
+        this.houseOrbitAngle = 0;
+        this.houseOrbitDir = 1;
         this.stalkingAbandoned = false;  // Slowly circles abandoned house playing usa_alarm.mp3!
         this.abandonedOrbitAngle = 0;
         this.abandonedOrbitDir = 1;
@@ -7151,6 +7397,7 @@
         this.lightSwipeAlertTimer = 0;
         this.stalkerStareTimer = 0;
         this.rooflessTrapTimer = 0;
+        this.rooflessStopActive = false;
         this.leanOverAmount = 0;
         this.windowReachTimer = 0;
         this.stepAccum = 0;
@@ -7536,79 +7783,31 @@
         this.currentAnimName = 'walk';
       }
 
-      // Smooth eerie neck/horn tracking + gentle breathing + roofless lean (ZERO twitching!)
-      applyProceduralSkeletonHorror(dt, playerPos, dist) {
+      // Head & neck NEVER rotate — Siren Head cannot turn his head, so it always stays in its normal default position!
+      // Only subtle torso breathing when standing still.
+      applyProceduralSkeletonHorror(dt) {
         this.breathClock += dt;
 
-        let desiredTrackYaw = 0;
-        let desiredTrackPitch = 0;
-        const shouldListenTrack = (
-          this.state === 'pole_disguise' ||
-          this.state === 'alert_stare' ||
-          this.state === 'patrol' ||
-          this.lightSwipeAlertTimer > 0 ||
-          this.leanOverAmount > 0.05 ||
-          this.waitingOutsideShelter ||
-          this.stalkingAbandoned
-        ) && dist < 58;
+        const breathAmp = (this.state === 'pole_disguise' || this.state === 'alert_stare' || this.rooflessStopActive) ? 0.65 : 0.0;
+        if (breathAmp <= 0) return;
 
-        if (shouldListenTrack) {
-          const toPlayerYaw = Math.atan2(
-            playerPos.x - this.root.position.x,
-            playerPos.z - this.root.position.z
-          );
-          let relYaw = toPlayerYaw - this.root.rotation.y;
-          while (relYaw > Math.PI) relYaw -= Math.PI * 2;
-          while (relYaw < -Math.PI) relYaw += Math.PI * 2;
-          desiredTrackYaw = Math.max(-1.12, Math.min(1.12, relYaw));
-          const rawPitch = Math.atan2(8.4, Math.max(3.5, dist)) * (this.leanOverAmount > 0.1 ? 0.65 : 0.38);
-          desiredTrackPitch = Math.max(-0.22, Math.min(0.65, rawPitch));
-        }
-
-        const trackSpeed = (this.state === 'alert_stare' || this.lightSwipeAlertTimer > 0)
-          ? 5.2
-          : (this.state === 'pole_disguise' ? 1.85 : 3.0);
-        this.trackYaw += (desiredTrackYaw - this.trackYaw) * Math.min(1, dt * trackSpeed);
-        this.trackPitch += (desiredTrackPitch - this.trackPitch) * Math.min(1, dt * trackSpeed);
-
-        const breathAmp = (this.state === 'pole_disguise' || this.state === 'alert_stare') ? 0.9 : 0.3;
-        const breathX = Math.sin(this.breathClock * 0.85) * 0.022 * breathAmp;
-        const breathZ = Math.cos(this.breathClock * 0.62) * 0.016 * breathAmp;
-        const leanPitch = this.leanOverAmount * 0.62;
+        const breathX = Math.sin(this.breathClock * 0.85) * 0.018 * breathAmp;
+        const breathZ = Math.cos(this.breathClock * 0.62) * 0.012 * breathAmp;
 
         if (this.isFBX) {
-          const { spine, neck, head } = this.bones;
-
+          const { spine } = this.bones;
           if (spine) {
-            this._tmpEuler.set(breathX + leanPitch, this.trackYaw * 0.24, breathZ, 'YXZ');
+            this._tmpEuler.set(breathX, 0, breathZ, 'YXZ');
             this._tmpQuat.setFromEuler(this._tmpEuler);
             spine.quaternion.multiply(this._tmpQuat);
           }
-
-          if (neck && head) {
-            this._tmpEuler.set(this.trackPitch * 0.55, this.trackYaw * 0.65, 0, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            neck.quaternion.multiply(this._tmpQuat);
-
-            this._tmpEuler.set(this.trackPitch * 0.45, this.trackYaw * 0.35, 0, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            head.quaternion.multiply(this._tmpQuat);
-          } else if (neck || head) {
-            const targetBone = neck || head;
-            this._tmpEuler.set(this.trackPitch, this.trackYaw, 0, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            targetBone.quaternion.multiply(this._tmpQuat);
-          }
+          // Neck and Head bones are intentionally NEVER rotated — always straight/normal!
         } else if (this.proceduralParts) {
-          this.proceduralParts.headGroup.rotation.set(
-            this.trackPitch + breathX,
-            this.trackYaw,
-            breathZ
-          );
+          this.proceduralParts.headGroup.rotation.set(0, 0, 0);
         }
       }
 
-      pickForestAmbushSpot() {
+            pickForestAmbushSpot() {
         const forestSpots = this.poleAmbushSpots.filter((s) => s.zone === 'forest');
         return forestSpots[(Math.random() * forestSpots.length) | 0] || this.poleAmbushSpots[this.poleAmbushSpots.length - 1];
       }
@@ -7646,8 +7845,11 @@
         this.targetPos.set(playerPos.x, 0, playerPos.z);
         this.shelterWaitTimer = 0;
         this.waitingOutsideShelter = false;
+        this.prowlingPlayerHouse = false;
+        this.sensingPlayerNear = false;
         this.stalkingAbandoned = false;
         this.rooflessTrapTimer = 0;
+        this.rooflessStopActive = false;
         this.windowReachTimer = 0;
         this.enterSlimPolePose();
 
@@ -7657,6 +7859,8 @@
           walk_noise: 'ОН УСЛЫШАЛ ШАГИ! ОН ПОВЕРНУЛСЯ К ТЕБЕ — УХОДИ!!',
           proximity: 'СЛИШКОМ БЛИЗКО! ОН ПРОСНУЛСЯ И СМОТРИТ НА ТЕБЯ — БЕГИ!!'
         };
+        audio.playDreadSting();
+        gameState.illusionFlashTimer = 0.14;
         showSubtitle(warnMap[reason] || warnMap.light, 4200, true);
       }
 
@@ -7670,11 +7874,14 @@
         this.alertStareTimer = 0;
         this.shelterWaitTimer = 0;
         this.waitingOutsideShelter = false;
+        this.prowlingPlayerHouse = false;
+        this.sensingPlayerNear = false;
         this.stalkingAbandoned = false;
         this.lightExposureTimer = 0;
         this.lightSwipeAlertTimer = 0;
         this.stalkerStareTimer = 0;
         this.rooflessTrapTimer = 0;
+        this.rooflessStopActive = false;
         this.windowReachTimer = 0;
         this.leanOverAmount = 0;
         this.enterSlimPolePose();
@@ -7695,6 +7902,8 @@
         this.state = 'stunned';
         this.stunTimer = duration;
         this.waitingOutsideShelter = false;
+        this.prowlingPlayerHouse = false;
+        this.sensingPlayerNear = false;
         this.stalkingAbandoned = false;
         this.leanOverAmount = 0;
         this.enterSlimPolePose();
@@ -7705,11 +7914,14 @@
         this.alertStareTimer = 0;
         this.shelterWaitTimer = 0;
         this.waitingOutsideShelter = false;
+        this.prowlingPlayerHouse = false;
+        this.sensingPlayerNear = false;
         this.stalkingAbandoned = false;
         this.lightExposureTimer = 0;
         this.lightSwipeAlertTimer = 0;
         this.stalkerStareTimer = 0;
         this.rooflessTrapTimer = 0;
+        this.rooflessStopActive = false;
         this.windowReachTimer = 0;
         this.leanOverAmount = 0;
         this.stepAccum = 0;
@@ -7823,7 +8035,9 @@
         // 2) NIGHT SLIM POLE DISGUISE
         if (this.state === 'pole_disguise') {
           this.waitingOutsideShelter = false;
+          this.prowlingPlayerHouse = false;
           this.stalkingAbandoned = false;
+          this.sensingPlayerNear = (dist < 24 && !inStartingHouse) || (dist < 18 && inStartingHouse) || this.lightSwipeAlertTimer > 0;
           this.leanOverAmount += (0 - this.leanOverAmount) * Math.min(1, dt * 6);
           this.enterSlimPolePose();
 
@@ -7861,7 +8075,7 @@
             this.beginAlertStare(detectedBy, playerPos);
           }
 
-          this.applyProceduralSkeletonHorror(dt, playerPos, dist);
+          this.applyProceduralSkeletonHorror(dt);
           return dist;
         }
 
@@ -7878,7 +8092,7 @@
           while (diff < -Math.PI) diff += Math.PI * 2;
           this.root.rotation.y += diff * Math.min(1, dt * 3.8);
 
-          this.applyProceduralSkeletonHorror(dt, playerPos, dist);
+          this.applyProceduralSkeletonHorror(dt);
 
           this.alertStareTimer -= dt;
           if (this.alertStareTimer <= 0) {
@@ -7899,31 +8113,50 @@
         // 4) ACTIVE CHASE / ABANDONED HOUSE SIEGE / STARTING HOUSE SHELTER
         let wantLeanOver = 0;
         this.waitingOutsideShelter = false;
+        this.prowlingPlayerHouse = false;
+        this.sensingPlayerNear = false;
         this.stalkingAbandoned = false;
 
         if (this.state === 'chase') {
-          // ---- CASE A: ROOFLESS FLOOR 2 BREACH IN ABANDONED HOUSE (DEATH TRAP!) ----
+          // ---- CASE A: ROOFLESS FLOOR 2 OF ABANDONED HOUSE ----
+          // Siren Head walks up to the abandoned house, STOPS DEAD STILL in chilling silence, then blasts a terrifying usa_alarm.mp3 jumpscare!
           if (inRooflessRuins) {
             this.targetPos.set(playerPos.x, 0, playerPos.z);
             this.shelterWaitTimer = 0;
             this.windowReachTimer = 0;
-            if (dist < 8.5) {
-              wantLeanOver = 1.0;
+            if (dist < 10.5) {
+              this.rooflessStopActive = true;
+              this.enterSlimPolePose();
+
+              // Whole body turns toward the roofless house while standing dead still (head stays normal!)
+              const lookYaw = Math.atan2(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
+              let diff = lookYaw - this.root.rotation.y;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              this.root.rotation.y += diff * Math.min(1, dt * 4.5);
+
               if (this.rooflessTrapTimer === 0) {
-                showSubtitle('ПРОЛОМ В КРЫШЕ!! ОН НАКЛОНЯЕТСЯ СВЕРХУ!!', 2600, true);
+                showSubtitle('ОН ОСТАНОВИЛСЯ ПРЯМО У ПРОЛОМА КРЫШИ...', 2200, true);
               }
               this.rooflessTrapTimer += dt;
-              if (this.rooflessTrapTimer >= 0.9 && !gameState.ended) {
+              this.applyProceduralSkeletonHorror(dt);
+
+              if (this.rooflessTrapTimer >= 1.35 && !gameState.ended) {
+                this.rooflessStopActive = false;
                 triggerJumpscare('roofless');
-                return dist;
               }
+              return dist;
             } else {
+              this.rooflessStopActive = false;
               this.rooflessTrapTimer = Math.max(0, this.rooflessTrapTimer - dt);
             }
+          } else {
+            this.rooflessStopActive = false;
           }
           // ---- CASE B: PLAYER HIDING INSIDE THE DEEP-FOREST ABANDONED HOUSE (SLOW SIEGE + USA_ALARM + MADNESS!) ----
           else if (inAbandonedIntact) {
             this.rooflessTrapTimer = 0;
+        this.rooflessStopActive = false;
             this.shelterWaitTimer = 0;
 
             // Standing in front of open doorway or shining flashlight at broken window -> arm reach risk!
@@ -7969,6 +8202,7 @@
           else if (inStartingHouse) {
             this.targetPos.set(playerPos.x, 0, playerPos.z);
             this.rooflessTrapTimer = 0;
+        this.rooflessStopActive = false;
 
             const exposedAtOpenDoor = nearOpenDoorway && !doorClosed;
             const provokingAtWindow = nearUnboardedWindow && flashlightOn && (beamOnSirens || dist < 11);
@@ -7995,18 +8229,37 @@
               this.windowReachTimer = Math.max(0, this.windowReachTimer - dt * 1.6);
               const safeInsideShelter = (doorClosed && !provokingAtWindow) || (inDeepSafeZone && !flashlightOn);
               if (safeInsideShelter) {
-                this.waitingOutsideShelter = dist < 16;
+                this.waitingOutsideShelter = dist < 18;
+                this.prowlingPlayerHouse = dist < 18;
+
+                // Slowly prowl/walk around the player's house (x=0, z=6) while growling!
+                const hx = 0, hz = 6, hrx = 5.6, hrz = 6.0;
+                const curAng = Math.atan2((this.root.position.z - hz) / hrz, (this.root.position.x - hx) / hrx);
+                if (Math.abs(this.houseOrbitAngle - curAng) > 1.2) {
+                  this.houseOrbitAngle = curAng;
+                }
+                this.houseOrbitAngle += dt * 0.28 * this.houseOrbitDir;
+                const leadAng = this.houseOrbitAngle + 0.42 * this.houseOrbitDir;
+                this.targetPos.set(
+                  hx + Math.cos(leadAng) * hrx,
+                  0,
+                  hz + Math.sin(leadAng) * hrz
+                );
+
                 this.shelterWaitTimer += dt;
-                if (this.shelterWaitTimer >= 6.0) {
+                if (this.shelterWaitTimer >= 7.5) {
                   this.shelterWaitTimer = 0;
                   this.waitingOutsideShelter = false;
+                  this.prowlingPlayerHouse = false;
+                  this.houseOrbitDir = -this.houseOrbitDir;
                   const forestSpot = this.pickForestAmbushSpot();
                   this.pendingSpot = forestSpot;
                   this.state = 'patrol';
                   this.targetPos.set(forestSpot.x, 0, forestSpot.z);
-                  showSubtitle('Радиопомехи за стеной стихают... Он потерял интерес и уходит обратно в лес.', 4600);
+                  showSubtitle('Рычание за стеной стихает... Он потерял интерес и уходит обратно в лес.', 4600);
                 }
               } else {
+                this.prowlingPlayerHouse = false;
                 this.shelterWaitTimer = Math.max(0, this.shelterWaitTimer - dt);
               }
             }
@@ -8015,11 +8268,13 @@
           else {
             this.targetPos.set(playerPos.x, 0, playerPos.z);
             this.rooflessTrapTimer = 0;
+        this.rooflessStopActive = false;
             this.windowReachTimer = 0;
             this.shelterWaitTimer = Math.max(0, this.shelterWaitTimer - dt * 1.5);
           }
         } else if (this.state === 'patrol') {
           this.rooflessTrapTimer = 0;
+        this.rooflessStopActive = false;
           this.windowReachTimer = 0;
           const patrolTrigger = evaluateCanonicalDetection();
           if (patrolTrigger) {
@@ -8044,17 +8299,26 @@
           }
           this.state = 'pole_disguise';
           this.enterSlimPolePose();
-          this.applyProceduralSkeletonHorror(dt, playerPos, dist);
+          this.applyProceduralSkeletonHorror(dt);
           return dist;
         }
+
+        // Sense player nearby during active patrol or close chase (< 25m) -> Growling.mp3 & growling2.mp3!
+        this.sensingPlayerNear = !this.stalkingAbandoned && (
+          this.prowlingPlayerHouse ||
+          (dist < 25 && (this.state === 'chase' || this.state === 'patrol'))
+        );
 
         // Movement speed & animation rate
         let speed = 1.85;
         let animRate = 0.82;
         if (this.stalkingAbandoned) {
-          // Very, very slow eerie stalking walk around the abandoned house!
           speed = 0.95;
           animRate = 0.48;
+        } else if (this.prowlingPlayerHouse) {
+          // Slow heavy stalking around player's house while growling!
+          speed = 1.35;
+          animRate = 0.62;
         } else if (this.state === 'chase') {
           this.chaseClock += dt;
           const erraticWave = 1.04 + 0.12 * Math.sin(this.chaseClock * 2.6) + 0.05 * Math.sin(this.chaseClock * 6.4);
@@ -8062,7 +8326,7 @@
           speed = 3.25 * animRate;
         }
 
-        const stopDist = (!this.stalkingAbandoned && this.state === 'chase' && (inStartingHouse || inRooflessRuins)) ? 5.2 : 0.85;
+        const stopDist = (!this.stalkingAbandoned && !this.prowlingPlayerHouse && this.state === 'chase' && (inStartingHouse || inRooflessRuins)) ? 5.2 : 0.85;
 
         if (distToTarget > stopDist && wantLeanOver < 0.5) {
           const invD = 1 / distToTarget;
@@ -8110,7 +8374,7 @@
           this.playContinuousWalk(wantLeanOver > 0.2 ? 0.08 : 0.22);
         }
 
-        this.applyProceduralSkeletonHorror(dt, playerPos, dist);
+        this.applyProceduralSkeletonHorror(dt);
 
         // Open-air catch
         if (!onRadioTowerDeck && !inStartingHouse && !inAbandonedIntact && !inRooflessRuins && this.state === 'chase' && dist < 2.65 && !gameState.ended) {
@@ -8138,6 +8402,7 @@
       jammerActive: false,
       tunerOpen: false,
       climbing: null,
+      jumpscare: null,
       flashlightOn: true,
       crouching: false,
       sprinting: false,
@@ -8542,6 +8807,11 @@
       gameState.jammerActive = false;
       gameState.tunerOpen = false;
       gameState.climbing = null;
+      gameState.jumpscare = null;
+      jumpscareLight.intensity = 0;
+      const jsFlashEl = document.getElementById('jumpscare-flash');
+      if (jsFlashEl) jsFlashEl.style.opacity = '0';
+      audio.stopJumpscareAudio();
       if (tunerModal) tunerModal.classList.remove('show');
       gameState.flashlightOn = true;
       gameState.crouching = false;
@@ -8551,7 +8821,7 @@
       gameState.stepShakeAmp = 0;
       gameState.stepShakeTimer = 0;
       gameState.illusionFlashTimer = 0;
-      gameState.hallucinationTimer = 45 + Math.random() * 25; // 45-70s
+      gameState.hallucinationTimer = 28 + Math.random() * 22; // 28-50s
       gameState.flashFlickerTimer = 0.6;
       gameState.flashBlackoutTimer = 0;
       gameState.flashFlickerMult = 1.0;
@@ -8644,37 +8914,60 @@
     }
 
     // ==================== ENDINGS & JUMPSCARE ====================
+    const jumpscareFlashEl = document.getElementById('jumpscare-flash');
     const jumpscareLookPos = new THREE.Vector3();
+
     function triggerJumpscare(cause = 'open') {
+      if (gameState.ended) return;
       gameState.ended = true;
       gameState.running = false;
       hudEl.classList.remove('visible');
       phoneModal.classList.remove('show');
-      audio.playJumpscare();
+      if (tunerModal) tunerModal.classList.remove('show');
+      subtitleBox.classList.remove('show');
 
-      jumpscareLookPos.copy(sirenHead.root.position);
-      jumpscareLookPos.y = cause === 'roofless' ? 7.2 : 9.8;
-      camera.lookAt(jumpscareLookPos);
-      dangerOverlay.style.opacity = '0.95';
-      staticOverlay.style.opacity = '0.35';
+      // Roofless abandoned-house jumpscare blasts sounds/usa_alarm.mp3!
+      const useUsaAlarm = (cause === 'roofless');
+      audio.playJumpscare(useUsaAlarm);
 
       const deathTexts = {
-        roofless: 'Заброшка оказалась смертельной ловушкой: без крыши четырёхметровые стены для 12-метрового монстра — просто открытая коробка. Сиреноголовый наклонился сверху и схватил тебя. Укрывайся под целой частью крыши или беги в свой дом!',
-        window_reach: 'Длинные костлявые руки Сиреноголового достают на пять метров! Ты стоял слишком близко к окну или открытой двери. В следующий раз закрой дверь, отойди вглубь комнаты (дальше 3 метров от окон) и выключи фонарик.',
+        roofless: 'Заброшка оказалась смертельной ловушкой: Сиреноголовый остановился прямо у пролома крыши, и в следующий миг оглушительная сирена разорвала тишину, а его рупоры нависли прямо над тобой. Укрывайся под целой частью крыши или в своём доме!',
+        window_reach: 'Длинные костлявые руки Сиреноголового достают на пять метров! Ты стоял слишком близко к окну или открытой двери. В следующий раз закрой дверь, отойди вглубь комнаты и выключи фонарик.',
         open: 'Оглушительный рёв двух металлических рупоров разорвал ночную тишину. Совет: не держи свет фонаря на его рупорах, не бегай ближе 35 м и не подходи к «столбам» ближе 11 м — при погоне беги в свой дом и закрой дверь!'
       };
 
-      setTimeout(() => {
-        triggerEnding(
-          'ЗАПИСЬ ПРЕРВАНА • КОНЦОВКА 3',
-          'ВЫ ПОГИБЛИ',
-          deathTexts[cause] || deathTexts.open,
-          true
-        );
-      }, 1150);
+      // Place Siren Head right in front of the player's camera so his rusted sirens lunge straight into the lens!
+      const px = playerHolder.position.x;
+      const py = playerHolder.position.y + camHeight;
+      const pz = playerHolder.position.z;
+
+      const fx = -Math.sin(playerYaw);
+      const fz = -Math.cos(playerYaw);
+      const startDist = 3.6;
+      const endDist = 1.48;
+
+      sirenHead.root.visible = true;
+      sirenHead.enterSlimPolePose(); // Head stays in normal default orientation!
+      sirenHead.root.position.set(px + fx * startDist, py - 9.45, pz + fz * startDist);
+      sirenHead.root.rotation.set(0, Math.atan2(-fx, -fz), 0);
+
+      flashlight.visible = true;
+      flashlight.intensity = 9.0;
+      jumpscareLight.intensity = 16.0;
+
+      gameState.jumpscare = {
+        cause,
+        t: 0,
+        duration: 1.55,
+        px, py, pz,
+        fx, fz,
+        startDist,
+        endDist,
+        deathText: deathTexts[cause] || deathTexts.open
+      };
     }
 
-    function triggerEnding(tag, title, desc, isDeath = false) {
+        function triggerEnding(tag, title, desc, isDeath = false) {
       gameState.ended = true;
       gameState.running = false;
       hudEl.classList.remove('visible');
@@ -8692,6 +8985,9 @@
       endingScreen.classList.remove('show');
       dangerOverlay.style.opacity = '0';
       staticOverlay.style.opacity = '0';
+      if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
+      if (container) container.style.filter = '';
+      jumpscareLight.intensity = 0;
       enforceFullscreenAndLandscape();
       startGamePlay();
     });
@@ -9583,7 +9879,7 @@
               nextStealth = 'ЗАКРОЙ ДВЕРЬ ИЛИ ВГЛУБЬ!';
               nextStealthCls = 'stealth-badge danger';
             } else {
-              const secLeft = Math.max(1, Math.ceil(6.0 - sirenHead.shelterWaitTimer));
+              const secLeft = Math.max(1, Math.ceil(7.5 - sirenHead.shelterWaitTimer));
               nextStealth = `В УКРЫТИИ (${secLeft}с...)`;
               nextStealthCls = 'stealth-badge hidden-bush';
             }
@@ -9713,13 +10009,17 @@
         if (currentDayFactor < 0.45 && sirenHead.state !== 'chase') {
           gameState.hallucinationTimer -= dt;
           if (gameState.hallucinationTimer <= 0) {
-            gameState.hallucinationTimer = 45 + Math.random() * 25; // Next in 45..70s
+            gameState.hallucinationTimer = 28 + Math.random() * 22; // Next in 28..50s
             audio.playBehindHallucination(curPx, curPy, curPz, playerYaw);
           }
         }
 
         // Update THREE.Audio (night_forest_sounds, walk_on_grass, heartbeat, drawing static)
         // and THREE.PositionalAudio on Siren Head (broken_radio, broken_radio2, usa_alarm, sirenhead)
+        const forestDread = curPz < -46 ? Math.min(0.45, (-46 - curPz) / 90) : 0;
+        const proxDread = sirenDist < 42 ? Math.pow(1 - sirenDist / 42, 1.5) : 0;
+        const totalDread = Math.min(1.0, Math.max(forestDread, proxDread, gameState.madness, sirenHead.rooflessStopActive ? 1.0 : 0));
+
         audio.updateEnvironmentAndPlayer(
           dt,
           moving && !isPlayerStunned,
@@ -9728,15 +10028,19 @@
           gameState.crouching,
           Math.min(sirenDist, gameState.madness > 0.2 ? (20 * (1 - gameState.madness)) : sirenDist),
           currentDayFactor,
-          false
+          false,
+          totalDread,
+          sirenHead.rooflessStopActive
         );
         audio.updateMonsterAudio(
           dt,
           sirenHead.state,
           sirenHead.ambushZone,
           gameState.jammerActive,
-          sirenHead.waitingOutsideShelter,
-          sirenHead.stalkingAbandoned
+          sirenHead.prowlingPlayerHouse || sirenHead.waitingOutsideShelter,
+          sirenHead.stalkingAbandoned,
+          sirenHead.rooflessStopActive,
+          sirenHead.sensingPlayerNear
         );
 
         interactTimer += dt;
@@ -9792,9 +10096,17 @@
         audio.updateEnvironmentAndPlayer(dt, false, false, false, false, 999, currentDayFactor, true);
       }
 
+      // Menu music (sounds/scary_music.mp3): plays in loading/title/intro/ending (0.50) & pause menu (0.30), silent in gameplay & jumpscare
+      const isJumpscaring = !!gameState.jumpscare;
+      const inFullMenu = !gameState.running && !isJumpscaring;
+      const menuMusicTarget = isJumpscaring ? 0 : (inFullMenu ? 0.50 : (gameState.paused ? 0.30 : 0));
+      audio.updateMenuMusic(dt, menuMusicTarget);
+
       // Update Day-Night visuals, nearest pooled lights, dynamic fir culling & abandoned interior culling
       updateNightAtmosphere(playerHolder.position.x, playerHolder.position.z, t);
-      updatePooledLights(t, playerHolder.position.x, playerHolder.position.z, currentNightLevel);
+      const gridDist = Math.hypot(playerHolder.position.x - sirenHead.root.position.x, playerHolder.position.z - sirenHead.root.position.z);
+      const gridFlicker = (gridDist < 38 && Math.sin(t * 23) * Math.sin(t * 9.7) > 0.72) ? 0.25 : 1.0;
+      updatePooledLights(t, playerHolder.position.x, playerHolder.position.z, currentNightLevel * gridFlicker);
       updateVisibleFirTrees(playerHolder.position.x, playerHolder.position.z, playerYaw, false);
       updateVisibleVegetation(playerHolder.position.x, playerHolder.position.z, playerYaw, false);
 
@@ -9830,6 +10142,85 @@
           const sDist = sirenHead.root.visible ? Math.hypot(playerHolder.position.x - sirenHead.root.position.x, playerHolder.position.z - sirenHead.root.position.z) : 999;
           const rDist = Math.hypot(playerHolder.position.x - RADIO_POS.x, playerHolder.position.z - RADIO_POS.z);
           drawRadar(t, sDist, rDist);
+        }
+      }
+
+      // ==================== REAL-TIME 3x SCARIER ANIMATED 3D JUMPSCARE ====================
+      if (gameState.jumpscare) {
+        const js = gameState.jumpscare;
+        js.t += dt;
+        const u = Math.min(1, js.t / js.duration);
+
+        // Violent lunge straight into the player's camera lens!
+        const lungeEase = 1 - Math.pow(1 - Math.min(1, u * 2.1), 3);
+        const curD = js.startDist + (js.endDist - js.startDist) * lungeEase;
+        const jitterX = (Math.random() - 0.5) * 0.26;
+        const jitterY = (Math.random() - 0.5) * 0.24;
+
+        sirenHead.root.position.set(
+          js.px + js.fx * curD + jitterX,
+          js.py - 9.48 + jitterY,
+          js.pz + js.fz * curD
+        );
+        sirenHead.root.rotation.set(0, Math.atan2(-js.fx, -js.fz), (Math.random() - 0.5) * 0.14);
+
+        jumpscareLookPos.set(
+          sirenHead.root.position.x + (Math.random() - 0.5) * 0.22,
+          js.py + 0.35 + (Math.random() - 0.5) * 0.22,
+          sirenHead.root.position.z + (Math.random() - 0.5) * 0.22
+        );
+        camera.lookAt(jumpscareLookPos);
+        camera.rotation.z += (Math.random() - 0.5) * 0.34;
+
+        const targetJsFov = 72 - 30 * lungeEase + Math.sin(js.t * 48) * 3.5;
+        camera.fov = targetJsFov;
+        camera.updateProjectionMatrix();
+
+        // Brutal crimson / sickly white horror strobe illumination right on his sirens!
+        const strobePhase = Math.floor(js.t * 28) % 4;
+        if (strobePhase === 0) {
+          jumpscareLight.color.setHex(0xff1810);
+          jumpscareLight.intensity = 22.0;
+          container.style.filter = 'contrast(2.1) saturate(1.8)';
+          if (jumpscareFlashEl) { jumpscareFlashEl.style.backgroundColor = '#8a0a0a'; jumpscareFlashEl.style.opacity = '0.32'; }
+        } else if (strobePhase === 1) {
+          jumpscareLight.color.setHex(0xffe8d6);
+          jumpscareLight.intensity = 18.0;
+          container.style.filter = 'contrast(2.6) brightness(1.35) invert(0.15)';
+          if (jumpscareFlashEl) { jumpscareFlashEl.style.opacity = '0'; }
+        } else if (strobePhase === 2) {
+          jumpscareLight.intensity = 1.5;
+          container.style.filter = 'contrast(1.8) brightness(0.35)';
+          if (jumpscareFlashEl) { jumpscareFlashEl.style.backgroundColor = '#000'; jumpscareFlashEl.style.opacity = '0.68'; }
+        } else {
+          jumpscareLight.color.setHex(0xd91c14);
+          jumpscareLight.intensity = 20.0;
+          container.style.filter = 'contrast(2.3) saturate(0.3)';
+          if (jumpscareFlashEl) { jumpscareFlashEl.style.opacity = '0.12'; }
+        }
+
+        dangerOverlay.style.opacity = '0.92';
+        staticOverlay.style.opacity = '0.42';
+        staticOverlay.style.backgroundPosition = `${(Math.random() * 160) | 0}px ${(Math.random() * 160) | 0}px`;
+        if (vhsScanlinesEl) {
+          vhsScanlinesEl.style.opacity = '1.0';
+          vhsScanlinesEl.style.backgroundPositionY = `${(Math.random() * 6) | 0}px`;
+        }
+
+        if (u >= 1.0) {
+          const textOut = js.deathText;
+          gameState.jumpscare = null;
+          jumpscareLight.intensity = 0;
+          container.style.filter = '';
+          if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
+          camera.fov = BASE_FOV;
+          camera.updateProjectionMatrix();
+          triggerEnding(
+            'ЗАПИСЬ ПРЕРВАНА • КОНЦОВКА 3',
+            'ВЫ ПОГИБЛИ',
+            textOut,
+            true
+          );
         }
       }
 

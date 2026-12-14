@@ -9217,20 +9217,20 @@
       }
     }
 
-    // Create ultra-matte mummified body material:
-    // - Roughness 0.96 (0.9-1.0), Metalness 0.0 (zero plastic shine)
-    // - Bumpy cracked bark/flesh normal detail
-    // - Mud & moss gradient on lower shins/feet
-    // - Suppresses direct flashlight glare so he ALWAYS looms as a dark silhouette against fog/sky!
+    // Create 100% dead-matte mummified body material:
+    // - Roughness = 1.0, Metalness = 0.0, envMapIntensity = 0.0, directSpecular = 0, indirectSpecular = 0
+    //   (GUARANTEED ZERO shine, ZERO silver rim glare, ZERO plastic look from ANY angle!)
+    // - Bumpy cracked bark/flesh normal detail + dark crevice contrast + mud/moss on lower legs
+    // - Suppresses head-on flashlight glare so he looms as a giant matte black silhouette!
     function createSirenBodyMaterial(mapTex) {
       const mat = new THREE.MeshStandardMaterial({
         map: mapTex || null,
-        color: mapTex ? 0x5c4f47 : 0x261e1a,
+        color: mapTex ? 0x52463e : 0x221b17,
         bumpMap: texSirenSkinBump,
         bumpScale: 0.16,
-        roughness: 0.96,
+        roughness: 1.0,
         metalness: 0.0,
-        envMapIntensity: 0.08
+        envMapIntensity: 0.0
       });
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uJumpscare = sirenShaderUniforms.uJumpscare;
@@ -9264,38 +9264,37 @@
             '#include <map_fragment>',
             `#include <map_fragment>
             // Deep crevice contrast (ribs & joints nearly black)
-            diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.001)), vec3(1.32)) * 0.72;
+            diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.001)), vec3(1.38)) * 0.66;
             // Lower-leg & foot mud + forest moss gradient (0.0m .. 2.9m above ground)
             float mudGrad = 1.0 - smoothstep(0.30, 2.90, vSirenH);
             float mossNoise = clamp(sin(vSirenXZ.x * 5.2 + vSirenH * 4.1) * cos(vSirenXZ.y * 5.2 - vSirenH * 3.4) * 0.5 + 0.5, 0.0, 1.0);
-            vec3 mudCol = mix(vec3(0.025, 0.020, 0.015), vec3(0.026, 0.048, 0.020), mossNoise * 0.65);
+            vec3 mudCol = mix(vec3(0.022, 0.018, 0.014), vec3(0.024, 0.044, 0.018), mossNoise * 0.65);
             diffuseColor.rgb = mix(diffuseColor.rgb, mudCol, mudGrad * 0.88);`
           )
           .replace(
             '#include <lights_fragment_end>',
             `#include <lights_fragment_end>
-            // Never light up his body brightly head-on with the flashlight -> terrifying black silhouette in fog!
+            // Strictly 100% matte body: zero specular sheen, zero rim reflection, dark silhouette in flashlight!
+            reflectedLight.directSpecular = vec3(0.0);
+            reflectedLight.indirectSpecular = vec3(0.0);
             reflectedLight.directDiffuse *= mix(0.07, 1.0, uJumpscare);
-            reflectedLight.directSpecular *= mix(0.0, 0.12, uJumpscare);
-            reflectedLight.indirectDiffuse *= mix(0.32, 0.85, uJumpscare);
-            reflectedLight.indirectSpecular *= 0.05;`
+            reflectedLight.indirectDiffuse *= mix(0.28, 0.85, uJumpscare);`
           );
       };
       return mat;
     }
 
-    // Create separate rusted metallic material for the double sirens/megaphones:
-    // - Slightly lighter than the body, Metalness ~0.72, rust drips, faint eerie metallic glint in the dark!
+    // Separate weathered rusted iron material ONLY for the double sirens/megaphones (subtle glint, NO bright white glare!)
     function createSirenMetalMaterial(mapTex) {
       const mat = new THREE.MeshStandardMaterial({
         map: mapTex || texSirenRust,
-        color: mapTex ? 0x8a8278 : 0x766e66,
+        color: mapTex ? 0x615952 : 0x544d47,
         roughnessMap: texSirenRustRough,
-        roughness: 0.52,
-        metalness: 0.72,
+        roughness: 0.72,
+        metalness: 0.65,
         bumpMap: texSirenRust,
         bumpScale: 0.06,
-        envMapIntensity: 1.55
+        envMapIntensity: 0.32
       });
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uJumpscare = sirenShaderUniforms.uJumpscare;
@@ -9308,22 +9307,24 @@
           .replace(
             '#include <lights_fragment_end>',
             `#include <lights_fragment_end>
-            // Keep metal horns subtle in flashlight beam while preserving faint moonlight/sky metallic glint!
-            reflectedLight.directDiffuse *= mix(0.16, 1.0, uJumpscare);
-            reflectedLight.directSpecular *= mix(0.36, 1.0, uJumpscare);
-            reflectedLight.indirectDiffuse *= mix(0.45, 0.90, uJumpscare);`
+            // Subtle dull rusted metal sheen on sirens only — never blinding silver/white!
+            reflectedLight.directDiffuse *= mix(0.14, 1.0, uJumpscare);
+            reflectedLight.directSpecular *= mix(0.18, 0.75, uJumpscare);
+            reflectedLight.indirectDiffuse *= mix(0.32, 0.85, uJumpscare);
+            reflectedLight.indirectSpecular *= mix(0.18, 0.45, uJumpscare);`
           );
       };
       return mat;
     }
 
     const sirenWireMat = new THREE.MeshStandardMaterial({
-      color: 0x090a0c,
-      roughness: 0.88,
-      metalness: 0.12
+      color: 0x08090b,
+      roughness: 1.0,
+      metalness: 0.0,
+      envMapIntensity: 0.0
     });
 
-    class SirenHeadEntity {
+        class SirenHeadEntity {
       constructor() {
         this.root = new THREE.Group();
         this.root.position.set(0.35, 0, -15.35);
@@ -9556,11 +9557,16 @@
           leftForeArm: null, rightForeArm: null,
           fingers: []
         };
+        this.walkAnimatedBoneNames = new Set();
         const seenBones = new Set();
 
         const inspectBone = (obj) => {
           if (!obj || !obj.name || seenBones.has(obj)) return;
           seenBones.add(obj);
+          // Store clean rest quaternion so procedural offsets NEVER accumulate on non-animated bones!
+          if (!obj.userData.restQuat) {
+            obj.userData.restQuat = obj.quaternion.clone();
+          }
           const n = obj.name.toLowerCase();
 
           if (n.includes('spine2')) this.bones.spine2 = obj;
@@ -9586,7 +9592,7 @@
             else if (isR && !this.bones.rightArm) this.bones.rightArm = obj;
           }
 
-          if (/finger|thumb|index|middle|ring|pinky|hand/.test(n) && !/end/.test(n)) {
+          if (/finger|thumb|index|middle|ring|pinky/.test(n) && !/end/.test(n)) {
             this.bones.fingers.push(obj);
           }
         };
@@ -9603,7 +9609,7 @@
         if (!this.bones.spine) this.bones.spine = this.bones.spine1 || this.bones.spine2;
       }
 
-      // Gently bend left & right siren horns asymmetrically in local mesh geometry (left up, right sideways)
+      // Gently bend left & right siren horns asymmetrically along whichever horizontal axis holds the megaphones
       applyCrookedSirenDeform(mesh, modelTotalHeight, modelMinY, modelScale) {
         const geo = mesh.geometry;
         if (!geo || !geo.attributes || !geo.attributes.position) return;
@@ -9612,12 +9618,27 @@
         const bb = geo.boundingBox;
         if (!bb) return;
 
-        // Convert world height threshold (top 22% of 12m body -> above ~9.2m) into mesh local space
         const invSc = 1 / (modelScale || 1);
         const yThresh = modelMinY + (modelTotalHeight * 0.78) * invSc;
         const cx = (bb.min.x + bb.max.x) * 0.5;
         const cz = (bb.min.z + bb.max.z) * 0.5;
-        const halfSpanX = Math.max(0.001, (bb.max.x - bb.min.x) * 0.5);
+
+        // Detect whether horns spread along local X or local Z (FBX faces -X, so horns typically spread along Z!)
+        let minHX = Infinity, maxHX = -Infinity, minHZ = Infinity, maxHZ = -Infinity;
+        for (let i = 0; i < pos.count; i++) {
+          const vy = pos.getY(i);
+          if (vy < yThresh) continue;
+          const vx = pos.getX(i), vz = pos.getZ(i);
+          if (vx < minHX) minHX = vx;
+          if (vx > maxHX) maxHX = vx;
+          if (vz < minHZ) minHZ = vz;
+          if (vz > maxHZ) maxHZ = vz;
+        }
+        if (!isFinite(minHX)) return;
+        const spanX = maxHX - minHX;
+        const spanZ = maxHZ - minHZ;
+        const hornsAlongZ = spanZ >= spanX;
+        const halfSpan = Math.max(0.001, (hornsAlongZ ? spanZ : spanX) * 0.5);
 
         let modified = false;
         for (let i = 0; i < pos.count; i++) {
@@ -9628,20 +9649,25 @@
 
           const rx = vx - cx;
           const rz = vz - cz;
-          const sideT = Math.min(1, Math.max(0, (Math.abs(rx) / halfSpanX - 0.14) / 0.42));
+          const lateral = hornsAlongZ ? rz : rx;
+          const sideT = Math.min(1, Math.max(0, (Math.abs(lateral) / halfSpan - 0.14) / 0.42));
           if (sideT <= 0.001) continue;
 
-          if (rx < 0) {
-            // Left siren: tilt slightly UP (+11 deg around Z)
+          if (lateral > 0) {
+            // One siren: tilt slightly UP (+11 deg)
             const ang = 0.19 * sideT;
             const c = Math.cos(ang), s = Math.sin(ang);
             const ry = vy - yThresh;
-            pos.setXYZ(i, cx + rx * c - ry * s, yThresh + rx * s + ry * c, vz);
+            if (hornsAlongZ) {
+              pos.setXYZ(i, vx, yThresh + rz * s + ry * c, cz + rz * c - ry * s);
+            } else {
+              pos.setXYZ(i, cx + rx * c - ry * s, yThresh + rx * s + ry * c, vz);
+            }
           } else {
-            // Right siren: twist slightly SIDEWAYS (+15 deg around Y) & droop slightly (-5 deg)
-            const angY = -0.26 * sideT;
+            // Other siren: twist slightly sideways (+14 deg around Y) & droop slightly
+            const angY = -0.24 * sideT;
             const c = Math.cos(angY), s = Math.sin(angY);
-            pos.setXYZ(i, cx + rx * c - rz * s, vy - Math.abs(rx) * 0.08 * sideT, cz + rx * s + rz * c);
+            pos.setXYZ(i, cx + rx * c - rz * s, vy - Math.abs(lateral) * 0.08 * sideT, cz + rx * s + rz * c);
           }
           modified = true;
         }
@@ -9651,7 +9677,7 @@
         }
       }
 
-      // Attach 5 thin black swaying wires directly onto FBX neck, shoulders & arms!
+            // Attach 5 thin black swaying wires directly onto FBX neck, shoulders & arms!
       attachDanglingWiresToFBX(modelScale) {
         this.danglingWires = [];
         const invSc = 1 / (modelScale || 1);
@@ -9806,6 +9832,8 @@
           const targetHeight = 12.0;
           const sc = targetHeight / (size.y || 1);
           standModel.scale.setScalar(sc);
+          // FBX model front faces local -X; rotate +90 deg around Y so local front aligns strictly with +Z (faces player "лицом"!)
+          standModel.rotation.y = Math.PI / 2;
           standModel.updateMatrixWorld(true);
 
           const boxScaled = new THREE.Box3().setFromObject(standModel);
@@ -9825,15 +9853,21 @@
               if (child.geometry) {
                 child.geometry.computeBoundingBox();
                 const cbb = child.geometry.boundingBox;
-                if (cbb && (cbb.min.y - box.min.y) * sc > 8.2) {
+                if (cbb && (cbb.min.y - box.min.y) * sc > 8.4) {
                   meshIsHighHead = true;
                 }
               }
 
+              // Strict material classifier: strip "siren_head" / "sirenhead" first so the BODY mesh NEVER gets shiny metal!
               const applyMat = (mat, idxName) => {
-                const nameLower = ((child.name || '') + ' ' + (mat?.name || '') + ' ' + idxName).toLowerCase();
-                const isHead = meshIsHighHead || /head|siren|horn|speaker|megaphone|pole|metal/.test(nameLower);
-                return isHead ? sharedMetalMat : sharedBodyMat;
+                const rawName = `${child.name || ''} ${mat?.name || ''} ${mat?.map?.name || ''} ${idxName}`.toLowerCase();
+                const cleaned = rawName.replace(/siren[_\-\s]?head/g, '');
+                const isExplicitBody = /body|skin|flesh|torso|limb|leg|arm|mummy/.test(cleaned);
+                const isHeadOnly = !isExplicitBody && (
+                  meshIsHighHead ||
+                  /horn|speaker|megaphone|siren_head_d|head_d|\bhead\b|metal|rust/.test(cleaned)
+                );
+                return isHeadOnly ? sharedMetalMat : sharedBodyMat;
               };
 
               if (Array.isArray(child.material)) {
@@ -9847,7 +9881,7 @@
             }
           });
 
-          this.discoverSkeletonBones(standModel);
+                    this.discoverSkeletonBones(standModel);
 
           // Elongate forearms slightly (~1.16x along bone length) so hands dangle near/below the knees!
           [this.bones.leftForeArm, this.bones.rightForeArm].forEach((fa) => {
@@ -9881,6 +9915,13 @@
           const walkFBX = await walkPromise;
           if (walkFBX && walkFBX.animations && walkFBX.animations.length > 0) {
             const walkClip = this.makeClipInPlace(walkFBX.animations[0]);
+            this.walkAnimatedBoneNames = new Set();
+            for (let ti = 0; ti < walkClip.tracks.length; ti++) {
+              const tName = walkClip.tracks[ti].name || '';
+              if (tName.endsWith('.quaternion')) {
+                this.walkAnimatedBoneNames.add(tName.slice(0, -'.quaternion'.length));
+              }
+            }
             const act = this.mixer.clipAction(walkClip);
             act.setLoop(THREE.LoopRepeat, Infinity);
             this.actions.walk = act;
@@ -9962,58 +10003,42 @@
 
         if (this.isFBX) {
           const { spine, spine1, spine2, neck, leftShoulder, rightShoulder, leftArm, rightArm, fingers } = this.bones;
+          const isWalkingAnim = !this.inTPose && this.currentAnimName === 'walk';
 
-          // Permanent forward hunch across spine bones
-          if (spine) {
-            this._tmpEuler.set(0.065 + breathX, 0, breathZ, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            spine.quaternion.multiply(this._tmpQuat);
-          }
-          if (spine1 && spine1 !== spine) {
-            this._tmpEuler.set(0.055, 0, 0, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            spine1.quaternion.multiply(this._tmpQuat);
-          }
-          if (spine2 && spine2 !== spine1 && spine2 !== spine) {
-            this._tmpEuler.set(0.055, 0, 0, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            spine2.quaternion.multiply(this._tmpQuat);
-          }
+          // Safely apply an additive bone offset without EVER accumulating across frames!
+          const applyBoneOffset = (bone, rx, ry, rz) => {
+            if (!bone) return;
+            const drivenByClip = isWalkingAnim && this.walkAnimatedBoneNames && this.walkAnimatedBoneNames.has(bone.name);
+            if (!drivenByClip && bone.userData.restQuat) {
+              bone.quaternion.copy(bone.userData.restQuat);
+            }
+            if (rx !== 0 || ry !== 0 || rz !== 0) {
+              this._tmpEuler.set(rx, ry, rz, 'YXZ');
+              this._tmpQuat.setFromEuler(this._tmpEuler);
+              bone.quaternion.multiply(this._tmpQuat);
+            }
+          };
 
-          // Slumped shoulders & drooping forward arms
-          if (leftShoulder) {
-            this._tmpEuler.set(0.05, 0, 0.13, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            leftShoulder.quaternion.multiply(this._tmpQuat);
-          }
-          if (rightShoulder) {
-            this._tmpEuler.set(0.05, 0, -0.13, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            rightShoulder.quaternion.multiply(this._tmpQuat);
-          }
-          if (leftArm) {
-            this._tmpEuler.set(0.08, 0, 0.05, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            leftArm.quaternion.multiply(this._tmpQuat);
-          }
-          if (rightArm) {
-            this._tmpEuler.set(0.08, 0, -0.05, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            rightArm.quaternion.multiply(this._tmpQuat);
-          }
+          // Subtle natural forward hunch across spine bones
+          applyBoneOffset(spine,  0.055 + breathX, 0, breathZ);
+          if (spine1 && spine1 !== spine) applyBoneOffset(spine1, 0.045, 0, 0);
+          if (spine2 && spine2 !== spine1 && spine2 !== spine) applyBoneOffset(spine2, 0.045, 0, 0);
+
+          // Gently slumped shoulders (no wild sideways arm twisting!)
+          applyBoneOffset(leftShoulder,  0.04, 0,  0.08);
+          applyBoneOffset(rightShoulder, 0.04, 0, -0.08);
+          applyBoneOffset(leftArm,       0.05, 0,  0.03);
+          applyBoneOffset(rightArm,      0.05, 0, -0.03);
 
           // Nervous 2-5 deg micro-tic on neck & fingers (head stays straight otherwise!)
-          if (neck && this.ticHoldTimer > 0) {
-            this._tmpEuler.set(this.ticNeckX, this.ticNeckY, this.ticNeckZ, 'YXZ');
-            this._tmpQuat.setFromEuler(this._tmpEuler);
-            neck.quaternion.multiply(this._tmpQuat);
+          if (neck) {
+            applyBoneOffset(neck, this.ticHoldTimer > 0 ? this.ticNeckX : 0, this.ticHoldTimer > 0 ? this.ticNeckY : 0, this.ticHoldTimer > 0 ? this.ticNeckZ : 0);
           }
-          if (this.ticHoldTimer > 0 && fingers && fingers.length > 0) {
+          if (fingers && fingers.length > 0) {
             for (let i = 0; i < fingers.length; i++) {
               const sign = (i % 2 === 0) ? 1 : -0.7;
-              this._tmpEuler.set(this.ticFingerAngle * sign, 0, this.ticFingerAngle * 0.4 * sign, 'YXZ');
-              this._tmpQuat.setFromEuler(this._tmpEuler);
-              fingers[i].quaternion.multiply(this._tmpQuat);
+              const fAng = this.ticHoldTimer > 0 ? this.ticFingerAngle * sign : 0;
+              applyBoneOffset(fingers[i], fAng, 0, fAng * 0.4);
             }
           }
         } else if (this.proceduralParts) {
@@ -10347,11 +10372,12 @@
           this.lastMoveSpeed = 0;
           this.enterSlimPolePose();
 
+          // Turn briskly to face the player strictly face-on ("лицом") during the 4-second stare!
           const lookYaw = Math.atan2(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
           let diff = lookYaw - this.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          this.root.rotation.y += diff * Math.min(1, dt * 3.8);
+          this.root.rotation.y += diff * Math.min(1, dt * 9.5);
 
           this.applyProceduralSkeletonHorror(dt);
 

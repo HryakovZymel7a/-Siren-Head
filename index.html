@@ -1250,6 +1250,82 @@
     
     
     
+    
+    /* ==================== COUNTDOWN TIMER URGENT + VICTORY STATS + CUTSCENE SKIP ==================== */
+    #time-badge.urgent {
+      border-color: var(--blood);
+      background: rgba(88, 12, 12, 0.88);
+      color: #ffd6d6;
+      animation: timerPulse 0.9s ease-in-out infinite;
+    }
+
+    @keyframes timerPulse {
+      0%, 100% { box-shadow: 0 0 0 rgba(158, 24, 24, 0); }
+      50% { box-shadow: 0 0 12px rgba(190, 28, 28, 0.85); }
+    }
+
+    .ending-stats {
+      display: none;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin: 2px 0 4px;
+      text-align: left;
+    }
+
+    .ending-stats.show {
+      display: grid;
+    }
+
+    .stat-cell {
+      background: rgba(6, 8, 10, 0.86);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-family: 'HorrorUI', monospace;
+      font-size: 10px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--paper-muted);
+    }
+
+    .stat-val {
+      font-family: 'HorrorUI', monospace;
+      font-size: 16px;
+      letter-spacing: 1px;
+      color: var(--paper);
+    }
+
+    #btn-skip-cutscene {
+      position: fixed;
+      bottom: calc(14px + var(--safe-b));
+      right: calc(16px + var(--safe-r));
+      z-index: 31;
+      display: none;
+      padding: 7px 13px;
+      border: 1px solid var(--border-strong);
+      background: rgba(7, 8, 10, 0.82);
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    #btn-skip-cutscene.show {
+      display: inline-block;
+    }
+
+    #btn-skip-cutscene:active {
+      background: var(--blood-bg);
+      border-color: var(--blood);
+    }
+
     /* ==================== PEACEFUL SLEEP EYELID OVERLAY ==================== */
     #sleep-overlay {
       position: fixed;
@@ -1280,60 +1356,6 @@
     }
 
     /* ==================== EVIDENCE PHOTO OVERLAY & CAMCORDER VIEWFINDER ==================== */
-    #photo-viewer-modal {
-      z-index: 34;
-      background: rgba(4, 5, 7, 0.94);
-      cursor: pointer;
-    }
-
-    .photo-viewer-card {
-      max-width: min(760px, 92vw);
-      max-height: 92dvh;
-      background: var(--panel-solid);
-      border: 1px solid var(--border-strong);
-      border-top: 3px solid var(--blood);
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 9px;
-      cursor: default;
-    }
-
-    .photo-viewer-header {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 6px;
-    }
-
-    #photo-viewer-title {
-      font-family: 'HorrorMarker', cursive;
-      font-size: clamp(18px, 3.6vh, 24px);
-      color: var(--paper);
-      letter-spacing: 1px;
-    }
-
-    #photo-viewer-img {
-      max-width: min(700px, 84vw);
-      max-height: 62dvh;
-      object-fit: contain;
-      border: 2px solid rgba(216, 212, 200, 0.35);
-      background: #050608;
-      display: block;
-    }
-
-    #photo-viewer-caption {
-      font-family: 'HorrorHand', cursive, serif;
-      font-size: clamp(13px, 2.6vh, 16px);
-      color: var(--paper-muted);
-      text-align: center;
-      line-height: 1.32;
-    }
-
     .btn-evidence-close {
       padding: 6px 14px;
       border: 1px solid var(--blood);
@@ -1769,6 +1791,7 @@
   <div id="sleep-overlay">
     <div class="sleep-caption" id="sleep-caption">Ты мирно спишь в тихом деревенском доме...</div>
   </div>
+  <button id="btn-skip-cutscene">Пропустить ⏭</button>
   <div id="fade-screen"></div>
   <div id="crosshair"></div>
 
@@ -1793,7 +1816,7 @@
         <div class="stamina-wrap"><div id="stamina-bar"></div></div>
         <div id="madness-wrap"><span>БЕЗУМИЕ</span><div class="madness-track"><div id="madness-bar"></div></div></div>
         <div class="stealth-badge" id="stealth-badge">В ДОМЕ</div>
-        <div class="time-badge" id="time-badge">НОЧЬ • ЭВАКУАЦИЯ: 3 ДНЯ</div>
+        <div class="time-badge" id="time-badge">⏳ 20:00</div>
         <div id="fps-badge">60 FPS</div>
       </div>
     </div>
@@ -1863,10 +1886,10 @@
   <div id="title-screen" class="overlay-screen show">
     <div class="title-layout">
       <div>
-        <div class="title-kicker">3D Хоррор • Вечная ночь • Эвакуация через 3 дня</div>
+        <div class="title-kicker">3D Хоррор • Ночь в опустевшей деревне • 20:00</div>
         <h1 class="title-main">СИРЕНОГОЛОВЫЙ:<br>ЧАСТОТА ЛЕСА</h1>
         <p class="title-sub">
-          Правительство объявило эвакуацию только через 3 дня. Исследуй ночной лес, собери все улики в дневник, заберись на радиовышку и настрой её на защищённую частоту, пока Сиреноголовый не сорвал спасение.
+          После экстренной эвакуации МЧС все жители уехали, и ты остался в деревне один. Собери все 6 улик и успей добраться до выезда за пределы деревни, пока таймер 20:00 не дошёл до нуля.
         </p>
         <div class="asset-status">
           <span class="asset-dot" id="asset-dot"></span>
@@ -1881,7 +1904,7 @@
           <div><b>Тихая деревня</b>Соседи заперлись по домам</div>
           <div><b>Глухой лес</b>Заброшка, лагерь и вышка</div>
           <div><b>Дневник улик</b>Сбор записей и следов (0/6)</div>
-          <div><b>Радиовышка</b>Подъём наверх и настройка</div>
+          <div><b>Выезд из деревни</b>Откроется после сбора улик</div>
         </div>
         <div id="device-tier-hint">
           Полноэкранный и горизонтальный режимы включаются автоматически
@@ -1988,19 +2011,7 @@
     </div>
   </div>
 
-      <!-- 2D Photo Evidence Overlay -->
-  <div id="photo-viewer-modal" class="overlay-screen">
-    <div class="photo-viewer-card" id="photo-viewer-card">
-      <div class="photo-viewer-header">
-        <span id="photo-viewer-title">ФОТОГРАФИЯ</span>
-        <button class="btn-evidence-close" id="btn-close-photo">Закрыть</button>
-      </div>
-      <img id="photo-viewer-img" src="" alt="Улика" />
-      <div id="photo-viewer-caption"></div>
-    </div>
-  </div>
-
-  <!-- Camcorder Viewfinder Video Overlay -->
+      <!-- Camcorder Viewfinder Video Overlay -->
   <div id="camcorder-modal" class="overlay-screen">
     <div class="camcorder-shell">
       <div class="camcorder-viewport">
@@ -2056,6 +2067,7 @@
       <div class="ending-tag" id="ending-tag">КОНЦОВКА</div>
       <div class="ending-title" id="ending-title"></div>
       <div class="ending-desc" id="ending-desc"></div>
+      <div class="ending-stats" id="ending-stats"></div>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:6px;">
         <button class="btn-primary" id="btn-play-again" style="max-width:240px;">Заново</button>
       </div>
@@ -2980,6 +2992,97 @@
       stopJumpscareAudio() {
         try { if (this.jumpscareDirect.isPlaying) this.jumpscareDirect.stop(); } catch (e) {}
         try { if (this.jumpscareLayer.isPlaying) this.jumpscareLayer.stop(); } catch (e) {}
+      }
+
+      // Old radio broadcast sound for the 1st-person bed intro cutscene (uses sounds/broken_radio.mp3 & broken_radio2.mp3!)
+      setIntroRadioActive(active) {
+        if (!this.unlocked) return;
+        const radioBuf = this.buffers['sounds/broken_radio.mp3'] || this.buffers['sounds/broken_radio2.mp3'];
+        if (active) {
+          if (radioBuf) {
+            try {
+              if (this.drawingStatic.isPlaying) this.drawingStatic.stop();
+              this.drawingStatic.setBuffer(radioBuf);
+              this.drawingStatic.setLoop(true);
+              this.drawingStatic.setVolume(0.42);
+              this.drawingStatic.setPlaybackRate(0.95);
+              this.drawingStatic.play();
+            } catch (e) {}
+          }
+          if (this.buffers['sounds/broken_radio2.mp3'] && this.monsterRadioHum.buffer) {
+            try {
+              this.monsterRadioHum.setVolume(0.45);
+              if (!this.monsterRadioHum.isPlaying) this.monsterRadioHum.play();
+            } catch (e) {}
+          }
+        } else {
+          try { if (this.drawingStatic.isPlaying) this.drawingStatic.stop(); } catch (e) {}
+          try { if (this.monsterRadioHum.isPlaying) this.monsterRadioHum.pause(); } catch (e) {}
+        }
+      }
+
+      // Loud shattering glass + splintering wood crash for Bad Ending #2 (Window Smash!)
+      playWindowSmash() {
+        if (!this.unlocked || !this.ctx) return;
+        try {
+          const ctx = this.ctx;
+          const now = ctx.currentTime;
+
+          // 1) Heavy frame impact thud
+          const thud = ctx.createOscillator();
+          const thudG = ctx.createGain();
+          thud.type = 'triangle';
+          thud.frequency.setValueAtTime(140, now);
+          thud.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+          thudG.gain.setValueAtTime(0.85, now);
+          thudG.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          thud.connect(thudG).connect(this.listener.getInput());
+          thud.start(now);
+          thud.stop(now + 0.45);
+
+          // 2) High-frequency exploding glass burst + cascading shard tinkles
+          const sr = ctx.sampleRate || 44100;
+          const len = Math.floor(sr * 1.15);
+          const buf = ctx.createBuffer(1, len, sr);
+          const ch = buf.getChannelData(0);
+          let prev = 0;
+          for (let i = 0; i < len; i++) {
+            const t = i / sr;
+            const burst = Math.exp(-t * 9.5) * 1.0;
+            const cascade = (t > 0.14 ? Math.exp(-(t - 0.14) * 3.8) * (0.35 + 0.35 * Math.sin(t * 72)) : 0);
+            const white = Math.random() * 2 - 1;
+            const hp = white - prev * 0.72;
+            prev = white;
+            ch[i] = hp * (burst + cascade) * 0.92;
+          }
+          const nSrc = ctx.createBufferSource();
+          nSrc.buffer = buf;
+          const hpF = ctx.createBiquadFilter();
+          hpF.type = 'highpass';
+          hpF.frequency.value = 1850;
+          const nGain = ctx.createGain();
+          nGain.gain.value = 0.85;
+          nSrc.connect(hpF).connect(nGain).connect(this.listener.getInput());
+          nSrc.start(now);
+
+          // 3) Sharp metallic/glass resonant shard pings
+          [2650, 3420, 4180, 5120, 6240].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            const t0 = now + idx * 0.045 + Math.random() * 0.03;
+            osc.frequency.setValueAtTime(freq, t0);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.86, t0 + 0.24);
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.linearRampToValueAtTime(0.16, t0 + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.26);
+            osc.connect(g).connect(this.listener.getInput());
+            osc.start(t0);
+            osc.stop(t0 + 0.28);
+          });
+
+          if (navigator.vibrate) navigator.vibrate([200, 40, 280, 40, 350]);
+        } catch (e) {}
       }
 
       // Loud usa_alarm.mp3 burst right outside the bedroom window to jolt the sleeping player awake!
@@ -4424,7 +4527,8 @@
       { x: -13,  z: -20,  hw: 6.2, hd: 5.4 },   // Store (9.2x6.3)
       { x: -6,   z: -84, hw: 6.0, hd: 6.0 },   // Forest camp
       { x: -38,  z: -74, hw: 5.2, hd: 5.2 },   // Watchtower slab + wooden ladder landing
-      { x: 34,   z: -90, hw: 4.8, hd: 4.8 }    // Radio tower slab
+      { x: 34,   z: -90, hw: 4.8, hd: 4.8 },   // Radio tower slab
+      { x: 0,    z: 41,  hw: 5.5, hd: 4.5 }    // Southern Village Exit Checkpoint!
     ];
 
     function getTerrainHeight(x, z) {
@@ -4535,7 +4639,7 @@
 
     // Village Roads & Outskirts Trail to the Forest
     addRoad(-56, -12, 54, -12, 4.8);
-    addRoad(0, 38, 0, -12, 4.2);
+    addRoad(0, 44, 0, -12, 4.4);
     addRoad(-32, 34, -32, -12, 3.2);
     addRoad(32, 34, 32, -12, 3.2);
     addRoad(0, -12, -6, -84, 2.7);
@@ -7715,88 +7819,10 @@
         WATCHTOWER_DECK_Y + 1.4
       );
 
-      // ---- 3 EVIDENCE PHOTOGRAPHS FANNED ON THE TABLE (roughness: 0.35, distinct micro-heights -> zero z-fighting!) ----
-      const photoTexLoader = new THREE.TextureLoader(gameLoadingManager);
-      const photoConfigs = [
-        {
-          src: 'textures/photo_day.png',
-          w: 0.24,
-          h: 0.18, // 4:3 horizontal — left
-          x: tableLocalX - 0.40,
-          y: tableTopY + 0.004,
-          z: tableLocalZ + 0.04,
-          rotZ: 0.18,
-          title: 'Фотография #1 • Дневной снимок леса',
-          caption: 'Снимок лесной опушки днём. Среди елей видна неестественно длинная тёмная тень, похожая на старый столб.'
-        },
-        {
-          src: 'textures/photo_1998.png',
-          w: 0.15,
-          h: 0.26, // 9:16 vertical — center, slightly overlapping corner of photo #1
-          x: tableLocalX - 0.21,
-          y: tableTopY + 0.009,
-          z: tableLocalZ - 0.01,
-          rotZ: -0.09,
-          title: 'Фотография #2 • Архив 1998',
-          caption: 'Вертикальный снимок 1998 года. На обороте карандашом выведено: «Оно снова вышло к дороге. Не светить в рупоры».'
-        },
-        {
-          src: 'textures/photo_1995.png',
-          w: 0.24,
-          h: 0.18, // 4:3 horizontal — right of center
-          x: tableLocalX + 0.06,
-          y: tableTopY + 0.014,
-          z: tableLocalZ + 0.03,
-          rotZ: -0.15,
-          title: 'Фотография #3 • Архив 1995',
-          caption: 'Потрёпанный снимок 1995 года из соседней деревни. Именно после этой ночи там начали пропадать люди.'
-        }
-      ];
-
-      photoConfigs.forEach((pc) => {
-        const pTex = photoTexLoader.load(pc.src, undefined, undefined, () => {
-          const alt = pc.src.replace(/\.png$/i, '.jpg');
-          if (alt !== pc.src) {
-            photoTexLoader.load(alt, (altTex) => {
-              altTex.colorSpace = THREE.SRGBColorSpace;
-              pMat.map = altTex;
-              pMat.needsUpdate = true;
-            });
-          }
-        });
-        pTex.colorSpace = THREE.SRGBColorSpace;
-        pTex.generateMipmaps = true;
-        pTex.minFilter = THREE.LinearMipmapLinearFilter;
-
-        const pMat = new THREE.MeshStandardMaterial({
-          map: pTex,
-          color: 0xffffff,
-          roughness: 0.35,
-          metalness: 0.06,
-          polygonOffset: true,
-          polygonOffsetFactor: -2
-        });
-
-        const photoMesh = new THREE.Mesh(new THREE.PlaneGeometry(pc.w, pc.h), pMat);
-        photoMesh.position.set(pc.x, pc.y, pc.z);
-        photoMesh.rotation.set(-Math.PI / 2, 0, pc.rotZ);
-        photoMesh.userData.evidenceType = 'photo';
-        photoMesh.userData.photoSrc = pc.src;
-        photoMesh.userData.photoTitle = pc.title;
-        photoMesh.userData.photoCaption = pc.caption;
-        g.add(photoMesh);
-
-        // Register for direct Raycaster tap/click AND crosshair interact button!
-        evidenceTapTargets.push(photoMesh);
-        addInteractable(photoMesh, `Осмотреть: ${pc.title.split('•')[1].trim()}`, 2.8, () => {
-          openPhotoOverlay(pc.src, pc.title, pc.caption);
-        });
-      });
-
-      // ---- 3D CAMCORDER ON THE TABLE TO THE RIGHT OF photo_1995.jpg (models/camcorder.glb, scale 0.05!) ----
+      // ---- 3D CAMCORDER ON THE WATCHTOWER TABLE (models/camcorder.glb, scale 0.05!) ----
       const camAnchor = new THREE.Group();
-      camAnchor.position.set(tableLocalX + 0.48, tableTopY, tableLocalZ - 0.02);
-      camAnchor.rotation.y = -0.45;
+      camAnchor.position.set(tableLocalX + 0.06, tableTopY, tableLocalZ + 0.02);
+      camAnchor.rotation.y = -0.35;
       g.add(camAnchor);
 
       // Generous invisible tap hitbox around the camcorder so mobile tapping is effortless
@@ -7904,8 +7930,8 @@
       addInteractable(note3Mesh, 'Записать улику: Журнал частот вышки', 3.4, () => {
         collectNote(
           6,
-          'Улика #6 — Защищённая частота эвакуации (148.6 МГц)',
-          'Журнал связиста: «Стандартный канал 104.7 МГц перехвачен существом. Чтобы Сиреноголовый не смог сбить сигнал эвакуации, подай питание в щиток внизу радиовышки, ЗАЛЕЗЬ НАВЕРХ по лестнице и настрой пульт ровно на 148.6 МГц!»',
+          'Улика #6 — Журнал наблюдений вышки (148.6 МГц)',
+          'Журнал егеря: «Все жители уже эвакуированы МЧС. Тварь перекрыла выезд и реагирует на 148.6 МГц — импульс с радиовышки может ненадолго оглушить её, чтобы успеть добежать до южного выезда из деревни!»',
           note3Mesh
         );
       });
@@ -8110,6 +8136,102 @@
         setObjective('Залезь на радиовышку по лестнице и настрой защищённую частоту');
         showSubtitle('Питание вышки восстановлено! Теперь залезь по стальной лестнице наверх и настрой частоту эвакуации.', 5400);
       });
+    }
+
+    // ==================== 7. VILLAGE EXIT CHECKPOINT (x=0, z=+41.0 — GOOD ENDING!) ====================
+    const EXIT_POINT = new THREE.Vector3(0, 0, 41.0);
+    let exitGatePivot = null;
+    let exitBeaconMat = null;
+    let exitLightSourceRef = null;
+    let exitBlockedHintCooldown = 0;
+
+    function buildVillageExitCheckpoint() {
+      const ex = EXIT_POINT.x;
+      const ez = EXIT_POINT.z;
+      const g = new THREE.Group();
+      g.position.set(ex, 0, ez);
+      scene.add(g);
+
+      // Concrete roadblock bases on left & right of southern exit road
+      const postMat = dirtyConcreteSlabMat;
+      const leftBase = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.15, 0.75), postMat);
+      leftBase.position.set(-2.65, 0.58, 0);
+      g.add(leftBase);
+      addBoxCollider(ex - 3.1, ex - 2.2, ez - 0.5, ez + 0.5);
+
+      const rightBase = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.15, 0.75), postMat);
+      rightBase.position.set(2.65, 0.58, 0);
+      g.add(rightBase);
+      addBoxCollider(ex + 2.2, ex + 3.1, ez - 0.5, ez + 0.5);
+
+      // Red-and-white striped checkpoint barrier arm (raises upright when all 6/6 clues are collected!)
+      const texBarrier = makeCanvasTex(128, (ctx, s) => {
+        ctx.fillStyle = '#d9d4c8';
+        ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#9e1818';
+        for (let x = -s; x < s * 2; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x + 16, 0);
+          ctx.lineTo(x - 10, s);
+          ctx.lineTo(x - 26, s);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }, 3, 1);
+
+      exitGatePivot = new THREE.Group();
+      exitGatePivot.position.set(-2.55, 1.05, 0);
+      const gateArm = new THREE.Mesh(
+        new THREE.BoxGeometry(5.1, 0.14, 0.12),
+        new THREE.MeshLambertMaterial({ map: texBarrier })
+      );
+      gateArm.position.set(2.55, 0, 0);
+      exitGatePivot.add(gateArm);
+      g.add(exitGatePivot);
+
+      // Weathered roadside exit sign ("ВЫЕЗД ИЗ ДЕРЕВНИ")
+      const texExitSign = makeCanvasTex(256, (ctx, s) => {
+        ctx.fillStyle = '#1b3552';
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = '#d8d4c8';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(10, 10, s - 20, s - 20);
+        ctx.fillStyle = '#e8e4da';
+        ctx.font = 'bold 30px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ВЫЕЗД', s * 0.5, 92);
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText('ИЗ ДЕРЕВНИ', s * 0.5, 134);
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillStyle = '#b9c8d8';
+        ctx.fillText('ТРАССА • 2 КМ ↓', s * 0.5, 186);
+      }, 1, 1);
+
+      const signPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.1, 6), gutterMetalMat);
+      signPole.position.set(3.25, 1.55, -0.4);
+      g.add(signPole);
+
+      const signPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(1.75, 1.05, 0.08),
+        new THREE.MeshLambertMaterial({ map: texExitSign })
+      );
+      signPlate.position.set(3.25, 2.55, -0.4);
+      signPlate.rotation.y = Math.PI;
+      g.add(signPlate);
+
+      // Checkpoint beacon lantern on left post (RED when locked, GREEN when all 6/6 clues collected!)
+      const lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 6), gutterMetalMat);
+      lampPost.position.set(-2.65, 2.1, 0);
+      g.add(lampPost);
+
+      exitBeaconMat = new THREE.MeshBasicMaterial({ color: 0xe02820 });
+      const beaconBulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), exitBeaconMat);
+      beaconBulb.position.set(-2.65, 3.28, 0);
+      g.add(beaconBulb);
+
+      registerWorldLight(ex - 2.65, 3.3, ez, 0xff2820, 2.4, 24, { blink: true });
+      exitLightSourceRef = worldLightSources[worldLightSources.length - 1];
     }
 
         function createNoteMesh(x, y, z) {
@@ -9075,11 +9197,12 @@
     buildForestCamp();
     buildWatchtower();
     buildRadioTower();
+    buildVillageExitCheckpoint();
     buildForestAndOutskirts();
 
     // Freeze static world matrices once after build (saves hundreds of matrix updates per frame on mobile!)
     (function freezeStaticWorldMatrices() {
-      const dynamicRoots = new Set([playerHolder, skyDome, starField, moonMesh, sunMesh, forestMistPoints, frontDoorPivot]);
+      const dynamicRoots = new Set([playerHolder, skyDome, starField, moonMesh, sunMesh, forestMistPoints, frontDoorPivot, exitGatePivot]);
       for (let i = 0; i < houseCurtains.length; i++) {
         dynamicRoots.add(houseCurtains[i].leftPivot);
         dynamicRoots.add(houseCurtains[i].rightPivot);
@@ -9392,7 +9515,7 @@
         this._tmpQuat = new THREE.Quaternion();
 
         this.poleAmbushSpots = [
-          { x: 0.35,  z: -15.35, yaw: 0.05,  zone: 'house' },
+          { x: 1.65,  z: -15.20, yaw: 0.0,   zone: 'house' },
           { x: 13.5,  z: -15.2,  yaw: -0.25, zone: 'road' },
           { x: -27.5, z: -15.2,  yaw: 0.30,  zone: 'road' },
           { x: 4.5,   z: -36.0,  yaw: -1.40, zone: 'road' },
@@ -9735,6 +9858,11 @@
         this.currentAnim = null;
         this.currentAnimName = 'slim_pole';
 
+        if (this.fbxModel) {
+          // Bind/standing pose faces local -X -> rotate +90 deg so standing/staring ALWAYS faces player "лицом" (+Z)!
+          this.fbxModel.rotation.y = Math.PI / 2;
+        }
+
         if (this.isFBX && this.mixer) {
           this.mixer.stopAllAction();
           for (let i = 0; i < this.skinnedMeshes.length; i++) {
@@ -9832,7 +9960,7 @@
           const targetHeight = 12.0;
           const sc = targetHeight / (size.y || 1);
           standModel.scale.setScalar(sc);
-          // FBX model front faces local -X; rotate +90 deg around Y so local front aligns strictly with +Z (faces player "лицом"!)
+          // Standing bind pose faces local -X -> +90 deg when standing (reset to 0 automatically during siren_walk.fbx!)
           standModel.rotation.y = Math.PI / 2;
           standModel.updateMatrixWorld(true);
 
@@ -9954,6 +10082,11 @@
         if (!this.isFBX || !this.mixer) return;
         const next = this.actions.walk || this.actions.stand;
         if (!next) return;
+
+        if (this.fbxModel) {
+          // siren_walk.fbx already runs straight along +Z -> keep rotation.y = 0 during walk/run!
+          this.fbxModel.rotation.y = (next === this.actions.walk) ? 0 : Math.PI / 2;
+        }
 
         next.timeScale = timeScale;
         next.setEffectiveTimeScale(timeScale);
@@ -10682,6 +10815,89 @@
 
     const sirenHead = new SirenHeadEntity();
 
+    // ==================== BAD ENDING #2: GIANT WINDOW-SMASH ARM & EXPLODING SHARDS ====================
+    const windowSmashRig = (function buildWindowSmashRig() {
+      const root = new THREE.Group();
+      root.visible = false;
+      scene.add(root);
+
+      // Giant gnarled skeletal arm built with the exact same dead-matte mummified flesh material!
+      const armMat = createSirenBodyMaterial(null);
+      const armGroup = new THREE.Group();
+      root.add(armGroup);
+
+      // Thick sinewy upper arm & bony elbow reaching from outside the window (-Z) into the room (+Z)
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 2.2, 7), armMat);
+      upperArm.rotation.x = Math.PI / 2;
+      upperArm.position.set(0, 0, -2.5);
+      armGroup.add(upperArm);
+
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.2, 7), armMat);
+      forearm.rotation.x = Math.PI / 2;
+      forearm.position.set(0, 0, -0.55);
+      armGroup.add(forearm);
+
+      // Gaunt bony palm & 5 long hooked clutching claws at tip (z = 0.55)
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.42), armMat);
+      palm.position.set(0, 0, 0.62);
+      armGroup.add(palm);
+
+      const fingerPivots = [];
+      const fOffsets = [
+        { x: -0.17, y: 0.02, z: 0.78, ry:  0.22, len: 0.56 },
+        { x: -0.08, y: 0.04, z: 0.82, ry:  0.08, len: 0.68 },
+        { x:  0.01, y: 0.05, z: 0.84, ry:  0.00, len: 0.72 },
+        { x:  0.10, y: 0.04, z: 0.81, ry: -0.09, len: 0.64 },
+        { x:  0.20, y: -0.03, z: 0.68, ry: -0.52, len: 0.46 } // thumb
+      ];
+      fOffsets.forEach((fo) => {
+        const piv = new THREE.Group();
+        piv.position.set(fo.x, fo.y, fo.z);
+        piv.rotation.y = fo.ry;
+
+        const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.036, fo.len * 0.58, 5), armMat);
+        seg1.rotation.x = Math.PI / 2;
+        seg1.position.z = fo.len * 0.29;
+        piv.add(seg1);
+
+        const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.024, fo.len * 0.52, 5), armMat);
+        seg2.rotation.x = Math.PI / 2 + 0.42;
+        seg2.position.set(0, -0.06, fo.len * 0.72);
+        piv.add(seg2);
+
+        armGroup.add(piv);
+        fingerPivots.push(piv);
+      });
+
+      // 22 flying glass shards & wooden window splinters
+      const shardMat = new THREE.MeshStandardMaterial({
+        color: 0xaec2d4,
+        roughness: 0.15,
+        metalness: 0.55,
+        transparent: true,
+        opacity: 0.82,
+        side: THREE.DoubleSide
+      });
+      const splinterMat = new THREE.MeshLambertMaterial({ color: 0x3b2a1e });
+      const shards = [];
+      for (let i = 0; i < 22; i++) {
+        const isWood = i >= 16;
+        const geo = isWood
+          ? new THREE.BoxGeometry(0.05 + Math.random() * 0.05, 0.04, 0.28 + Math.random() * 0.35)
+          : new THREE.BoxGeometry(0.08 + Math.random() * 0.16, 0.08 + Math.random() * 0.18, 0.015);
+        const m = new THREE.Mesh(geo, isWood ? splinterMat : shardMat);
+        m.visible = false;
+        scene.add(m);
+        shards.push({
+          mesh: m,
+          vel: new THREE.Vector3(),
+          rotVel: new THREE.Vector3()
+        });
+      }
+
+      return { root, armGroup, fingerPivots, shards };
+    })();
+
     // ==================== GAME STATE, PHONE ALERTS & UI ====================
     const gameState = {
       running: false,
@@ -10698,8 +10914,17 @@
       tunerOpen: false,
       evidenceOpen: false,
       videoOpen: false,
-      wakeupStage: 'done', // 'sleeping' -> 'alarm_woke' -> 'curtain_opened' -> 'saw_sirens' -> 'done'
-      wakeupTimer: 0,
+      wakeupStage: 'done',
+      introCutscene: null,     // { t, phase, radioStarted, alarmPlayed, sirenRevealed, breathPlayed }
+      countdownActive: false,
+      countdownGameSec: 1200,  // 20:00 game time (2 game sec per 1 real sec = 10 real minutes!)
+      realElapsedSec: 0,
+      distanceWalked: 0,
+      chasesSurvived: 0,
+      mediaInspected: 0,
+      wasInChase: false,
+      timeoutSpin: null,       // Bad Ending #1: teleport behind player & whip camera 180 deg -> jumpscare
+      windowSmash: null,       // Bad Ending #2: smash nearest window & giant arm grabs player indoors
       panicBreathTimer: 0,
       climbing: null,
       jumpscare: null,
@@ -10784,12 +11009,13 @@
     }
 
     function checkObjectiveUpdate() {
-      if (gameState.towerPowered && !gameState.jammerActive) {
-        setObjective('Залезь на радиовышку по лестнице и настрой защищённую частоту');
-      } else if (gameState.hasFuse && !gameState.jammerActive) {
-        setObjective('Подай питание в щиток радиовышки (северо-восток леса) и собери улики в дневник');
-      } else if (gameState.notes.length >= 4 && !gameState.hasFuse) {
-        setObjective('Найди силовой предохранитель на охотничьей вышке и настрой радиовышку');
+      if (gameState.notes.length >= TOTAL_EVIDENCE) {
+        setObjective('Все улики собраны (6/6)! Беги к выезду за пределы деревни (юг по главной дороге)!');
+        if (exitBeaconMat) exitBeaconMat.color.setHex(0x38d975);
+        if (exitLightSourceRef) exitLightSourceRef.color = 0x38d975;
+        showSubtitle('ВСЕ УЛИКИ СОБРАНЫ (6/6)! Шлагбаум на южном выезде из деревни открыт — БЕГИ ТУДА!', 6000);
+      } else {
+        setObjective(`Собери все улики (${gameState.notes.length}/${TOTAL_EVIDENCE}) и добеги до выезда из деревни до 00:00`);
       }
     }
 
@@ -10944,58 +11170,17 @@
       );
     }
 
-    // ==================== 2D PHOTO OVERLAY & CAMCORDER VIDEO OVERLAY ====================
-    const photoViewerModal = document.getElementById('photo-viewer-modal');
-    const photoViewerImg = document.getElementById('photo-viewer-img');
-    const photoViewerTitle = document.getElementById('photo-viewer-title');
-    const photoViewerCaption = document.getElementById('photo-viewer-caption');
+    // ==================== CAMCORDER VIDEO OVERLAY ====================
     const camcorderModal = document.getElementById('camcorder-modal');
     const camcorderVideo = document.getElementById('camcorder-video');
     const vfTimecodeEl = document.getElementById('vf-timecode');
-
-    function openPhotoOverlay(src, title, caption) {
-      if (!gameState.running || gameState.ended) return;
-      audio.playSelect();
-      gameState.evidenceOpen = true;
-      photoViewerImg.onerror = () => {
-        if (photoViewerImg.src.endsWith('.png')) {
-          photoViewerImg.onerror = null;
-          photoViewerImg.src = src.replace(/\.png$/i, '.jpg');
-        }
-      };
-      photoViewerImg.src = src;
-      photoViewerTitle.textContent = title || 'ФОТОГРАФИЯ';
-      photoViewerCaption.textContent = caption || '';
-      photoViewerModal.classList.add('show');
-    }
-
-    function closePhotoOverlay() {
-      if (!photoViewerModal.classList.contains('show')) return;
-      audio.playSelect();
-      photoViewerModal.classList.remove('show');
-      gameState.evidenceOpen = false;
-    }
-
-    document.getElementById('btn-close-photo').addEventListener('click', (e) => {
-      e.stopPropagation();
-      closePhotoOverlay();
-    });
-    photoViewerModal.addEventListener('click', () => {
-      closePhotoOverlay();
-    });
-    photoViewerImg.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closePhotoOverlay();
-    });
-    document.getElementById('photo-viewer-card').addEventListener('click', (e) => {
-      e.stopPropagation();
-    });
 
     function openCamcorderOverlay() {
       if (!gameState.running || gameState.ended) return;
       audio.playMenuOpen();
       gameState.evidenceOpen = true;
       gameState.videoOpen = true;
+      gameState.mediaInspected++;
       camcorderModal.classList.add('show');
 
       // Quiet game audio immediately so videos/found_footage404.mp4 plays clearly with sound!
@@ -11059,10 +11244,6 @@
 
       const hitObj = hits[0].object;
       const ud = hitObj.userData || {};
-      if (ud.evidenceType === 'photo') {
-        openPhotoOverlay(ud.photoSrc, ud.photoTitle, ud.photoCaption);
-        return true;
-      }
       if (ud.evidenceType === 'camcorder') {
         openCamcorderOverlay();
         return true;
@@ -11142,69 +11323,26 @@
 
     document.getElementById('btn-tuner-transmit').addEventListener('click', () => {
       const freq = parseFloat(tunerSlider.value);
-      const isRightFreq = Math.abs(freq - 148.6) <= 0.25;
-      const enoughEvidence = gameState.notes.length >= 5;
+      const isRightFreq = Math.abs(freq - 148.6) <= 0.35;
 
       closeFrequencyTuner();
-      gameState.jammerActive = true;
       audio.playJammerBlast();
 
-      if (isRightFreq && enoughEvidence) {
-        showSubtitle('Защищённый сигнал 148.6 МГц и записи дневника ушли в эфир! Сиреноголовый не смог его перебить...', 3200);
-        setTimeout(() => {
-          triggerEnding(
-            'СЧАСТЛИВАЯ КОНЦОВКА • ЭВАКУАЦИЯ ЗАВЕРШЕНА',
-            'ВЫ СПАСЛИСЬ',
-            'Вы настроили радиовышку на защищённую частоту 148.6 МГц, и Сиреноголовый так и не смог перебить сигнал. Благодаря собранным в дневнике уликам военные заранее знали об угрозе: через 3 дня бронеколонна прибыла точно по времени, быстро собрала всех жителей деревни и уехала на полной скорости, оставив 12-метровое чудовище позади в ночном лесу.',
-            false
-          );
-        }, 2800);
+      if (isRightFreq) {
+        gameState.jammerActive = true;
+        sirenHead.stun(16.0);
+        showSubtitle('Акустический импульс 148.6 МГц оглушил Сиреноголового! Используй это время, чтобы собрать улики и уйти!', 5200);
+        setTimeout(() => { gameState.jammerActive = false; }, 16000);
       } else {
-        showSubtitle('Сигнал ушёл с перебоями... Но данных не хватило, а внизу из леса уже доносится оглушительный вой!', 3200, true);
-        setTimeout(() => {
-          audio.playJumpscare();
-          dangerOverlay.style.opacity = '0.9';
-          staticOverlay.style.opacity = '0.38';
-        }, 1800);
-        setTimeout(() => {
-          triggerEnding(
-            'ПЛОХАЯ КОНЦОВКА • КОНВОЙ УНИЧТОЖЕН',
-            'ВЫ ПОГИБЛИ',
-            'Вы починили и включили радиовышку, и через 3 дня военные действительно приехали на эвакуацию... Но без точной настройки защищённой частоты (148.6 МГц) и всех улик в дневнике расчёт оказался роковым: Сиреноголовый оказался гораздо быстрее, чем ожидал конвой. Он перехватил и уничтожил всю колонну в лесу — а в самом конце добрался и съел вас.',
-            true
-          );
-        }, 3100);
+        showSubtitle('Помехи на этой частоте лишь привлекли тварь к вышке! Попробуй 148.6 МГц.', 4400, true);
+        sirenHead.alertAt(RADIO_TOWER_POS.x, RADIO_TOWER_POS.z, true);
       }
     });
 
-        // ==================== INTRO STORY SEQUENCE ====================
-    const introSteps = [
-      {
-        label: 'ПРОЛОГ • ВЕЧНАЯ НОЧЬ',
-        text: 'Вокруг деревни Нижние Ключи сгустилась непроглядная ночь, а из глухого леса за полем доносятся искажённые радиопомехи. Соседи заперлись по домам и не выходят на улицу.',
-        sms: false
-      },
-      {
-        label: 'СООБЩЕНИЕ ПРАВИТЕЛЬСТВА • 3 ДНЯ',
-        text: 'На телефон пришло экстренное оповещение: эвакуация деревни возможна только через 3 дня. До этого нужно настроить старую радиовышку в лесу, чтобы неизвестная тварь не сбила сигнал.',
-        sms: true
-      },
-      {
-        label: 'ЗАДАЧА • ДНЕВНИК УЛИК',
-        text: 'Исследуй ночной лес — заброшку, лагерь и охотничью вышку, собери все улики в дневник, заберись на радиовышку и выставь защищённую частоту до приезда военных.',
-        sms: false
-      }
-    ];
-        let introIndex = 0;
-
-    function showIntroStep(idx) {
-      const step = introSteps[idx];
-      document.getElementById('intro-label').textContent = step.label;
-      document.getElementById('intro-text').textContent = step.text;
-      document.getElementById('intro-sms-card').classList.toggle('show', step.sms);
-      document.getElementById('btn-intro-next').textContent = idx === introSteps.length - 1 ? 'Очнуться в доме' : 'Далее';
-      if (step.sms) audio.playSmsChime(false);
-    }
+            // ==================== INTRO STORY SEQUENCE ====================
+    const sleepOverlayEl = document.getElementById('sleep-overlay');
+    const sleepCaptionEl = document.getElementById('sleep-caption');
+    const btnSkipCutscene = document.getElementById('btn-skip-cutscene');
 
     async function launchGameFromMenu() {
       gameSessionStarted = true;
@@ -11213,9 +11351,9 @@
       await enforceFullscreenAndLandscape();
       if (loadingScreenEl) loadingScreenEl.classList.add('hidden');
       titleScreen.classList.remove('show');
-      introIndex = 0;
-      introScreen.classList.add('show');
-      showIntroStep(0);
+      introScreen.classList.remove('show');
+      onResize();
+      startGamePlay();
     }
 
     if (btnLoadingPlay) {
@@ -11228,47 +11366,88 @@
       if (!btnTitleStart.disabled) launchGameFromMenu();
     });
 
-    document.getElementById('btn-intro-next').addEventListener('click', () => {
-      audio.playSelect();
-      introIndex++;
-      if (introIndex < introSteps.length) {
-        showIntroStep(introIndex);
-      } else {
-        introScreen.classList.remove('show');
-        onResize();
-        startGamePlay();
-      }
-    });
-
-    const sleepOverlayEl = document.getElementById('sleep-overlay');
-    const sleepCaptionEl = document.getElementById('sleep-caption');
-
     function onHouseCurtainToggled(curtain) {
-      if (!curtain.isFront) return;
+      // Curtain toggling works freely across all 3 floors after the intro cutscene
+    }
 
-      if (curtain.open && gameState.wakeupStage === 'alarm_woke') {
-        gameState.wakeupStage = 'curtain_opened';
-        setObjective('Присмотрись наверх, к верхушке второго столба за окном');
-        showSubtitle('Прямо перед окном, рядом со столбом, появился второй столб... Он издаёт звуки старого радио. Присмотрись наверх!', 6500);
-      } else if (!curtain.open && gameState.wakeupStage === 'saw_sirens') {
-        gameState.wakeupStage = 'done';
-        gameState.panicBreathTimer = Math.max(gameState.panicBreathTimer, 4.5);
-        showSubtitle('Ты судорожно закрыл шторку, тяжело дыша... Что это было?! Что мне теперь делать?..', 6800);
-        setTimeout(() => {
-          if (!gameState.ended && gameState.running) {
-            setObjective('Исследуй лес, собери улики в дневник (0/6) и настрой радиовышку до эвакуации');
-          }
-        }, 4200);
+    // Complete 1st-person cutscene -> deliver the 2 plot SMS & start the 20:00 (10 real min) countdown timer!
+    function finishIntroCutscene(skipped = false) {
+      if (!gameState.introCutscene) return;
+      gameState.introCutscene = null;
+      gameState.wakeupStage = 'done';
+
+      audio.setIntroRadioActive(false);
+      if (sleepOverlayEl) sleepOverlayEl.classList.remove('show');
+      if (btnSkipCutscene) btnSkipCutscene.classList.remove('show');
+
+      // Make sure Siren Head is visibly standing at the street pole and front curtain is open
+      sirenHead.placeAtPoleAmbush(0);
+      sirenHead.root.visible = true;
+      if (houseCurtains[0]) {
+        houseCurtains[0].open = true;
+        houseCurtains[0].progress = 1;
+        houseCurtains[0].leftPivot.scale.x = 0.22;
+        houseCurtains[0].rightPivot.scale.x = 0.22;
+        if (houseCurtains[0].interactable) houseCurtains[0].interactable.label = 'Закрыть шторку';
       }
+
+      if (skipped) {
+        playerHolder.position.set(1.25, 0.28, 3.95);
+        playerYaw = -0.02;
+        playerPitch = 0.14;
+      }
+      camera.fov = BASE_FOV;
+      camera.updateProjectionMatrix();
+      camera.rotation.set(0, 0, 0);
+      camHeight = 1.68;
+
+      // Start the 20:00 countdown (1 game min = 30 real sec -> 10 real minutes total!)
+      gameState.countdownActive = true;
+      gameState.countdownGameSec = 20 * 60;
+      gameState.realElapsedSec = 0;
+
+      hudEl.classList.add('visible');
+      timeBadge.classList.remove('urgent');
+      timeBadge.textContent = '⏳ 20:00';
+      document.getElementById('phone-clock').textContent = '20:00';
+      setObjective('Собери все улики (0/6) и добеги до выезда из деревни до 00:00');
+
+      // SMS #1: МЧС — срочная эвакуация (все уже уехали, игрок остался один)
+      pushAlert(
+        'mchs_evac_now',
+        'МЧС • ЭКСТРЕННО',
+        'Всем жителям срочно покинуть деревню!',
+        false
+      );
+      showSubtitle('Все жители уже уехали... Ты остался в деревне совершенно один.', 4200);
+
+      // SMS #2: Неизвестный номер (приходит сразу следом!)
+      setTimeout(() => {
+        if (gameState.ended || !gameState.running) return;
+        pushSms(
+          'Неизвестный номер',
+          'Собери все улики в деревне, иначе не уйдёшь. Это не обсуждается.',
+          false
+        );
+        showSubtitle('Неизвестный номер: «Собери все улики в деревне, иначе не уйдёшь. Это не обсуждается.» Запущен отсчёт 20:00!', 6200, true);
+      }, 2400);
+    }
+
+    if (btnSkipCutscene) {
+      btnSkipCutscene.addEventListener('click', () => {
+        audio.playSelect();
+        finishIntroCutscene(true);
+      });
     }
 
     function startGamePlay() {
-      playerHolder.position.set(-0.35, 0.28, 4.65); // Floor 1 inside compact 2-story player house at (0, 6)
-      playerYaw = 0;
-      playerPitch = 0;
-      playerHolder.rotation.y = 0;
-      cameraPitchHolder.rotation.x = 0;
+      playerHolder.position.set(-1.75, 0.28, 8.05); // Lying on the bed inside Player House (0, 6)
+      playerYaw = 0.25;
+      playerPitch = 0.72;
+      playerHolder.rotation.y = playerYaw;
+      cameraPitchHolder.rotation.x = playerPitch;
       camera.rotation.set(0, 0, 0);
+      camHeight = 0.86;
 
       gameState.running = true;
       gameState.paused = false;
@@ -11288,18 +11467,27 @@
       gameState.evidenceOpen = false;
       gameState.videoOpen = false;
       gameState.climbing = null;
-      if (photoViewerModal) photoViewerModal.classList.remove('show');
       if (camcorderModal) camcorderModal.classList.remove('show');
       try { if (camcorderVideo) camcorderVideo.pause(); } catch (e) {}
       audio.listener.setMasterVolume(audio.volume);
+
       gameState.jumpscare = null;
+      gameState.timeoutSpin = null;
+      gameState.windowSmash = null;
+      windowSmashRig.root.visible = false;
+      for (let i = 0; i < windowSmashRig.shards.length; i++) {
+        windowSmashRig.shards[i].mesh.visible = false;
+      }
       jumpscareLight.intensity = 0;
       sirenShaderUniforms.uJumpscare.value = 0.0;
       const jsFlashEl = document.getElementById('jumpscare-flash');
       if (jsFlashEl) jsFlashEl.style.opacity = '0';
       audio.stopJumpscareAudio();
+      audio.setIntroRadioActive(false);
       if (tunerModal) tunerModal.classList.remove('show');
-      gameState.flashlightOn = true;
+
+      gameState.flashlightOn = false; // Off while sleeping; turns on after waking up!
+      flashlight.visible = false;
       gameState.crouching = false;
       gameState.sprinting = false;
       gameState.stamina = 100;
@@ -11307,15 +11495,28 @@
       gameState.stepShakeAmp = 0;
       gameState.stepShakeTimer = 0;
       gameState.illusionFlashTimer = 0;
-      gameState.hallucinationTimer = 28 + Math.random() * 22; // 28-50s
+      gameState.hallucinationTimer = 28 + Math.random() * 22;
       gameState.flashFlickerTimer = 0.6;
       gameState.flashBlackoutTimer = 0;
       gameState.flashFlickerMult = 1.0;
+
+      // Reset countdown timer & run statistics
+      gameState.countdownActive = false;
+      gameState.countdownGameSec = 20 * 60;
+      gameState.realElapsedSec = 0;
+      gameState.distanceWalked = 0;
+      gameState.chasesSurvived = 0;
+      gameState.mediaInspected = 0;
+      gameState.wasInChase = false;
+      timeBadge.classList.remove('urgent');
+      timeBadge.textContent = '⏳ 20:00';
+      lastClockStr = '';
+
       if (camera.fov !== 72) {
         camera.fov = 72;
         camera.updateProjectionMatrix();
       }
-      gameState.timeMinutes = 168; // 02:48
+      gameState.timeMinutes = 168;
       gameState.notes = [];
       gameState.messages = [];
       gameState.alerts = [];
@@ -11323,13 +11524,18 @@
       gameState.unreadAlerts = 0;
       gameState.triggeredAlertIds.clear();
 
+      // Reset exit gate to closed / red
+      if (exitGatePivot) exitGatePivot.rotation.z = 0;
+      if (exitBeaconMat) exitBeaconMat.color.setHex(0xe02820);
+      if (exitLightSourceRef) exitLightSourceRef.color = 0xff2820;
+
       frontDoorOpen = false;
       if (frontDoorPivot) frontDoorPivot.rotation.y = 0;
       if (frontDoorCollider) frontDoorCollider.enabled = true;
       if (frontDoorInteractable) frontDoorInteractable.label = 'Открыть дверь';
       if (radioBoxLed) radioBoxLed.material.color.setHex(0xff3b30);
 
-      // Reset all house curtains across all 3 floors to CLOSED!
+      // Reset all house curtains across all 3 floors to CLOSED
       for (let i = 0; i < houseCurtains.length; i++) {
         const c = houseCurtains[i];
         c.open = false;
@@ -11344,42 +11550,41 @@
         if (it.mesh) it.mesh.visible = true;
       });
 
-      document.getElementById('pane-sms').innerHTML = '<div class="empty-notes-hint">Новых сообщений нет. Соседи заперлись по домам и не выходят на связь.</div>';
-      document.getElementById('pane-notes').innerHTML = '<div class="empty-notes-hint">Дневник пока пуст. Исследуй заброшку в глубине леса, лесной лагерь и охотничью вышку, чтобы собрать все улики.</div>';
+      document.getElementById('pane-sms').innerHTML = '<div class="empty-notes-hint">Сообщений пока нет.</div>';
+      document.getElementById('pane-alerts').innerHTML = '<div class="empty-notes-hint">Сводок пока нет.</div>';
+      document.getElementById('pane-notes').innerHTML = '<div class="empty-notes-hint">Дневник пока пуст. Собери все 6 улик: заброшка в лесу, лесной лагерь и охотничья вышка.</div>';
 
+      // Start with Siren Head HIDDEN (empty street pole on first look out the window!)
       sirenHead.reset();
+      sirenHead.root.visible = false;
+
       updateInventoryUI();
       syncActionButtons();
-      pushAlert(
-        'gov_evac',
-        'Правительство • Эвакуация через 3 дня',
-        'Военный конвой прибудет на эвакуацию только через 3 дня. Сигнал в районе глушится из леса — необходимо починить и настроить старую радиовышку на защищённую частоту и собрать данные об угрозе.',
-        true
-      );
-      pushAlert(
-        'init_missing',
-        'Сводка • Соседняя деревня',
-        'Связь с соседним селом Сосновка полностью пропала после серии аномальных радиопомех. Очевидцы упоминали 12-метровый силуэт в лесу.',
-        true
-      );
+      hudEl.classList.remove('visible');
 
-      // Begin scripted opening: player sleeps peacefully -> jolts awake to usa_alarm.mp3 right outside the window!
-      playerHolder.position.set(-0.65, 0.28, 5.25);
-      playerYaw = -0.38; // Facing toward the front-right window
-      playerPitch = 0.0;
-      gameState.wakeupStage = 'sleeping';
-      gameState.wakeupTimer = 3.0;
+      // Launch 1st-Person Intro Cutscene!
+      gameState.wakeupStage = 'cutscene';
       gameState.panicBreathTimer = 0;
+      gameState.introCutscene = {
+        t: 0,
+        radioStarted: false,
+        openedEyes1: false,
+        openedCurtain1: false,
+        closedCurtain1: false,
+        sleepBlack: false,
+        alarmTriggered: false,
+        openedCurtain2: false,
+        spottedSiren: false
+      };
 
       if (sleepOverlayEl) {
-        sleepCaptionEl.textContent = 'Тихая ночь... Ты мирно спишь в своём доме...';
+        sleepCaptionEl.textContent = 'Глубокая ночь... Ты лежишь на кровати с закрытыми глазами...';
         sleepOverlayEl.classList.add('show');
       }
-      hudEl.classList.remove('visible');
-      setObjective('Подойди к переднему окну и открой шторку');
+      if (btnSkipCutscene) btnSkipCutscene.classList.add('show');
     }
 
-    // ==================== STALKER ILLUSION 0.15s GLITCH FLASH ====================
+        // ==================== STALKER ILLUSION 0.15s GLITCH FLASH ====================
     const vhsScanlinesEl = document.getElementById('vhs-scanlines');
     function triggerStalkerIllusionFlash() {
       gameState.illusionFlashTimer = 0.15; // Exact 0.15s static flash as Siren Head vanishes!
@@ -11425,26 +11630,186 @@
     const jumpscareFlashEl = document.getElementById('jumpscare-flash');
     const jumpscareLookPos = new THREE.Vector3();
 
-    function triggerJumpscare(cause = 'open') {
+    function formatRealDuration(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    function triggerVictoryEnding() {
+      if (gameState.ended) return;
+      audio.playSelect();
+      const timeUsed = formatRealDuration(gameState.realElapsedSec);
+      const timeLeft = formatRealDuration(gameState.countdownGameSec);
+      const distMeters = Math.round(gameState.distanceWalked);
+      const rank = gameState.realElapsedSec < 300 ? 'S • ПРИЗРАК ЛЕСА' : (gameState.realElapsedSec < 480 ? 'A • ВЫЖИВШИЙ' : 'B • НА ВОЛОСКЕ');
+
+      triggerEnding(
+        'ХОРОШАЯ КОНЦОВКА • ПОБЕГ ИЗ ДЕРЕВНИ',
+        'ВЫ ВЫБРАЛИСЬ!',
+        'Вы успели собрать все 6 улик до истечения таймера и вырвались через южный выезд за пределы опустевшей деревни. За спиной в густом тумане стихает искажённый вой сирен — у вас на руках неоспоримые доказательства того, что скрывается в этом лесу.',
+        false,
+        [
+          { label: 'Собрано улик', value: `${gameState.notes.length} / ${TOTAL_EVIDENCE}` },
+          { label: 'Реальное время', value: timeUsed },
+          { label: 'Осталось на таймере', value: timeLeft },
+          { label: 'Пройдено пути', value: `${distMeters} м` },
+          { label: 'Погонь пережито', value: `${gameState.chasesSurvived}` },
+          { label: 'Ранг выжившего', value: rank }
+        ]
+      );
+    }
+
+    // BAD ENDING #1 (Timer 00:00 outdoors): Siren Head teleports right behind player, whips camera 180 deg -> jumpscare!
+    function triggerTimeoutOutsideSequence() {
       if (gameState.ended) return;
       gameState.ended = true;
       gameState.running = false;
+      gameState.countdownActive = false;
       hudEl.classList.remove('visible');
       phoneModal.classList.remove('show');
       if (tunerModal) tunerModal.classList.remove('show');
+      if (camcorderModal) camcorderModal.classList.remove('show');
       subtitleBox.classList.remove('show');
 
-      // Roofless abandoned-house jumpscare blasts sounds/usa_alarm.mp3!
-      const useUsaAlarm = (cause === 'roofless');
+      const px = playerHolder.position.x;
+      const py = playerHolder.position.y;
+      const pz = playerHolder.position.z;
+
+      // Strictly BEHIND player's back: forward is (-sin(yaw), -cos(yaw)), so behind is (+sin(yaw), +cos(yaw))
+      const bx = Math.sin(playerYaw);
+      const bz = Math.cos(playerYaw);
+      const sx = px + bx * 3.1;
+      const sz = pz + bz * 3.1;
+      const sy = getTerrainHeight(sx, sz);
+
+      sirenHead.root.visible = true;
+      sirenHead.enterSlimPolePose();
+      sirenHead.root.position.set(sx, sy, sz);
+      sirenHead.root.rotation.set(0, Math.atan2(px - sx, pz - sz), 0);
+
+      audio.playDreadSting();
+      dangerOverlay.style.opacity = '0.55';
+
+      gameState.timeoutSpin = {
+        t: 0,
+        duration: 0.36,
+        startYaw: playerYaw,
+        endYaw: playerYaw + Math.PI, // Force 180-degree spin directly onto Siren Head behind player!
+        startPitch: playerPitch,
+        endPitch: 0.36
+      };
+    }
+
+    // BAD ENDING #2 (Timer 00:00 indoors in player house or abandoned house):
+    // Siren Head smashes the nearest window with a deafening crash and plunges his giant clawed arm inside to grab the player!
+    function triggerTimeoutIndoorWindowSmash(inPlayerHouse, curPy) {
+      if (gameState.ended) return;
+      gameState.ended = true;
+      gameState.running = false;
+      gameState.countdownActive = false;
+      hudEl.classList.remove('visible');
+      phoneModal.classList.remove('show');
+      if (tunerModal) tunerModal.classList.remove('show');
+      if (camcorderModal) camcorderModal.classList.remove('show');
+      subtitleBox.classList.remove('show');
+
+      const px = playerHolder.position.x;
+      const pz = playerHolder.position.z;
+      const eyeY = curPy + camHeight;
+
+      // Pick the exact world-space window closest to the player inside their current building & floor
+      let winX, winY, winZ;
+      if (inPlayerHouse) {
+        if (curPy > 5.0) {
+          winX = 0.0; winY = 5.65 + 1.41; winZ = 6 - 3.2; // Attic dormer window
+          if (houseCurtains[5]) { houseCurtains[5].open = true; houseCurtains[5].progress = 1; houseCurtains[5].leftPivot.scale.x = 0.2; houseCurtains[5].rightPivot.scale.x = 0.2; }
+        } else if (curPy > 2.3) {
+          winX = 0.0; winY = 3.00 + 1.52; winZ = 6 - 3.2; // Floor 2 front window
+          if (houseCurtains[3]) { houseCurtains[3].open = true; houseCurtains[3].progress = 1; houseCurtains[3].leftPivot.scale.x = 0.2; houseCurtains[3].rightPivot.scale.x = 0.2; }
+        } else {
+          winX = 1.35; winY = 0.28 + 1.56; winZ = 6 - 3.2; // Floor 1 front window
+          if (houseCurtains[0]) { houseCurtains[0].open = true; houseCurtains[0].progress = 1; houseCurtains[0].leftPivot.scale.x = 0.2; houseCurtains[0].rightPivot.scale.x = 0.2; }
+        }
+      } else {
+        // Abandoned house (Floor 1 or Floor 2 under intact roof)
+        const ax = ABANDONED_POS.x;
+        const az = ABANDONED_POS.z;
+        const abFloor2 = curPy > 2.4;
+        const localX = px - ax;
+        winX = ax + (localX >= 0 ? 3.4 : -3.4);
+        winY = abFloor2 ? (3.56 + 1.64) : (0.36 + 1.54);
+        winZ = az - 3.4;
+      }
+
+      // Position Siren Head looming right outside the chosen window (-Z side of both buildings!)
+      sirenHead.root.visible = true;
+      sirenHead.enterSlimPolePose();
+      sirenHead.root.position.set(winX, Math.max(0, winY - 8.2), winZ - 1.55);
+      sirenHead.root.rotation.set(0, 0, 0); // Facing +Z directly into the window
+
+      // Orient the giant window-smash arm from outside the window directly toward the player's eyes!
+      const startArmPos = new THREE.Vector3(winX, winY, winZ - 1.15);
+      const targetArmPos = new THREE.Vector3(px, eyeY - 0.14, pz);
+      windowSmashRig.root.position.copy(startArmPos);
+      windowSmashRig.root.lookAt(targetArmPos);
+      windowSmashRig.root.visible = false; // Appears on the exact moment of the glass smash!
+
+      audio.playDreadSting();
+      flashlight.visible = true;
+      flashlight.intensity = 7.5;
+      sirenShaderUniforms.uJumpscare.value = 0.65;
+
+      const lookDx = winX - px;
+      const lookDy = winY - eyeY;
+      const lookDz = winZ - pz;
+      const hDist = Math.hypot(lookDx, lookDz) || 1;
+      const targetYaw = Math.atan2(-lookDx, -lookDz);
+      const targetPitch = Math.max(-0.55, Math.min(0.65, Math.atan2(lookDy, hDist)));
+
+      gameState.windowSmash = {
+        t: 0,
+        duration: 2.15,
+        smashed: false,
+        startYaw: playerYaw,
+        targetYaw,
+        startPitch: playerPitch,
+        targetPitch,
+        winPos: new THREE.Vector3(winX, winY, winZ),
+        startArmPos,
+        targetArmPos
+      };
+    }
+
+    function triggerJumpscare(cause = 'open') {
+      if (gameState.ended && cause !== 'timeout_outside') return;
+      gameState.ended = true;
+      gameState.running = false;
+      gameState.countdownActive = false;
+      hudEl.classList.remove('visible');
+      phoneModal.classList.remove('show');
+      if (tunerModal) tunerModal.classList.remove('show');
+      if (camcorderModal) camcorderModal.classList.remove('show');
+      subtitleBox.classList.remove('show');
+
+      const useUsaAlarm = (cause === 'roofless' || cause === 'timeout_outside');
       audio.playJumpscare(useUsaAlarm);
 
-      const deathTexts = {
-        roofless: 'Заброшка оказалась смертельной ловушкой: Сиреноголовый остановился прямо у пролома крыши, и в следующий миг оглушительная сирена разорвала тишину, а его рупоры нависли прямо над тобой. Укрывайся под целой частью крыши или в своём доме!',
-        window_reach: 'Длинные костлявые руки Сиреноголового достают на пять метров! Ты стоял слишком близко к окну или открытой двери. В следующий раз закрой дверь, отойди вглубь комнаты и выключи фонарик.',
-        open: 'Оглушительный рёв двух металлических рупоров разорвал ночную тишину. Совет: не держи свет фонаря на его рупорах, не бегай ближе 34 м и не подходи в открытую к «столбам» ближе 22–25 м (прячься в кустах в присяде) — при погоне маневрируй и беги в свой дом!'
+      const deathTitles = {
+        timeout_outside: 'ПЛОХАЯ КОНЦОВКА №1 • ВРЕМЯ ВЫШЛО',
+        roofless: 'ЗАПИСЬ ПРЕРВАНА • СМЕРТЬ',
+        window_reach: 'ЗАПИСЬ ПРЕРВАНА • СМЕРТЬ',
+        open: 'ЗАПИСЬ ПРЕРВАНА • СМЕРТЬ'
       };
 
-      // Place Siren Head right in front of the player's camera so his rusted sirens lunge straight into the lens!
+      const deathTexts = {
+        timeout_outside: 'Таймер дошёл до 00:00, пока вы оставались на улице. В ту же секунду за спиной выросла 12-метровая тень — вы успели лишь обернуться, прежде чем рёв сирен заглушил всё вокруг.',
+        roofless: 'Заброшка оказалась смертельной ловушкой: Сиреноголовый остановился прямо у пролома крыши, и в следующий миг оглушительная сирена разорвала тишину, а его рупоры нависли прямо над тобой.',
+        window_reach: 'Длинные костлявые руки Сиреноголового достают на пять метров! Ты стоял слишком близко к окну или открытой двери. Отойди вглубь комнаты и выключи фонарик.',
+        open: 'Оглушительный рёв двух металлических рупоров разорвал ночную тишину. Совет: не бегай ближе 34 м и не подходи в открытую к «столбам» ближе 22–25 м — собери все 6 улик и беги к южному выезду из деревни!'
+      };
+
       const px = playerHolder.position.x;
       const py = playerHolder.position.y + camHeight;
       const pz = playerHolder.position.z;
@@ -11455,7 +11820,7 @@
       const endDist = 1.48;
 
       sirenHead.root.visible = true;
-      sirenHead.enterSlimPolePose(); // Head stays in normal default orientation!
+      sirenHead.enterSlimPolePose();
       sirenHead.root.position.set(px + fx * startDist, py - 9.45, pz + fz * startDist);
       sirenHead.root.rotation.set(0, Math.atan2(-fx, -fz), 0);
 
@@ -11472,25 +11837,44 @@
         fx, fz,
         startDist,
         endDist,
+        deathTag: deathTitles[cause] || 'ЗАПИСЬ ПРЕРВАНА',
         deathText: deathTexts[cause] || deathTexts.open
       };
     }
 
-        function triggerEnding(tag, title, desc, isDeath = false) {
+    function triggerEnding(tag, title, desc, isDeath = false, statsList = null) {
       gameState.ended = true;
       gameState.running = false;
+      gameState.countdownActive = false;
       hudEl.classList.remove('visible');
       phoneModal.classList.remove('show');
       if (sleepOverlayEl) sleepOverlayEl.classList.remove('show');
+      if (btnSkipCutscene) btnSkipCutscene.classList.remove('show');
       document.getElementById('ending-tag').textContent = tag;
       const titleEl = document.getElementById('ending-title');
       titleEl.textContent = title;
       titleEl.classList.toggle('death-title', !!isDeath);
       document.getElementById('ending-desc').textContent = desc;
+
+      const statsEl = document.getElementById('ending-stats');
+      if (statsEl) {
+        if (statsList && statsList.length > 0) {
+          statsEl.innerHTML = statsList.map((st) => `
+            <div class="stat-cell">
+              <span class="stat-label">${st.label}</span>
+              <span class="stat-val">${st.value}</span>
+            </div>
+          `).join('');
+          statsEl.classList.add('show');
+        } else {
+          statsEl.innerHTML = '';
+          statsEl.classList.remove('show');
+        }
+      }
       endingScreen.classList.add('show');
     }
 
-    document.getElementById('btn-play-again').addEventListener('click', () => {
+        document.getElementById('btn-play-again').addEventListener('click', () => {
       audio.playSelect();
       endingScreen.classList.remove('show');
       dangerOverlay.style.opacity = '0';
@@ -11498,6 +11882,8 @@
       if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
       if (container) container.style.filter = '';
       jumpscareLight.intensity = 0;
+      sirenShaderUniforms.uJumpscare.value = 0.0;
+      windowSmashRig.root.visible = false;
       enforceFullscreenAndLandscape();
       startGamePlay();
     });
@@ -11655,7 +12041,7 @@
       if (e.code === 'KeyC') toggleCrouch();
       if (e.code === 'KeyE' && currentTargetInteractable) currentTargetInteractable.onInteract();
       if (e.code === 'Tab') { e.preventDefault(); togglePhone(); }
-      if (e.code === 'Escape') { if (gameState.videoOpen) closeCamcorderOverlay(); else if (gameState.evidenceOpen) closePhotoOverlay(); else togglePause(); }
+      if (e.code === 'Escape') { if (gameState.videoOpen || gameState.evidenceOpen) closeCamcorderOverlay(); else togglePause(); }
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -12215,7 +12601,7 @@
             gameState.climbing = null;
             if (arrivedUp) {
               if (climbTarget === 'watchtower') {
-                showSubtitle('Ты внутри охотничьей вышки. На столе лежат фотографии и старая видеокамера — нажми на них, чтобы изучить!', 5200);
+                showSubtitle('Ты внутри охотничьей вышки. На столе лежит старая видеокамера — нажми на неё, чтобы посмотреть запись!', 5200);
               } else {
                 showSubtitle('Ты на вершине радиовышки! Подойди к пульту и настрой защищённую частоту эвакуации.', 4600);
               }
@@ -12224,37 +12610,183 @@
         }
 
         // Scripted opening: peaceful sleep -> usa_alarm.mp3 jolt -> open curtain -> look up & see sirens -> heavy breathing!
-        const isSleepingPrologue = (gameState.wakeupStage === 'sleeping');
-        if (isSleepingPrologue) {
-          gameState.wakeupTimer -= dt;
-          if (gameState.wakeupTimer <= 0) {
-            gameState.wakeupStage = 'alarm_woke';
-            if (sleepOverlayEl) sleepOverlayEl.classList.remove('show');
-            hudEl.classList.add('visible');
-            audio.playWindowAlarmWakeup(4200);
-            gameState.playerStunTimer = 0.75; // brief jolt awake!
-            showSubtitle('Резкий вой сирены прямо перед окном разбудил тебя!! Подойди к окну и открой шторку...', 6000, true);
-            setObjective('Подойди к переднему окну и открой шторку');
+        // ==================== 1ST-PERSON INTRO CUTSCENE CHOREOGRAPHY ====================
+        const isIntroCutscene = !!gameState.introCutscene;
+        if (isIntroCutscene) {
+          const cs = gameState.introCutscene;
+          cs.t += dt;
+          const ct = cs.t;
+          const smooth = (a, b, v) => {
+            const u = Math.max(0, Math.min(1, (v - a) / Math.max(0.001, b - a)));
+            return u * u * (3 - 2 * u);
+          };
+
+          // Phase 0 (0.0..2.8s): Eyes closed on bed (black screen) + old radio sound begins at 0.55s!
+          if (ct >= 0.55 && !cs.radioStarted) {
+            cs.radioStarted = true;
+            audio.setIntroRadioActive(true);
+            if (sleepCaptionEl) sleepCaptionEl.textContent = 'Сквозь сон доносится треск старого радио с улицы...';
           }
-        } else if (gameState.wakeupStage === 'curtain_opened') {
-          // Check if player looks up through an open front window and spots the sirens atop the second pole!
-          const anyFrontOpen = houseCurtains.some((c) => c.isFront && c.open);
-          if (anyFrontOpen && Math.abs(playerHolder.position.x) < 2.8 && Math.abs(playerHolder.position.z - 6) < 3.2) {
-            const dxM = sirenHead.root.position.x - playerHolder.position.x;
-            const dzM = sirenHead.root.position.z - playerHolder.position.z;
-            const hDist = Math.hypot(dxM, dzM) || 1;
-            const fwdX = -Math.sin(playerYaw);
-            const fwdZ = -Math.cos(playerYaw);
-            const hDot = (dxM * fwdX + dzM * fwdZ) / hDist;
-            const needPitch = playerHolder.position.y > 4.5 ? 0.02 : (playerHolder.position.y > 2.2 ? 0.08 : 0.16);
-            if (hDot > 0.65 && playerPitch > needPitch) {
-              gameState.wakeupStage = 'saw_sirens';
-              gameState.panicBreathTimer = 9.5;
-              audio.playDreadSting();
-              audio.playHeavyBreathing(7);
-              showSubtitle('ТАМ НАВЕРХУ СИРЕНЫ!! ЭТО НЕ СТОЛБ!! (Тяжёлое дыхание...) Закрой шторку!', 6800, true);
-              setObjective('Закрой шторку!');
+
+          if (ct < 2.8) {
+            playerHolder.position.set(-1.75, 0.28, 8.05);
+            playerYaw = 0.25;
+            playerPitch = 0.72;
+            camHeight = 0.86;
+          }
+          // Phase 1 (2.8..4.3s): Open eyes & get up from bed
+          else if (ct < 4.3) {
+            if (!cs.openedEyes1) {
+              cs.openedEyes1 = true;
+              if (sleepOverlayEl) sleepOverlayEl.classList.remove('show');
+              showSubtitle('С улицы слышен шум старого радио... Нужно проверить окно.', 3200);
             }
+            const u = smooth(2.8, 4.3, ct);
+            playerHolder.position.set(
+              -1.75 + (-0.95 - -1.75) * u,
+              0.28,
+              8.05 + (5.85 - 8.05) * u
+            );
+            playerYaw = 0.25 + (-0.38 - 0.25) * u;
+            playerPitch = 0.72 + (0.0 - 0.72) * u;
+            camHeight = 0.86 + (1.68 - 0.86) * u;
+          }
+          // Phase 2 (4.3..6.5s): Walk to front window
+          else if (ct < 6.5) {
+            const u = smooth(4.3, 6.5, ct);
+            playerHolder.position.set(
+              -0.95 + (1.28 - -0.95) * u,
+              0.28,
+              5.85 + (3.92 - 5.85) * u
+            );
+            playerYaw = -0.38 + (-0.04 - -0.38) * u;
+            playerPitch = 0.04;
+            camHeight = 1.68 + Math.sin(ct * 9.5) * 0.035;
+          }
+          // Phase 3 (6.5..9.3s): Pull curtain open & look out at the pole by the forest -> EMPTY!
+          else if (ct < 9.3) {
+            if (!cs.openedCurtain1) {
+              cs.openedCurtain1 = true;
+              if (houseCurtains[0]) {
+                houseCurtains[0].open = true;
+                if (houseCurtains[0].interactable) houseCurtains[0].interactable.label = 'Закрыть шторку';
+              }
+              audio.playToggle();
+              showSubtitle('У леса только одинокий уличный столб... Там пусто.', 2800);
+            }
+            const scan = Math.sin((ct - 6.5) * 1.65) * 0.14;
+            playerHolder.position.set(1.28, 0.28, 3.92);
+            playerYaw = -0.05 + scan;
+            playerPitch = 0.07;
+            camHeight = 1.68;
+          }
+          // Phase 4 (9.3..12.0s): Close curtain, stop radio & walk back to bed
+          else if (ct < 12.0) {
+            if (!cs.closedCurtain1) {
+              cs.closedCurtain1 = true;
+              if (houseCurtains[0]) {
+                houseCurtains[0].open = false;
+                if (houseCurtains[0].interactable) houseCurtains[0].interactable.label = 'Открыть шторку';
+              }
+              audio.playToggle();
+              audio.setIntroRadioActive(false);
+              showSubtitle('Показалось... Ложусь обратно.', 2200);
+            }
+            const u = smooth(9.5, 11.9, ct);
+            // Smooth 2-leg return avoiding the dining table
+            const px = u < 0.5
+              ? 1.28 + (-0.95 - 1.28) * (u * 2)
+              : -0.95 + (-1.75 - -0.95) * ((u - 0.5) * 2);
+            const pz = u < 0.5
+              ? 3.92 + (5.85 - 3.92) * (u * 2)
+              : 5.85 + (8.05 - 5.85) * ((u - 0.5) * 2);
+            playerHolder.position.set(px, 0.28, pz);
+            playerYaw = -0.05 + (Math.PI * 0.85) * smooth(9.4, 10.6, ct);
+            playerPitch = 0.0 + 0.65 * smooth(11.1, 12.0, ct);
+            camHeight = 1.68 + (0.86 - 1.68) * smooth(11.1, 12.0, ct) + (u < 0.8 ? Math.sin(ct * 9.0) * 0.03 : 0);
+          }
+          // Phase 5 (12.0..15.0s): Screen fades to BLACK for EXACTLY 3.0 seconds while Siren Head replaces the pole!
+          else if (ct < 15.0) {
+            if (!cs.sleepBlack) {
+              cs.sleepBlack = true;
+              if (sleepOverlayEl) {
+                sleepCaptionEl.textContent = '...';
+                sleepOverlayEl.classList.add('show');
+              }
+              // While eyes are closed, Siren Head silently takes his place at the pole!
+              sirenHead.placeAtPoleAmbush(0);
+              sirenHead.root.visible = true;
+            }
+            playerHolder.position.set(-1.75, 0.28, 8.05);
+            playerYaw = 0.25;
+            playerPitch = 0.72;
+            camHeight = 0.86;
+          }
+          // Phase 6 (15.0..16.5s): LOUD usa_alarm.mp3 BLAST + VIOLENT FEAR CAMERA JOLT!
+          else if (ct < 16.5) {
+            if (!cs.alarmTriggered) {
+              cs.alarmTriggered = true;
+              if (sleepOverlayEl) sleepOverlayEl.classList.remove('show');
+              audio.playWindowAlarmWakeup(5400);
+              gameState.playerStunTimer = 0.85; // Violent fear jolt on camera!
+              gameState.flashlightOn = true;
+              flashlight.visible = true;
+              syncActionButtons();
+              showSubtitle('ОГЛУШИТЕЛЬНАЯ СИРЕНА ПРЯМО ЗА ОКНОМ!!', 2600, true);
+            }
+            const u = smooth(15.0, 16.5, ct);
+            playerHolder.position.set(
+              -1.75 + (-0.95 - -1.75) * u,
+              0.28,
+              8.05 + (5.85 - 8.05) * u
+            );
+            playerYaw = 0.25 + (-0.38 - 0.25) * u;
+            playerPitch = 0.72 + (0.04 - 0.72) * u;
+            camHeight = 0.86 + (1.68 - 0.86) * u;
+          }
+          // Phase 7 (16.5..18.4s): Rush back to the front window
+          else if (ct < 18.4) {
+            const u = smooth(16.5, 18.4, ct);
+            playerHolder.position.set(
+              -0.95 + (1.28 - -0.95) * u,
+              0.28,
+              5.85 + (3.92 - 5.85) * u
+            );
+            playerYaw = -0.38 + (-0.02 - -0.38) * u;
+            playerPitch = 0.06;
+            camHeight = 1.68 + Math.sin(ct * 13.0) * 0.05;
+          }
+          // Phase 8 (18.4..21.8s): Pull curtain open -> SIREN HEAD STANDS AT THE POLE! Tilt up to sirens + heavy breathing!
+          else if (ct < 21.8) {
+            if (!cs.openedCurtain2) {
+              cs.openedCurtain2 = true;
+              if (houseCurtains[0]) {
+                houseCurtains[0].open = true;
+                if (houseCurtains[0].interactable) houseCurtains[0].interactable.label = 'Закрыть шторку';
+              }
+              audio.playToggle();
+            }
+            if (ct >= 19.0 && !cs.spottedSiren) {
+              cs.spottedSiren = true;
+              audio.playDreadSting();
+              audio.playHeavyBreathing(5);
+              gameState.panicBreathTimer = 6.0;
+              showSubtitle('НА МЕСТЕ СТОЛБА УЖЕ СТОИТ ОНО!!', 3400, true);
+            }
+            const uLook = smooth(18.6, 20.6, ct);
+            playerHolder.position.set(1.28, 0.28, 3.92);
+            playerYaw = -0.02;
+            playerPitch = 0.06 + (0.28 - 0.06) * uLook;
+            camHeight = 1.68;
+            const zoomFov = BASE_FOV - 11.0 * uLook;
+            if (Math.abs(camera.fov - zoomFov) > 0.05) {
+              camera.fov = zoomFov;
+              camera.updateProjectionMatrix();
+            }
+          }
+          // Phase 9 (>= 21.8s): End cutscene, deliver МЧС + Unknown SMS & start 20:00 countdown!
+          else {
+            finishIntroCutscene(false);
           }
         }
 
@@ -12262,7 +12794,8 @@
           gameState.panicBreathTimer = Math.max(0, gameState.panicBreathTimer - dt);
         }
 
-        const isPlayerStunned = gameState.playerStunTimer > 0 || isClimbingTower || isSleepingPrologue;
+        const isSleepingPrologue = isIntroCutscene;
+                const isPlayerStunned = gameState.playerStunTimer > 0 || isClimbingTower || isSleepingPrologue;
         if (isPlayerStunned) {
           gameState.playerStunTimer = Math.max(0, gameState.playerStunTimer - dt);
         }
@@ -12321,8 +12854,11 @@
         if (moving) {
           const sinY = Math.sin(playerYaw);
           const cosY = Math.cos(playerYaw);
-          playerHolder.position.x += (moveX * cosY + moveZ * sinY) * speed * dt;
-          playerHolder.position.z += (-moveX * sinY + moveZ * cosY) * speed * dt;
+          const dmx = (moveX * cosY + moveZ * sinY) * speed * dt;
+          const dmz = (-moveX * sinY + moveZ * cosY) * speed * dt;
+          playerHolder.position.x += dmx;
+          playerHolder.position.z += dmz;
+          if (gameState.countdownActive) gameState.distanceWalked += Math.hypot(dmx, dmz);
           resolveCollisions(playerHolder.position, 0.45);
 
           bobPhase += dt * (wantSprint ? 13 : (gameState.crouching ? 5.5 : 8.5));
@@ -12545,16 +13081,69 @@
           stealthBadge.className = nextStealthCls;
         }
 
-        clockUiTimer += dt;
-        if (clockUiTimer >= 0.5) {
-          clockUiTimer = 0;
-          const cStr = 'НОЧЬ • ЭВАКУАЦИЯ: 3 ДНЯ';
-          if (cStr !== lastClockStr) {
-            lastClockStr = cStr;
-            timeBadge.textContent = cStr;
-            document.getElementById('phone-clock').textContent = '02:48';
+        // Track survived chases for Victory stats
+        if (sirenHead.state === 'chase') {
+          gameState.wasInChase = true;
+        } else if (gameState.wasInChase && (sirenHead.state === 'patrol' || sirenHead.state === 'pole_disguise')) {
+          gameState.wasInChase = false;
+          gameState.chasesSurvived++;
+        }
+
+        // Smoothly raise the village exit barrier gate when all 6/6 clues are collected!
+        if (exitGatePivot) {
+          const targetGateZ = gameState.notes.length >= TOTAL_EVIDENCE ? 1.38 : 0;
+          const dg = targetGateZ - exitGatePivot.rotation.z;
+          if (Math.abs(dg) > 0.002) {
+            exitGatePivot.rotation.z += dg * Math.min(1, dt * 3.5);
           }
-          checkTimedAlerts(curPz);
+        }
+
+        // Check Village Exit Point (x=0, z=+41.0) -> GOOD ENDING when all clues collected!
+        if (gameState.countdownActive && !gameState.ended) {
+          if (exitBlockedHintCooldown > 0) exitBlockedHintCooldown -= dt;
+          const exitDist = Math.hypot(curPx - EXIT_POINT.x, curPz - EXIT_POINT.z);
+          if (exitDist < 4.6) {
+            if (gameState.notes.length >= TOTAL_EVIDENCE) {
+              triggerVictoryEnding();
+            } else if (exitBlockedHintCooldown <= 0) {
+              exitBlockedHintCooldown = 4.5;
+              showSubtitle(`Выезд закрыт! Неизвестный приказал собрать все улики (${gameState.notes.length}/${TOTAL_EVIDENCE}), иначе не уйдёшь.`, 4200, true);
+            }
+          }
+        }
+
+        // ==================== 20:00 COUNTDOWN TIMER (1 GAME MIN = 30 REAL SEC -> 10 REAL MIN!) ====================
+        if (gameState.countdownActive && !gameState.ended) {
+          gameState.realElapsedSec += dt;
+          gameState.countdownGameSec = Math.max(0, gameState.countdownGameSec - dt * 2.0);
+
+          clockUiTimer += dt;
+          if (clockUiTimer >= 0.25) {
+            clockUiTimer = 0;
+            const totalGameSecs = Math.ceil(gameState.countdownGameSec);
+            const mm = String(Math.floor(totalGameSecs / 60)).padStart(2, '0');
+            const ss = String(totalGameSecs % 60).padStart(2, '0');
+            const cStr = `⏳ ${mm}:${ss}`;
+            if (cStr !== lastClockStr) {
+              lastClockStr = cStr;
+              timeBadge.textContent = cStr;
+              document.getElementById('phone-clock').textContent = `${mm}:${ss}`;
+            }
+            timeBadge.classList.toggle('urgent', gameState.countdownGameSec <= 180);
+            checkTimedAlerts(curPz);
+          }
+
+          // TIMER REACHED 00:00 -> TRIGGER BAD ENDING #1 (OUTSIDE) OR BAD ENDING #2 (INSIDE BUILDING)!
+          if (gameState.countdownGameSec <= 0) {
+            timeBadge.textContent = '⏳ 00:00';
+            document.getElementById('phone-clock').textContent = '00:00';
+            const insideShelteredBuilding = inPlayerHouse || inAbandonedIntact;
+            if (insideShelteredBuilding) {
+              triggerTimeoutIndoorWindowSmash(inPlayerHouse, curPy);
+            } else {
+              triggerTimeoutOutsideSequence();
+            }
+          }
         }
 
         // 1) TUNNEL VISION (camera.fov smoothly narrows by up to -10 deg when Siren Head < 25m + madness pulse!)
@@ -12737,7 +13326,7 @@
       }
 
       // Menu music (sounds/scary_music.mp3): plays in loading/title/intro/ending (0.50) & pause menu (0.30), silent in gameplay & jumpscare
-      const isJumpscaring = !!gameState.jumpscare;
+      const isJumpscaring = !!(gameState.jumpscare || gameState.timeoutSpin || gameState.windowSmash);
       const inFullMenu = !gameState.running && !isJumpscaring;
       const menuMusicTarget = (isJumpscaring || gameState.videoOpen) ? 0 : (inFullMenu ? 0.50 : (gameState.paused ? 0.30 : 0));
       audio.updateMenuMusic(dt, menuMusicTarget);
@@ -12782,6 +13371,140 @@
           const sDist = sirenHead.root.visible ? Math.hypot(playerHolder.position.x - sirenHead.root.position.x, playerHolder.position.z - sirenHead.root.position.z) : 999;
           const rDist = Math.hypot(playerHolder.position.x - RADIO_POS.x, playerHolder.position.z - RADIO_POS.z);
           drawRadar(t, sDist, rDist);
+        }
+      }
+
+      // ==================== BAD ENDING #1: TELEPORT BEHIND BACK + FORCED 180-DEG SPIN ====================
+      if (gameState.timeoutSpin) {
+        const ts = gameState.timeoutSpin;
+        ts.t += dt;
+        const u = Math.min(1, ts.t / ts.duration);
+        const ease = 1 - Math.pow(1 - u, 3);
+        playerYaw = ts.startYaw + (ts.endYaw - ts.startYaw) * ease;
+        playerPitch = ts.startPitch + (ts.endPitch - ts.startPitch) * ease;
+        playerHolder.rotation.y = playerYaw + (Math.random() - 0.5) * 0.08;
+        cameraPitchHolder.rotation.x = playerPitch + (Math.random() - 0.5) * 0.06;
+        camera.fov = BASE_FOV - 12 * ease;
+        camera.updateProjectionMatrix();
+
+        if (u >= 1.0) {
+          gameState.timeoutSpin = null;
+          triggerJumpscare('timeout_outside');
+        }
+      }
+
+      // ==================== BAD ENDING #2: INDOOR WINDOW SMASH & GIANT CLAWED ARM GRAB ====================
+      if (gameState.windowSmash) {
+        const ws = gameState.windowSmash;
+        ws.t += dt;
+        const u = Math.min(1, ws.t / ws.duration);
+
+        // Smoothly whip player's camera toward the doomed window!
+        const turnU = Math.min(1, ws.t / 0.42);
+        const turnEase = 1 - Math.pow(1 - turnU, 3);
+        let dYaw = ws.targetYaw - ws.startYaw;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        const curYaw = ws.startYaw + dYaw * turnEase;
+        const curPitch = ws.startPitch + (ws.targetPitch - ws.startPitch) * turnEase;
+
+        // At t = 0.45s: SMASH WINDOW, EXPLODE 22 SHARDS & PLUNGE GIANT ARM INSIDE!
+        if (ws.t >= 0.45 && !ws.smashed) {
+          ws.smashed = true;
+          audio.playWindowSmash();
+          audio.playJumpscare(true);
+          windowSmashRig.root.visible = true;
+          sirenShaderUniforms.uJumpscare.value = 1.0;
+
+          // Launch 22 glass shards & wooden splinters inward from the window frame!
+          for (let i = 0; i < windowSmashRig.shards.length; i++) {
+            const sh = windowSmashRig.shards[i];
+            sh.mesh.visible = true;
+            sh.mesh.position.set(
+              ws.winPos.x + (Math.random() - 0.5) * 1.05,
+              ws.winPos.y + (Math.random() - 0.5) * 1.15,
+              ws.winPos.z + 0.12
+            );
+            sh.mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+            sh.vel.set(
+              (Math.random() - 0.5) * 3.8,
+              0.8 + Math.random() * 2.8,
+              3.2 + Math.random() * 4.5
+            );
+            sh.rotVel.set(
+              (Math.random() - 0.5) * 14,
+              (Math.random() - 0.5) * 14,
+              (Math.random() - 0.5) * 14
+            );
+          }
+        }
+
+        let shakeAmp = 0.025;
+        if (ws.smashed) {
+          const grabU = Math.min(1, (ws.t - 0.45) / 1.15);
+          const grabEase = 1 - Math.pow(1 - grabU, 2.4);
+
+          // Advance the giant skeletal arm straight through the window into the player's face!
+          windowSmashRig.root.position.lerpVectors(ws.startArmPos, ws.targetArmPos, grabEase * 0.90);
+          windowSmashRig.root.lookAt(ws.targetArmPos);
+          windowSmashRig.root.rotation.z += Math.sin(ws.t * 24) * 0.08;
+
+          // Curl all 5 clawed fingers shut around the camera as it reaches the player!
+          const curl = Math.max(0, (grabU - 0.42) / 0.58);
+          for (let fi = 0; fi < windowSmashRig.fingerPivots.length; fi++) {
+            windowSmashRig.fingerPivots[fi].rotation.x = -0.25 + curl * 1.25;
+          }
+
+          // Simulate exploding shards with gravity
+          for (let i = 0; i < windowSmashRig.shards.length; i++) {
+            const sh = windowSmashRig.shards[i];
+            sh.vel.y -= 9.8 * dt;
+            sh.mesh.position.x += sh.vel.x * dt;
+            sh.mesh.position.y += sh.vel.y * dt;
+            sh.mesh.position.z += sh.vel.z * dt;
+            sh.mesh.rotation.x += sh.rotVel.x * dt;
+            sh.mesh.rotation.y += sh.rotVel.y * dt;
+            sh.mesh.rotation.z += sh.rotVel.z * dt;
+          }
+
+          shakeAmp = 0.14 + grabEase * 0.12;
+          camera.fov = BASE_FOV - 26 * grabEase + Math.sin(ws.t * 42) * 3.0;
+          camera.updateProjectionMatrix();
+
+          const strobe = Math.floor(ws.t * 24) % 3;
+          jumpscareLight.color.setHex(strobe === 0 ? 0xff1c14 : 0xffe4cc);
+          jumpscareLight.intensity = strobe === 2 ? 2.5 : 20.0;
+          dangerOverlay.style.opacity = '0.92';
+          staticOverlay.style.opacity = '0.38';
+          staticOverlay.style.backgroundPosition = `${(Math.random() * 160) | 0}px ${(Math.random() * 160) | 0}px`;
+          if (jumpscareFlashEl) {
+            jumpscareFlashEl.style.backgroundColor = strobe === 0 ? '#8a0a0a' : '#000';
+            jumpscareFlashEl.style.opacity = strobe === 2 ? '0.55' : '0.22';
+          }
+        }
+
+        playerHolder.rotation.y = curYaw + (Math.random() - 0.5) * shakeAmp;
+        cameraPitchHolder.rotation.x = curPitch + (Math.random() - 0.5) * shakeAmp;
+        camera.rotation.z = (Math.random() - 0.5) * shakeAmp * 1.6;
+
+        if (u >= 1.0) {
+          gameState.windowSmash = null;
+          windowSmashRig.root.visible = false;
+          for (let i = 0; i < windowSmashRig.shards.length; i++) {
+            windowSmashRig.shards[i].mesh.visible = false;
+          }
+          jumpscareLight.intensity = 0;
+          sirenShaderUniforms.uJumpscare.value = 0.0;
+          container.style.filter = '';
+          if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
+          camera.fov = BASE_FOV;
+          camera.updateProjectionMatrix();
+          triggerEnding(
+            'ПЛОХАЯ КОНЦОВКА №2 • ОКНО НЕ СПАСЛО',
+            'СХВАЧЕН В УКРЫТИИ',
+            'Время вышло — таймер замер на 00:00. Вы пытались пересидеть в здании, но Сиреноголовый с оглушительным грохотом выбил окно, просунул внутрь свою огромную костлявую руку и вытащил вас прямо из укрытия.',
+            true
+          );
         }
       }
 
@@ -12857,7 +13580,7 @@
           camera.fov = BASE_FOV;
           camera.updateProjectionMatrix();
           triggerEnding(
-            'ЗАПИСЬ ПРЕРВАНА • КОНЦОВКА 3',
+            js.deathTag || 'ЗАПИСЬ ПРЕРВАНА',
             'ВЫ ПОГИБЛИ',
             textOut,
             true

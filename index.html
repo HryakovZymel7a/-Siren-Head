@@ -19,7 +19,6 @@
     }
   }
   </script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <style>
     /* ==================== LOCAL HORROR FONTS (fonts/) ==================== */
@@ -1251,155 +1250,6 @@
     
     
     
-    
-    /* ==================== CO-OP MULTIPLAYER LOBBY & HUD ==================== */
-    .title-coop-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 7px;
-    }
-
-    .title-coop-row .btn-secondary {
-      font-size: clamp(14px, 3.0vh, 17px);
-      padding: 8px 8px;
-      letter-spacing: 0.6px;
-    }
-
-    #coop-badge {
-      display: none;
-      padding: 2px 7px;
-      background: rgba(18, 28, 22, 0.88);
-      border: 1px solid rgba(110, 184, 132, 0.55);
-      font-family: 'HorrorUI', monospace;
-      font-size: 11px;
-      letter-spacing: 1px;
-      color: #b7e3c4;
-      text-transform: uppercase;
-    }
-
-    #coop-badge.show {
-      display: inline-block;
-    }
-
-    #coop-badge.offline {
-      background: rgba(34, 12, 12, 0.88);
-      border-color: var(--blood);
-      color: #e6a8a8;
-    }
-
-    #coop-modal {
-      z-index: 33;
-      background: rgba(4, 5, 7, 0.94);
-    }
-
-    .coop-card {
-      width: min(490px, 92vw);
-      background: var(--panel-solid);
-      border: 1px solid var(--border-strong);
-      border-top: 3px solid var(--blood);
-      padding: 16px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
-
-    .coop-card h2 {
-      font-family: 'HorrorDisplay', serif;
-      font-size: clamp(18px, 3.8vh, 22px);
-      font-weight: 400;
-      letter-spacing: 1.4px;
-      text-align: center;
-      color: var(--paper);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 7px;
-    }
-
-    .coop-pane {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .coop-pane.show {
-      display: flex;
-    }
-
-    .coop-id-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #050608;
-      border: 1px solid var(--border-strong);
-      padding: 10px 12px;
-    }
-
-    #coop-room-id-text {
-      font-family: 'HorrorUI', monospace;
-      font-size: clamp(20px, 4.6vh, 28px);
-      letter-spacing: 2.2px;
-      color: var(--paper);
-      user-select: all;
-    }
-
-    .coop-copy-btn {
-      padding: 7px 12px;
-      border: 1px solid var(--border-strong);
-      background: var(--panel);
-      color: var(--paper);
-      font-family: 'HorrorUI', monospace;
-      font-size: 12px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .coop-copy-btn:active {
-      background: var(--blood-bg);
-      border-color: var(--blood);
-    }
-
-    .coop-input {
-      width: 100%;
-      padding: 10px 12px;
-      background: #050608;
-      border: 1px solid var(--border-strong);
-      color: var(--paper);
-      font-family: 'HorrorUI', monospace;
-      font-size: clamp(17px, 3.6vh, 22px);
-      letter-spacing: 2px;
-      text-align: center;
-      outline: none;
-    }
-
-    .coop-input:focus {
-      border-color: var(--blood);
-    }
-
-    .coop-status {
-      font-family: 'HorrorHand', cursive, serif;
-      font-size: 15px;
-      color: var(--paper-muted);
-      text-align: center;
-      min-height: 22px;
-      line-height: 1.3;
-    }
-
-    .coop-status.ok {
-      color: #9fe0b0;
-    }
-
-    .coop-status.err {
-      color: #e37b7b;
-    }
-
-    .coop-actions {
-      display: grid;
-      grid-template-columns: 1.35fr 0.75fr;
-      gap: 8px;
-    }
-
     /* ==================== PEACEFUL SLEEP EYELID OVERLAY ==================== */
     #sleep-overlay {
       position: fixed;
@@ -1944,7 +1794,6 @@
         <div id="madness-wrap"><span>БЕЗУМИЕ</span><div class="madness-track"><div id="madness-bar"></div></div></div>
         <div class="stealth-badge" id="stealth-badge">В ДОМЕ</div>
         <div class="time-badge" id="time-badge">НОЧЬ • ЭВАКУАЦИЯ: 3 ДНЯ</div>
-        <div id="coop-badge">КООП</div>
         <div id="fps-badge">60 FPS</div>
       </div>
     </div>
@@ -2027,10 +1876,6 @@
 
       <div class="title-card">
         <button class="btn-primary" id="btn-start-game" disabled>Загрузка...</button>
-        <div class="title-coop-row">
-          <button class="btn-secondary" id="btn-host-game" disabled>Создать игру (Хост)</button>
-          <button class="btn-secondary" id="btn-join-game" disabled>Присоединиться</button>
-        </div>
         <button class="btn-secondary" id="btn-title-settings">Настройки</button>
         <div class="controls-mini">
           <div><b>Тихая деревня</b>Соседи заперлись по домам</div>
@@ -2143,43 +1988,7 @@
     </div>
   </div>
 
-      <!-- Co-op Multiplayer Lobby Modal (PeerJS WebRTC — GitHub Pages Ready) -->
-  <div id="coop-modal" class="overlay-screen">
-    <div class="coop-card">
-      <h2 id="coop-modal-title">КООПЕРАТИВ НА 2 ИГРОКОВ</h2>
-
-      <!-- Host View -->
-      <div class="coop-pane" id="coop-host-pane">
-        <div class="coop-status" style="font-family:'HorrorUI',monospace;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;">
-          ID твоей комнаты (отправь другу):
-        </div>
-        <div class="coop-id-box">
-          <span id="coop-room-id-text">forest-000</span>
-          <button class="coop-copy-btn" id="btn-coop-copy">Скопировать</button>
-        </div>
-        <div class="coop-status" id="coop-host-status">Создание комнаты...</div>
-        <div class="coop-actions">
-          <button class="btn-primary" id="btn-coop-start" disabled>Начать игру</button>
-          <button class="btn-secondary" id="btn-coop-host-back">Отмена</button>
-        </div>
-      </div>
-
-      <!-- Guest View -->
-      <div class="coop-pane" id="coop-join-pane">
-        <div class="coop-status" style="font-family:'HorrorUI',monospace;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;">
-          Введи ID комнаты хоста (например forest-123):
-        </div>
-        <input type="text" class="coop-input" id="coop-join-input" placeholder="forest-123" autocomplete="off" spellcheck="false" />
-        <div class="coop-status" id="coop-join-status">Введи ID комнаты и нажми «Войти»</div>
-        <div class="coop-actions">
-          <button class="btn-primary" id="btn-coop-connect">Войти</button>
-          <button class="btn-secondary" id="btn-coop-join-back">Назад</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2D Photo Evidence Overlay -->
+      <!-- 2D Photo Evidence Overlay -->
   <div id="photo-viewer-modal" class="overlay-screen">
     <div class="photo-viewer-card" id="photo-viewer-card">
       <div class="photo-viewer-header">
@@ -2307,16 +2116,12 @@
       if (loadingFileEl) loadingFileEl.textContent = noteText || 'Все модели и текстуры загружены';
       if (btnLoadingPlay) {
         btnLoadingPlay.disabled = false;
-        btnLoadingPlay.textContent = 'В меню';
+        btnLoadingPlay.textContent = 'Играть';
       }
       if (btnTitleStart) {
         btnTitleStart.disabled = false;
-        btnTitleStart.textContent = 'Одиночная игра';
+        btnTitleStart.textContent = 'Играть';
       }
-      const btnHostEl = document.getElementById('btn-host-game');
-      const btnJoinEl = document.getElementById('btn-join-game');
-      if (btnHostEl) btnHostEl.disabled = false;
-      if (btnJoinEl) btnJoinEl.disabled = false;
     }
 
     const gameLoadingManager = new THREE.LoadingManager();
@@ -5391,12 +5196,10 @@
         interactable: null
       };
 
-      const curtainIdx = houseCurtains.length;
       const toggleCurtain = () => {
         curtainState.open = !curtainState.open;
         curtainState.interactable.label = curtainState.open ? 'Закрыть шторку' : 'Открыть шторку';
         audio.playToggle();
-        if (typeof sendCoopEvent === 'function') sendCoopEvent({ kind: 'curtain', idx: curtainIdx, open: curtainState.open });
         if (typeof onHouseCurtainToggled === 'function') {
           onHouseCurtainToggled(curtainState);
         }
@@ -5834,7 +5637,6 @@
         frontDoorInteractable.label = frontDoorOpen ? 'Закрыть дверь' : 'Открыть дверь';
         frontDoorCollider.enabled = !frontDoorOpen;
         audio.playDoorCreak();
-        if (typeof sendCoopEvent === 'function') sendCoopEvent({ kind: 'door', open: frontDoorOpen });
         if (frontDoorOpen && !gameState.leftHouseOnce) {
           gameState.leftHouseOnce = true;
           if (gameState.wakeupStage !== 'done') {
@@ -6915,7 +6717,6 @@
       abandonedInteriorGroup.add(noteLedge);
 
       const note1Mesh = createNoteMesh(ax - 1.68, Y1 + 0.46, az + 2.86);
-      noteMeshesById[1] = note1Mesh;
       addInteractable(note1Mesh, 'Записать улику: Записка «День 3»', 3.4, () => {
         collectNote(
           1,
@@ -7737,7 +7538,6 @@
       });
 
       const note2Mesh = createNoteMesh(-6 - 1.4, 0.22, -84 - 1.8);
-      noteMeshesById[5] = note2Mesh;
       addInteractable(note2Mesh, 'Записать улику: Полевой отчёт лагеря', 3.4, () => {
         collectNote(
           5,
@@ -8090,14 +7890,17 @@
       fuseMesh.position.set(wx + 0.25, 0.92, wz - 0.35);
       fuseMesh.rotation.z = Math.PI / 2;
       scene.add(fuseMesh);
-      globalFuseMesh = fuseMesh;
 
       addInteractable(fuseMesh, 'Взять силовой предохранитель', 3.4, () => {
-        applySharedFusePickup(false);
+        gameState.hasFuse = true;
+        fuseMesh.visible = false;
+        audio.playSelect();
+        updateInventoryUI();
+        showSubtitle('Предохранитель найден! Подай питание в щиток у радиовышки, залезь наверх и настрой частоту эвакуации.');
+        checkObjectiveUpdate();
       });
 
       const note3Mesh = createNoteMesh(wx - 0.3, 0.8, wz - 0.25);
-      noteMeshesById[6] = note3Mesh;
       addInteractable(note3Mesh, 'Записать улику: Журнал частот вышки', 3.4, () => {
         collectNote(
           6,
@@ -8110,8 +7913,6 @@
 
         // ==================== 6. CLIMBABLE RADIO TOWER (x=+34, z=-90, TOP PLATFORM AT y=14.5m) ====================
     let radioBoxLed = null;
-    const noteMeshesById = {};
-    let globalFuseMesh = null;
     const RADIO_TOWER_POS = new THREE.Vector3(34, 0, -90);
     const TOWER_PLATFORM_Y = 14.5;
 
@@ -8303,7 +8104,11 @@
           showSubtitle('Щиток обесточен! Нужен силовой предохранитель — поищи на охотничьей вышке на западе леса.', 4800);
           return;
         }
-        applySharedTowerPower(false);
+        gameState.towerPowered = true;
+        boxLed.material.color.setHex(0x38c972);
+        audio.playToggle();
+        setObjective('Залезь на радиовышку по лестнице и настрой защищённую частоту');
+        showSubtitle('Питание вышки восстановлено! Теперь залезь по стальной лестнице наверх и настрой частоту эвакуации.', 5400);
       });
     }
 
@@ -9291,18 +9096,252 @@
       });
     })();
 
-    // ==================== SIREN HEAD (FBX + TEXTURES FROM ./models/ + PROCEDURAL FALLBACK) ====================
+    // ==================== SIREN HEAD — REALISTIC MATTE SILHOUETTE, RUSTED SIRENS & BALANCED AI ====================
+    // Shared shader uniforms for Siren Head (height-based mud/moss + silhouette flashlight suppression + jumpscare flash!)
+    const sirenShaderUniforms = {
+      uJumpscare: { value: 0.0 },
+      uMonsterBaseY: { value: 0.0 }
+    };
+
+    // 1) Procedural gnarled dry-mummy / cracked-bark bump map (eliminates smooth plastic skin!)
+    const texSirenSkinBump = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = '#707070';
+      ctx.fillRect(0, 0, s, s);
+      // Long sinewy vertical tendons & dry bark ridges
+      for (let i = 0; i < 240; i++) {
+        const x = Math.random() * s;
+        const y = Math.random() * s;
+        const w = 1 + Math.random() * 4;
+        const h = 18 + Math.random() * 68;
+        const bright = Math.random() > 0.48;
+        ctx.fillStyle = bright ? 'rgba(215,215,215,0.38)' : 'rgba(20,20,20,0.48)';
+        ctx.fillRect(x, y, w, h);
+      }
+      // Deep charred/dry cracks across the flesh
+      ctx.strokeStyle = 'rgba(12,12,12,0.78)';
+      for (let c = 0; c < 42; c++) {
+        ctx.lineWidth = 0.8 + Math.random() * 1.6;
+        let cx = Math.random() * s;
+        let cy = Math.random() * s;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        for (let seg = 0; seg < 5; seg++) {
+          cx += (Math.random() - 0.5) * 26;
+          cy += 6 + Math.random() * 20;
+          ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+      }
+      // Fine gritty pores
+      for (let i = 0; i < 1600; i++) {
+        const v = Math.random() > 0.5 ? 185 : 35;
+        ctx.fillStyle = `rgba(${v},${v},${v},0.22)`;
+        ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+      }
+    }, 3, 4);
+    texSirenSkinBump.colorSpace = THREE.NoColorSpace;
+
+    // 2) Procedural rusted iron streaks & roughness map for the double sirens/megaphones
+    const texSirenRust = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = '#5c5854';
+      ctx.fillRect(0, 0, s, s);
+      // Vertical rust drip stains & oxidation patches
+      for (let i = 0; i < 160; i++) {
+        const x = Math.random() * s;
+        const y = Math.random() * s;
+        const isRust = Math.random() > 0.36;
+        ctx.fillStyle = isRust
+          ? `rgba(${92 + ((Math.random() * 36) | 0)}, ${42 + ((Math.random() * 20) | 0)}, 20, 0.45)`
+          : 'rgba(34, 38, 42, 0.36)';
+        ctx.fillRect(x, y, 3 + Math.random() * 12, 10 + Math.random() * 44);
+      }
+      // Subtle scratched bare steel edges
+      for (let i = 0; i < 80; i++) {
+        ctx.fillStyle = 'rgba(150, 156, 162, 0.24)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 1 + Math.random() * 8, 1 + Math.random() * 3);
+      }
+    }, 2, 2);
+
+    const texSirenRustRough = makeCanvasTex(256, (ctx, s) => {
+      // Bare weathered iron (~0.38 roughness) patched with rough matte rust (~0.88)
+      ctx.fillStyle = 'rgb(100,100,100)';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 180; i++) {
+        const v = Math.random() > 0.45 ? (175 + ((Math.random() * 65) | 0)) : (65 + ((Math.random() * 45) | 0));
+        ctx.fillStyle = `rgba(${v},${v},${v},0.55)`;
+        ctx.fillRect(Math.random() * s, Math.random() * s, 4 + Math.random() * 18, 8 + Math.random() * 38);
+      }
+    }, 2, 2);
+    texSirenRustRough.colorSpace = THREE.NoColorSpace;
+
+    // Offscreen darkening + crevice contrast enhancer for loaded FBX skin texture
+    function darkenMummyTexture(tex) {
+      try {
+        const img = tex && tex.image;
+        if (!img || !img.width || !img.height) return tex;
+        const maxSide = 512;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(64, Math.round(img.width * scale));
+        const h = Math.max(64, Math.round(img.height * scale));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const im = ctx.getImageData(0, 0, w, h);
+        const d = im.data;
+        for (let i = 0; i < d.length; i += 4) {
+          // Desaturate toward gritty ash-brown and crush dark crevices (ribs/joints) nearly to black!
+          const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+          const lum = r * 0.299 + g * 0.587 + b * 0.114;
+          const dr = (r * 0.58 + lum * 0.42);
+          const dg = (g * 0.52 + lum * 0.44);
+          const db = (b * 0.48 + lum * 0.44);
+          // High contrast curve: darker valleys drop almost to 0
+          d[i]     = Math.min(255, Math.floor(Math.pow(dr, 1.65) * 145));
+          d[i + 1] = Math.min(255, Math.floor(Math.pow(dg, 1.72) * 124));
+          d[i + 2] = Math.min(255, Math.floor(Math.pow(db, 1.78) * 112));
+        }
+        ctx.putImageData(im, 0, 0);
+        const out = new THREE.CanvasTexture(c);
+        out.flipY = tex.flipY;
+        out.wrapS = tex.wrapS;
+        out.wrapT = tex.wrapT;
+        out.colorSpace = THREE.SRGBColorSpace;
+        out.generateMipmaps = true;
+        out.minFilter = THREE.LinearMipmapLinearFilter;
+        out.needsUpdate = true;
+        return out;
+      } catch (e) {
+        return tex;
+      }
+    }
+
+    // Create ultra-matte mummified body material:
+    // - Roughness 0.96 (0.9-1.0), Metalness 0.0 (zero plastic shine)
+    // - Bumpy cracked bark/flesh normal detail
+    // - Mud & moss gradient on lower shins/feet
+    // - Suppresses direct flashlight glare so he ALWAYS looms as a dark silhouette against fog/sky!
+    function createSirenBodyMaterial(mapTex) {
+      const mat = new THREE.MeshStandardMaterial({
+        map: mapTex || null,
+        color: mapTex ? 0x5c4f47 : 0x261e1a,
+        bumpMap: texSirenSkinBump,
+        bumpScale: 0.16,
+        roughness: 0.96,
+        metalness: 0.0,
+        envMapIntensity: 0.08
+      });
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uJumpscare = sirenShaderUniforms.uJumpscare;
+        shader.uniforms.uMonsterBaseY = sirenShaderUniforms.uMonsterBaseY;
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform float uMonsterBaseY;
+            varying float vSirenH;
+            varying vec2 vSirenXZ;`
+          )
+          .replace(
+            '#include <project_vertex>',
+            `#include <project_vertex>
+            vec4 sWorldPos = modelMatrix * vec4( transformed, 1.0 );
+            vSirenH = sWorldPos.y - uMonsterBaseY;
+            vSirenXZ = sWorldPos.xz;`
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform float uJumpscare;
+            varying float vSirenH;
+            varying vec2 vSirenXZ;`
+          )
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            // Deep crevice contrast (ribs & joints nearly black)
+            diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.001)), vec3(1.32)) * 0.72;
+            // Lower-leg & foot mud + forest moss gradient (0.0m .. 2.9m above ground)
+            float mudGrad = 1.0 - smoothstep(0.30, 2.90, vSirenH);
+            float mossNoise = clamp(sin(vSirenXZ.x * 5.2 + vSirenH * 4.1) * cos(vSirenXZ.y * 5.2 - vSirenH * 3.4) * 0.5 + 0.5, 0.0, 1.0);
+            vec3 mudCol = mix(vec3(0.025, 0.020, 0.015), vec3(0.026, 0.048, 0.020), mossNoise * 0.65);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mudCol, mudGrad * 0.88);`
+          )
+          .replace(
+            '#include <lights_fragment_end>',
+            `#include <lights_fragment_end>
+            // Never light up his body brightly head-on with the flashlight -> terrifying black silhouette in fog!
+            reflectedLight.directDiffuse *= mix(0.07, 1.0, uJumpscare);
+            reflectedLight.directSpecular *= mix(0.0, 0.12, uJumpscare);
+            reflectedLight.indirectDiffuse *= mix(0.32, 0.85, uJumpscare);
+            reflectedLight.indirectSpecular *= 0.05;`
+          );
+      };
+      return mat;
+    }
+
+    // Create separate rusted metallic material for the double sirens/megaphones:
+    // - Slightly lighter than the body, Metalness ~0.72, rust drips, faint eerie metallic glint in the dark!
+    function createSirenMetalMaterial(mapTex) {
+      const mat = new THREE.MeshStandardMaterial({
+        map: mapTex || texSirenRust,
+        color: mapTex ? 0x8a8278 : 0x766e66,
+        roughnessMap: texSirenRustRough,
+        roughness: 0.52,
+        metalness: 0.72,
+        bumpMap: texSirenRust,
+        bumpScale: 0.06,
+        envMapIntensity: 1.55
+      });
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uJumpscare = sirenShaderUniforms.uJumpscare;
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform float uJumpscare;`
+          )
+          .replace(
+            '#include <lights_fragment_end>',
+            `#include <lights_fragment_end>
+            // Keep metal horns subtle in flashlight beam while preserving faint moonlight/sky metallic glint!
+            reflectedLight.directDiffuse *= mix(0.16, 1.0, uJumpscare);
+            reflectedLight.directSpecular *= mix(0.36, 1.0, uJumpscare);
+            reflectedLight.indirectDiffuse *= mix(0.45, 0.90, uJumpscare);`
+          );
+      };
+      return mat;
+    }
+
+    const sirenWireMat = new THREE.MeshStandardMaterial({
+      color: 0x090a0c,
+      roughness: 0.88,
+      metalness: 0.12
+    });
+
     class SirenHeadEntity {
       constructor() {
         this.root = new THREE.Group();
-        this.root.position.set(-6.2, 0, -15.2);
+        this.root.position.set(0.35, 0, -15.35);
         scene.add(this.root);
         audio.attachToMonster(this.root);
 
         this.mixer = null;
         this.fbxModel = null;
         this.skinnedMeshes = [];
-        this.bones = { spine: null, neck: null, head: null };
+        this.bones = {
+          spine: null, spine1: null, spine2: null,
+          neck: null, head: null,
+          leftShoulder: null, rightShoulder: null,
+          leftArm: null, rightArm: null,
+          leftForeArm: null, rightForeArm: null,
+          fingers: []
+        };
+        this.danglingWires = []; // 5 thin black dangling cables attached to neck, shoulders & arms!
         this.actions = {};
         this.currentAnim = null;
         this.currentAnimName = '';
@@ -9314,14 +9353,15 @@
         this.ambushZone = 'house';
         this.targetPos = new THREE.Vector3(-6, 0, -82);
         this.stunTimer = 0;
-        this.alertStareTimer = 0;        // 4.0s motionless stare with usa_alarm.mp3 before starting to walk!
-        this.shelterWaitTimer = 0;       // ~7.5s prowling around player's starting house before retreating to forest
+        this.alertStareTimer = 0;        // 4.0s motionless stare with usa_alarm.mp3 before starting chase!
+        this.chaseBurstTimer = 0;        // First 2.0s of chase = 10-11 m/s explosive sprint burst!
+        this.shelterWaitTimer = 0;
         this.waitingOutsideShelter = false;
-        this.prowlingPlayerHouse = false; // Walks slowly around player's house emitting Growling.mp3 / growling2.mp3
-        this.sensingPlayerNear = false;   // True when monster senses player nearby -> Growling.mp3 / growling2.mp3
+        this.prowlingPlayerHouse = false;
+        this.sensingPlayerNear = false;
         this.houseOrbitAngle = 0;
         this.houseOrbitDir = 1;
-        this.stalkingAbandoned = false;  // Slowly circles abandoned house playing usa_alarm.mp3!
+        this.stalkingAbandoned = false;
         this.abandonedOrbitAngle = 0;
         this.abandonedOrbitDir = 1;
         this.lightExposureTimer = 0;
@@ -9335,12 +9375,17 @@
         this.animClock = 0;
         this.breathClock = 0;
         this.chaseClock = 0;
+        this.lastMoveSpeed = 0;
         this.steerSign = 1;
         this.inTPose = false;
 
-        // Smooth creepy horn/neck tracking toward player (ZERO twitching!)
-        this.trackYaw = 0;
-        this.trackPitch = 0;
+        // Nervous micro-tic state: sharp 2-5 deg micro-jerks of neck & fingers every ~2-3.5 seconds!
+        this.ticCooldown = 1.8 + Math.random() * 1.4;
+        this.ticHoldTimer = 0;
+        this.ticNeckX = 0;
+        this.ticNeckY = 0;
+        this.ticNeckZ = 0;
+        this.ticFingerAngle = 0;
 
         this._tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
         this._tmpQuat = new THREE.Quaternion();
@@ -9355,41 +9400,64 @@
           { x: 14.5,  z: -80.0,  yaw: -1.60, zone: 'forest' },
           { x: -24.0, z: -64.0,  yaw: 0.90,  zone: 'forest' },
           { x: 24.0,  z: -68.0,  yaw: -1.10, zone: 'forest' },
-          { x: -14.0, z: -108.0, yaw: -1.35, zone: 'forest' } // Near deep-forest abandoned building
+          { x: -14.0, z: -108.0, yaw: -1.35, zone: 'forest' }
         ];
 
         this.buildProceduralFallback();
         this.loadFBXAssets();
       }
 
+      // Helper: create a thin black hanging wire (TubeGeometry) pivoted at top (0,0,0) so it swings like a pendulum!
+      createDanglingWireMesh(lengthMeters, sagMeters, radiusMeters = 0.015, scaleDiv = 1.0) {
+        const L = lengthMeters * scaleDiv;
+        const S = sagMeters * scaleDiv;
+        const R = radiusMeters * scaleDiv;
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(S * 0.45, -L * 0.33, S * 0.35),
+          new THREE.Vector3(-S * 0.25, -L * 0.68, S * 0.60),
+          new THREE.Vector3(S * 0.20, -L, S * 0.20)
+        ]);
+        const geo = new THREE.TubeGeometry(curve, 7, R, 4, false);
+        const mesh = new THREE.Mesh(geo, sirenWireMat);
+        mesh.castShadow = false;
+        mesh.receiveShadow = false;
+        mesh.frustumCulled = false;
+        return mesh;
+      }
+
       buildProceduralFallback() {
         const g = new THREE.Group();
-        const fleshMat = new THREE.MeshLambertMaterial({ color: 0x3b2c25 });
-        const metalMat = new THREE.MeshPhongMaterial({ color: 0x4c5258, specular: 0x33383d, shininess: 28 });
-        const darkInner = new THREE.MeshBasicMaterial({ color: 0x1e0606 });
+        const fleshMat = createSirenBodyMaterial(null);
+        const metalMat = createSirenMetalMaterial(null);
+        const darkInner = new THREE.MeshBasicMaterial({ color: 0x090202 });
 
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.28, 3.8, 7), fleshMat);
-        torso.position.y = 6.6;
-        torso.castShadow = true;
-        g.add(torso);
+        // Hunched torso & prominent dark ribs
+        const upperBody = new THREE.Group();
+        upperBody.position.set(0, 4.7, 0);
+        upperBody.rotation.x = 0.14; // Permanent eerie forward hunch!
+        g.add(upperBody);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.26, 3.8, 7), fleshMat);
+        torso.position.y = 1.9;
+        upperBody.add(torso);
 
         for (let i = 0; i < 4; i++) {
-          const rib = new THREE.Mesh(new THREE.TorusGeometry(0.45 - i * 0.03, 0.055, 5, 10), fleshMat);
-          rib.position.y = 7.7 - i * 0.42;
+          const rib = new THREE.Mesh(new THREE.TorusGeometry(0.44 - i * 0.03, 0.055, 5, 10), fleshMat);
+          rib.position.y = 2.95 - i * 0.42;
           rib.rotation.x = Math.PI / 2;
-          g.add(rib);
+          upperBody.add(rib);
         }
 
-        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.5, 0.46), fleshMat);
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.48, 0.44), fleshMat);
         pelvis.position.y = 4.6;
         g.add(pelvis);
 
         const makeLeg = (sx) => {
           const piv = new THREE.Group();
           piv.position.set(sx * 0.28, 4.5, 0);
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 4.5, 6), fleshMat);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 4.5, 6), fleshMat);
           leg.position.y = -2.25;
-          leg.castShadow = true;
           piv.add(leg);
           g.add(piv);
           return piv;
@@ -9397,74 +9465,129 @@
         const leftLeg = makeLeg(-1);
         const rightLeg = makeLeg(1);
 
+        // Slumped shoulders + extra-long arms dangling BELOW the knees (6.1m long!) with clawed fingers
         const makeArm = (sx) => {
           const piv = new THREE.Group();
-          piv.position.set(sx * 0.54, 8.2, 0);
-          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 5.2, 6), fleshMat);
-          arm.position.y = -2.5;
-          arm.castShadow = true;
+          piv.position.set(sx * 0.56, 3.35, 0.08); // Slumped slightly forward & low
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.085, 6.05, 6), fleshMat);
+          arm.position.y = -3.02;
           piv.add(arm);
-          g.add(piv);
-          return piv;
-        };
-        const leftArm = makeArm(-1);
-        const rightArm = makeArm(1);
 
+          const handGroup = new THREE.Group();
+          handGroup.position.set(0, -6.02, 0);
+          for (let f = -1; f <= 1; f++) {
+            const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.012, 0.48, 4), fleshMat);
+            finger.position.set(f * 0.065, -0.22, 0.04);
+            finger.rotation.x = 0.18;
+            handGroup.add(finger);
+          }
+          piv.add(handGroup);
+          upperBody.add(piv);
+          return { piv, handGroup };
+        };
+        const leftArmPack = makeArm(-1);
+        const rightArmPack = makeArm(1);
+
+        // Head pole + CROOKED ASYMMETRIC rusted metallic sirens (left tilted up, right twisted sideways!)
         const headGroup = new THREE.Group();
-        headGroup.position.set(0, 8.5, 0);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 2.9, 7), metalMat);
+        headGroup.position.set(0, 3.85, 0);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 2.9, 7), metalMat);
         pole.position.y = 1.45;
         headGroup.add(pole);
 
-        const makeHorn = (side, yOff, rotY) => {
-          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.35, 10, 1, true), metalMat);
-          horn.position.set(side * 0.58, yOff, 0.15);
-          horn.rotation.z = side * -Math.PI / 2.2;
-          horn.rotation.y = rotY;
-          headGroup.add(horn);
+        const makeCrookedHorn = (side, yOff, rotY, tiltUpZ, twistX) => {
+          const hornPivot = new THREE.Group();
+          hornPivot.position.set(side * 0.54, yOff, 0.14);
+          hornPivot.rotation.set(twistX, rotY, side * (-Math.PI / 2.2) + tiltUpZ);
+
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.38, 10, 1, true), metalMat);
+          hornPivot.add(horn);
 
           const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.55, 8), darkInner);
-          mouth.position.set(side * 1.15, yOff, 0.2);
-          mouth.rotation.y = side * Math.PI / 2;
-          headGroup.add(mouth);
+          mouth.position.set(0, -0.66, 0);
+          mouth.rotation.x = Math.PI / 2;
+          hornPivot.add(mouth);
+
+          headGroup.add(hornPivot);
         };
-        makeHorn(-1, 2.35, 0.25);
-        makeHorn(1, 1.85, -0.25);
-        g.add(headGroup);
+        // Left siren crooked upward, right siren twisted sideways & lower (no symmetry!)
+        makeCrookedHorn(-1, 2.42, 0.22,  0.26, -0.16);
+        makeCrookedHorn( 1, 1.76, -0.52, -0.10,  0.20);
+        upperBody.add(headGroup);
+
+        // 5 Dangling black wires on neck, shoulders & arms (fallback set)
+        this.fallbackWires = [];
+        const addFbWire = (parent, x, y, z, len, sag, phase) => {
+          const w = this.createDanglingWireMesh(len, sag, 0.017, 1.0);
+          w.position.set(x, y, z);
+          parent.add(w);
+          this.fallbackWires.push({ mesh: w, baseX: 0, baseZ: 0, phase, amp: 0.14 + Math.random() * 0.08 });
+        };
+        addFbWire(headGroup, -0.14, 0.85,  0.12, 1.85, 0.24, 0.4);
+        addFbWire(headGroup,  0.16, 0.45, -0.10, 1.65, 0.22, 1.9);
+        addFbWire(upperBody, -0.48, 3.25,  0.14, 2.05, 0.28, 3.1);
+        addFbWire(upperBody,  0.50, 3.15, -0.12, 1.90, 0.25, 4.5);
+        addFbWire(leftArmPack.piv, -0.05, -2.1, 0.08, 1.55, 0.20, 5.7);
 
         g.scale.setScalar(12.0 / 11.4);
 
         this.fallbackGroup = g;
-        this.proceduralParts = { leftLeg, rightLeg, leftArm, rightArm, headGroup, torso };
+        this.proceduralParts = {
+          leftLeg,
+          rightLeg,
+          leftArm: leftArmPack.piv,
+          rightArm: rightArmPack.piv,
+          leftHand: leftArmPack.handGroup,
+          rightHand: rightArmPack.handGroup,
+          headGroup,
+          torso,
+          upperBody
+        };
         this.root.add(g);
         this.enterSlimPolePose();
       }
 
       discoverSkeletonBones(model) {
-        this.bones = { spine: null, neck: null, head: null };
-        let spineFallback = null;
-        let spine1Fallback = null;
-        let headEndFallback = null;
+        this.bones = {
+          spine: null, spine1: null, spine2: null,
+          neck: null, head: null,
+          leftShoulder: null, rightShoulder: null,
+          leftArm: null, rightArm: null,
+          leftForeArm: null, rightForeArm: null,
+          fingers: []
+        };
+        const seenBones = new Set();
 
         const inspectBone = (obj) => {
-          if (!obj || !obj.name) return;
+          if (!obj || !obj.name || seenBones.has(obj)) return;
+          seenBones.add(obj);
           const n = obj.name.toLowerCase();
-          if (n.includes('spine2')) {
-            this.bones.spine = obj;
-          } else if (n.includes('spine1') && !spine1Fallback) {
-            spine1Fallback = obj;
-          } else if (n.includes('spine') && !spineFallback) {
-            spineFallback = obj;
+
+          if (n.includes('spine2')) this.bones.spine2 = obj;
+          else if (n.includes('spine1')) this.bones.spine1 = obj;
+          else if (n.includes('spine') && !this.bones.spine) this.bones.spine = obj;
+
+          if (n.includes('neck') && !this.bones.neck) this.bones.neck = obj;
+          if (n.includes('head') && !n.includes('end') && !n.includes('top') && !this.bones.head) {
+            this.bones.head = obj;
           }
-          if (n.includes('neck') && !this.bones.neck) {
-            this.bones.neck = obj;
+
+          const isL = /left|_l\b|\.l\b|l_/.test(n);
+          const isR = /right|_r\b|\.r\b|r_/.test(n);
+
+          if (/shoulder|clavicle/.test(n)) {
+            if (isL && !this.bones.leftShoulder) this.bones.leftShoulder = obj;
+            else if (isR && !this.bones.rightShoulder) this.bones.rightShoulder = obj;
+          } else if (/forearm|lowerarm|elbow/.test(n)) {
+            if (isL && !this.bones.leftForeArm) this.bones.leftForeArm = obj;
+            else if (isR && !this.bones.rightForeArm) this.bones.rightForeArm = obj;
+          } else if (/upperarm|\barm\b|leftarm|rightarm/.test(n) && !/forearm|lowerarm/.test(n)) {
+            if (isL && !this.bones.leftArm) this.bones.leftArm = obj;
+            else if (isR && !this.bones.rightArm) this.bones.rightArm = obj;
           }
-          if (n.includes('head')) {
-            if (n.includes('end') || n.includes('top')) {
-              if (!headEndFallback) headEndFallback = obj;
-            } else if (!this.bones.head) {
-              this.bones.head = obj;
-            }
+
+          if (/finger|thumb|index|middle|ring|pinky|hand/.test(n) && !/end/.test(n)) {
+            this.bones.fingers.push(obj);
           }
         };
 
@@ -9477,8 +9600,85 @@
           }
         });
 
-        if (!this.bones.spine) this.bones.spine = spine1Fallback || spineFallback;
-        if (!this.bones.head) this.bones.head = headEndFallback;
+        if (!this.bones.spine) this.bones.spine = this.bones.spine1 || this.bones.spine2;
+      }
+
+      // Gently bend left & right siren horns asymmetrically in local mesh geometry (left up, right sideways)
+      applyCrookedSirenDeform(mesh, modelTotalHeight, modelMinY, modelScale) {
+        const geo = mesh.geometry;
+        if (!geo || !geo.attributes || !geo.attributes.position) return;
+        const pos = geo.attributes.position;
+        geo.computeBoundingBox();
+        const bb = geo.boundingBox;
+        if (!bb) return;
+
+        // Convert world height threshold (top 22% of 12m body -> above ~9.2m) into mesh local space
+        const invSc = 1 / (modelScale || 1);
+        const yThresh = modelMinY + (modelTotalHeight * 0.78) * invSc;
+        const cx = (bb.min.x + bb.max.x) * 0.5;
+        const cz = (bb.min.z + bb.max.z) * 0.5;
+        const halfSpanX = Math.max(0.001, (bb.max.x - bb.min.x) * 0.5);
+
+        let modified = false;
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vy = pos.getY(i);
+          const vz = pos.getZ(i);
+          if (vy < yThresh) continue;
+
+          const rx = vx - cx;
+          const rz = vz - cz;
+          const sideT = Math.min(1, Math.max(0, (Math.abs(rx) / halfSpanX - 0.14) / 0.42));
+          if (sideT <= 0.001) continue;
+
+          if (rx < 0) {
+            // Left siren: tilt slightly UP (+11 deg around Z)
+            const ang = 0.19 * sideT;
+            const c = Math.cos(ang), s = Math.sin(ang);
+            const ry = vy - yThresh;
+            pos.setXYZ(i, cx + rx * c - ry * s, yThresh + rx * s + ry * c, vz);
+          } else {
+            // Right siren: twist slightly SIDEWAYS (+15 deg around Y) & droop slightly (-5 deg)
+            const angY = -0.26 * sideT;
+            const c = Math.cos(angY), s = Math.sin(angY);
+            pos.setXYZ(i, cx + rx * c - rz * s, vy - Math.abs(rx) * 0.08 * sideT, cz + rx * s + rz * c);
+          }
+          modified = true;
+        }
+        if (modified) {
+          pos.needsUpdate = true;
+          geo.computeVertexNormals();
+        }
+      }
+
+      // Attach 5 thin black swaying wires directly onto FBX neck, shoulders & arms!
+      attachDanglingWiresToFBX(modelScale) {
+        this.danglingWires = [];
+        const invSc = 1 / (modelScale || 1);
+        const { neck, spine2, spine1, spine, leftArm, rightArm, leftForeArm } = this.bones;
+
+        const wireSpecs = [
+          { bone: neck || spine2 || spine,      ox: -0.14, oy: 0.15, oz:  0.10, len: 1.85, sag: 0.26, phase: 0.4 },
+          { bone: neck || spine2 || spine,      ox:  0.15, oy: 0.05, oz: -0.10, len: 1.60, sag: 0.22, phase: 1.8 },
+          { bone: leftArm || spine2 || spine,   ox: -0.06, oy: -0.10, oz:  0.08, len: 2.05, sag: 0.30, phase: 3.1 },
+          { bone: rightArm || spine2 || spine,  ox:  0.06, oy: -0.12, oz: -0.08, len: 1.95, sag: 0.28, phase: 4.4 },
+          { bone: leftForeArm || leftArm || spine1 || spine, ox: 0.0, oy: -0.15, oz: 0.06, len: 1.45, sag: 0.20, phase: 5.6 }
+        ];
+
+        for (let i = 0; i < wireSpecs.length; i++) {
+          const sp = wireSpecs[i];
+          if (!sp.bone) continue;
+          const wire = this.createDanglingWireMesh(sp.len, sp.sag, 0.015, invSc);
+          wire.position.set(sp.ox * invSc, sp.oy * invSc, sp.oz * invSc);
+          sp.bone.add(wire);
+          this.danglingWires.push({
+            mesh: wire,
+            baseX: wire.rotation.x,
+            baseZ: wire.rotation.z,
+            phase: sp.phase,
+            amp: 0.13 + (i % 3) * 0.04
+          });
+        }
       }
 
       makeClipInPlace(clip) {
@@ -9519,8 +9719,8 @@
         if (this.proceduralParts) {
           this.proceduralParts.leftLeg.rotation.set(0, 0, 0);
           this.proceduralParts.rightLeg.rotation.set(0, 0, 0);
-          this.proceduralParts.leftArm.rotation.set(0, 0, -0.05);
-          this.proceduralParts.rightArm.rotation.set(0, 0, 0.05);
+          this.proceduralParts.leftArm.rotation.set(0.08, 0, -0.04);
+          this.proceduralParts.rightArm.rotation.set(0.08, 0, 0.04);
         }
       }
 
@@ -9585,7 +9785,7 @@
 
           const walkPromise = loadFBX('./models/siren_walk.fbx', 'Загрузка ходьбы').catch(() => null);
 
-          const [bodyTex, headTex, standModel] = await Promise.all([
+          const [rawBodyTex, headTex, standModel] = await Promise.all([
             loadTex('./models/siren_head_body_d.png'),
             loadTex('./models/siren_head_d.png'),
             loadFBX('./models/siren_stand.fbx', 'Загрузка модели')
@@ -9593,6 +9793,11 @@
 
           if (statusText) statusText.textContent = 'Обработка 3D-модели...';
           await new Promise((r) => setTimeout(r, 16));
+
+          // Darken body texture to mummified ash-brown with black crevices
+          const bodyTex = rawBodyTex ? darkenMummyTexture(rawBodyTex) : null;
+          const sharedBodyMat = createSirenBodyMaterial(bodyTex);
+          const sharedMetalMat = createSirenMetalMaterial(headTex || texSirenRust);
 
           standModel.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(standModel);
@@ -9612,25 +9817,23 @@
               this.skinnedMeshes.push(child);
             }
             if (child.isMesh) {
-              child.castShadow = true;
+              child.castShadow = false;
               child.receiveShadow = false;
               child.frustumCulled = false;
+
+              let meshIsHighHead = false;
+              if (child.geometry) {
+                child.geometry.computeBoundingBox();
+                const cbb = child.geometry.boundingBox;
+                if (cbb && (cbb.min.y - box.min.y) * sc > 8.2) {
+                  meshIsHighHead = true;
+                }
+              }
+
               const applyMat = (mat, idxName) => {
                 const nameLower = ((child.name || '') + ' ' + (mat?.name || '') + ' ' + idxName).toLowerCase();
-                const isHead = /head|siren|horn|speaker|megaphone|pole/.test(nameLower);
-                const chosenTex = isHead ? (headTex || bodyTex) : (bodyTex || headTex);
-                if (isHead) {
-                  return new THREE.MeshPhongMaterial({
-                    map: chosenTex || mat?.map || null,
-                    color: chosenTex ? 0xffffff : 0x524038,
-                    specular: 0x30363b,
-                    shininess: 26
-                  });
-                }
-                return new THREE.MeshLambertMaterial({
-                  map: chosenTex || mat?.map || null,
-                  color: chosenTex ? 0xffffff : 0x524038
-                });
+                const isHead = meshIsHighHead || /head|siren|horn|speaker|megaphone|pole|metal/.test(nameLower);
+                return isHead ? sharedMetalMat : sharedBodyMat;
               };
 
               if (Array.isArray(child.material)) {
@@ -9638,10 +9841,21 @@
               } else {
                 child.material = applyMat(child.material, '');
               }
+
+              // Gently bend the left/right sirens asymmetrically (one slightly up, one slightly sideways)
+              this.applyCrookedSirenDeform(child, targetHeight, box.min.y, sc);
             }
           });
 
           this.discoverSkeletonBones(standModel);
+
+          // Elongate forearms slightly (~1.16x along bone length) so hands dangle near/below the knees!
+          [this.bones.leftForeArm, this.bones.rightForeArm].forEach((fa) => {
+            if (fa) fa.scale.y = 1.16;
+          });
+
+          // Attach 5 thin black swaying wires to neck, shoulders & arms!
+          this.attachDanglingWiresToFBX(sc);
 
           this.mixer = new THREE.AnimationMixer(standModel);
           if (standModel.animations && standModel.animations.length > 0) {
@@ -9660,7 +9874,7 @@
             this.enterSlimPolePose();
           }
 
-          const texOk = (bodyTex ? 1 : 0) + (headTex ? 1 : 0);
+          const texOk = (rawBodyTex ? 1 : 0) + (headTex ? 1 : 0);
           if (statusDot) statusDot.classList.add('ok');
           if (statusText) statusText.textContent = `Модель готова (12 м, ${texOk}/2 текст.) • Загрузка ходьбы...`;
 
@@ -9675,7 +9889,7 @@
           if (this.state === 'pole_disguise' || this.state === 'alert_stare') {
             this.enterSlimPolePose();
           } else if (!this.inTPose) {
-            this.playContinuousWalk(0.82);
+            this.playContinuousWalk(0.9);
           }
 
           if (statusText) {
@@ -9690,11 +9904,11 @@
         }
       }
 
-      playContinuousWalk(timeScale = 0.82) {
+      playContinuousWalk(timeScale = 0.85) {
         this.inTPose = false;
         if (this.proceduralParts) {
-          this.proceduralParts.leftArm.rotation.z = -0.05;
-          this.proceduralParts.rightArm.rotation.z = 0.05;
+          this.proceduralParts.leftArm.rotation.z = -0.04;
+          this.proceduralParts.rightArm.rotation.z = 0.04;
         }
         if (!this.isFBX || !this.mixer) return;
         const next = this.actions.walk || this.actions.stand;
@@ -9714,32 +9928,129 @@
         this.currentAnimName = 'walk';
       }
 
-      // Head & neck NEVER rotate — Siren Head cannot turn his head, so it always stays in its normal default position!
-      // Only subtle torso breathing when standing still.
+      // Apply permanent forward hunch + slumped shoulders + sharp 2-5 deg neck/finger micro-tic + swaying wires!
       applyProceduralSkeletonHorror(dt) {
         this.breathClock += dt;
+        sirenShaderUniforms.uMonsterBaseY.value = this.root.position.y;
 
-        const breathAmp = (this.state === 'pole_disguise' || this.state === 'alert_stare' || this.rooflessStopActive) ? 0.65 : 0.0;
-        if (breathAmp <= 0) return;
+        // 1) Nervous micro-tic every ~1.9-3.6 seconds: sharp 2-5 deg (0.035..0.087 rad) twitch of neck & fingers!
+        if (this.ticHoldTimer > 0) {
+          this.ticHoldTimer -= dt;
+          if (this.ticHoldTimer <= 0) {
+            this.ticNeckX = 0;
+            this.ticNeckY = 0;
+            this.ticNeckZ = 0;
+            this.ticFingerAngle = 0;
+          }
+        } else {
+          this.ticCooldown -= dt;
+          if (this.ticCooldown <= 0) {
+            const deg = 2.0 + Math.random() * 3.0; // Strictly 2..5 degrees!
+            const rad = deg * (Math.PI / 180);
+            this.ticNeckZ = (Math.random() < 0.5 ? -1 : 1) * rad;
+            this.ticNeckY = (Math.random() < 0.5 ? -1 : 1) * rad * 0.72;
+            this.ticNeckX = (Math.random() - 0.5) * rad * 0.65;
+            this.ticFingerAngle = (Math.random() < 0.5 ? -1 : 1) * rad * 1.15;
+            this.ticHoldTimer = 0.085 + Math.random() * 0.075; // Sharp brief micro-jerk
+            this.ticCooldown = 1.9 + Math.random() * 1.7;
+          }
+        }
 
-        const breathX = Math.sin(this.breathClock * 0.85) * 0.018 * breathAmp;
-        const breathZ = Math.cos(this.breathClock * 0.62) * 0.012 * breathAmp;
+        const standingStill = (this.state === 'pole_disguise' || this.state === 'alert_stare' || this.rooflessStopActive);
+        const breathX = standingStill ? Math.sin(this.breathClock * 0.85) * 0.014 : 0;
+        const breathZ = standingStill ? Math.cos(this.breathClock * 0.62) * 0.010 : 0;
 
         if (this.isFBX) {
-          const { spine } = this.bones;
+          const { spine, spine1, spine2, neck, leftShoulder, rightShoulder, leftArm, rightArm, fingers } = this.bones;
+
+          // Permanent forward hunch across spine bones
           if (spine) {
-            this._tmpEuler.set(breathX, 0, breathZ, 'YXZ');
+            this._tmpEuler.set(0.065 + breathX, 0, breathZ, 'YXZ');
             this._tmpQuat.setFromEuler(this._tmpEuler);
             spine.quaternion.multiply(this._tmpQuat);
           }
-          // Neck and Head bones are intentionally NEVER rotated — always straight/normal!
+          if (spine1 && spine1 !== spine) {
+            this._tmpEuler.set(0.055, 0, 0, 'YXZ');
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            spine1.quaternion.multiply(this._tmpQuat);
+          }
+          if (spine2 && spine2 !== spine1 && spine2 !== spine) {
+            this._tmpEuler.set(0.055, 0, 0, 'YXZ');
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            spine2.quaternion.multiply(this._tmpQuat);
+          }
+
+          // Slumped shoulders & drooping forward arms
+          if (leftShoulder) {
+            this._tmpEuler.set(0.05, 0, 0.13, 'YXZ');
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            leftShoulder.quaternion.multiply(this._tmpQuat);
+          }
+          if (rightShoulder) {
+            this._tmpEuler.set(0.05, 0, -0.13, 'YXZ');
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            rightShoulder.quaternion.multiply(this._tmpQuat);
+          }
+          if (leftArm) {
+            this._tmpEuler.set(0.08, 0, 0.05, 'YXZ');
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            leftArm.quaternion.multiply(this._tmpQuat);
+          }
+          if (rightArm) {
+            this._tmpEuler.set(0.08, 0, -0.05, 'YXZ');
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            rightArm.quaternion.multiply(this._tmpQuat);
+          }
+
+          // Nervous 2-5 deg micro-tic on neck & fingers (head stays straight otherwise!)
+          if (neck && this.ticHoldTimer > 0) {
+            this._tmpEuler.set(this.ticNeckX, this.ticNeckY, this.ticNeckZ, 'YXZ');
+            this._tmpQuat.setFromEuler(this._tmpEuler);
+            neck.quaternion.multiply(this._tmpQuat);
+          }
+          if (this.ticHoldTimer > 0 && fingers && fingers.length > 0) {
+            for (let i = 0; i < fingers.length; i++) {
+              const sign = (i % 2 === 0) ? 1 : -0.7;
+              this._tmpEuler.set(this.ticFingerAngle * sign, 0, this.ticFingerAngle * 0.4 * sign, 'YXZ');
+              this._tmpQuat.setFromEuler(this._tmpEuler);
+              fingers[i].quaternion.multiply(this._tmpQuat);
+            }
+          }
         } else if (this.proceduralParts) {
-          this.proceduralParts.headGroup.rotation.set(0, 0, 0);
+          this.proceduralParts.upperBody.rotation.set(0.14 + breathX, 0, breathZ);
+          this.proceduralParts.headGroup.rotation.set(this.ticNeckX, this.ticNeckY, this.ticNeckZ);
+          if (this.proceduralParts.leftHand) {
+            this.proceduralParts.leftHand.rotation.x = this.ticFingerAngle;
+          }
+          if (this.proceduralParts.rightHand) {
+            this.proceduralParts.rightHand.rotation.x = -this.ticFingerAngle * 0.8;
+          }
+        }
+
+        // 2) Pendulum sway on the 5 dangling black wires (intensifies while walking/chasing!)
+        const activeWires = this.isFBX ? this.danglingWires : this.fallbackWires;
+        if (activeWires && activeWires.length > 0) {
+          const moveBoost = Math.min(1.6, this.lastMoveSpeed * 0.19);
+          const swaySpeed = 2.1 + moveBoost * 3.8;
+          const swayScale = 0.25 + moveBoost;
+          for (let i = 0; i < activeWires.length; i++) {
+            const w = activeWires[i];
+            const s1 = Math.sin(this.breathClock * swaySpeed + w.phase);
+            const s2 = Math.cos(this.breathClock * (swaySpeed * 0.78) + w.phase * 1.4);
+            w.mesh.rotation.x = w.baseX + s1 * w.amp * swayScale;
+            w.mesh.rotation.z = w.baseZ + s2 * w.amp * 0.72 * swayScale;
+          }
         }
       }
 
-            pickForestAmbushSpot() {
+      pickForestAmbushSpot(playerPos = null) {
         const forestSpots = this.poleAmbushSpots.filter((s) => s.zone === 'forest');
+        if (playerPos) {
+          const farSpots = forestSpots.filter((s) => Math.hypot(s.x - playerPos.x, s.z - playerPos.z) > 28);
+          if (farSpots.length > 0) {
+            return farSpots[(Math.random() * farSpots.length) | 0];
+          }
+        }
         return forestSpots[(Math.random() * forestSpots.length) | 0] || this.poleAmbushSpots[this.poleAmbushSpots.length - 1];
       }
 
@@ -9768,10 +10079,11 @@
         this.placeAtPoleAmbush(chosenIdx);
       }
 
-      // Begin 4-second motionless stare with sounds/usa_alarm.mp3 before walking after the player!
+      // Begin 4-second motionless stare with sounds/usa_alarm.mp3 before explosive 2s chase burst!
       beginAlertStare(reason, playerPos) {
         this.state = 'alert_stare';
         this.alertStareTimer = 4.0;
+        this.chaseBurstTimer = 2.0; // Pre-armed 2.0s opening burst (10.5 m/s) once chase starts!
         this.ambushZone = 'forest';
         this.targetPos.set(playerPos.x, 0, playerPos.z);
         this.shelterWaitTimer = 0;
@@ -9782,17 +10094,17 @@
         this.rooflessTrapTimer = 0;
         this.rooflessStopActive = false;
         this.windowReachTimer = 0;
+        this.lastMoveSpeed = 0;
         this.enterSlimPolePose();
 
         const warnMap = {
-          light: 'ЛУЧ ПОПАЛ НА НЕГО! ОН ЗАМЕР И СМОТРИТ ПРЯМО НА ТЕБЯ — УХОДИ!!',
-          sprint: 'ОН УСЛЫШАЛ БЕГ! ОН СМОТРИТ НА ТЕБЯ — БЕГИ ПОКА ОН НЕ ДВИНУЛСЯ!!',
-          walk_noise: 'ОН УСЛЫШАЛ ШАГИ! ОН ПОВЕРНУЛСЯ К ТЕБЕ — УХОДИ!!',
-          proximity: 'СЛИШКОМ БЛИЗКО! ОН ПРОСНУЛСЯ И СМОТРИТ НА ТЕБЯ — БЕГИ!!'
+          light: 'ЛУЧ ПОПАЛ НА НЕГО! ОН ЗАМЕР И СМОТРИТ ПРЯМО НА ТЕБЯ — БЕГИ!!',
+          sprint: 'ОН УСЛЫШАЛ БЕГ! ОН СМОТРИТ НА ТЕБЯ — БЕГИ ПОКА ОН НЕ РВАНУЛ!!',
+          walk_noise: 'ОН ЗАМЕТИЛ ТЕБЯ! ОН ПОВЕРНУЛСЯ К ТЕБЕ — УХОДИ В УКРЫТИЕ!!',
+          proximity: 'ОН ЗАМЕТИЛ ТЕБЯ! БЕГИ ПОКА ЕСТЬ ФОРА!!'
         };
         audio.playDreadSting();
         gameState.illusionFlashTimer = 0.14;
-        if (typeof sendCoopEvent === 'function') sendCoopEvent({ kind: 'alert_stare', reason });
         showSubtitle(warnMap[reason] || warnMap.light, 4200, true);
       }
 
@@ -9804,6 +10116,7 @@
         this.ambushZone = spot.zone;
         this.state = 'pole_disguise';
         this.alertStareTimer = 0;
+        this.chaseBurstTimer = 0;
         this.shelterWaitTimer = 0;
         this.waitingOutsideShelter = false;
         this.prowlingPlayerHouse = false;
@@ -9816,6 +10129,7 @@
         this.rooflessStopActive = false;
         this.windowReachTimer = 0;
         this.leanOverAmount = 0;
+        this.lastMoveSpeed = 0;
         this.enterSlimPolePose();
       }
 
@@ -9838,12 +10152,14 @@
         this.sensingPlayerNear = false;
         this.stalkingAbandoned = false;
         this.leanOverAmount = 0;
+        this.lastMoveSpeed = 0;
         this.enterSlimPolePose();
       }
 
       reset() {
         this.stunTimer = 0;
         this.alertStareTimer = 0;
+        this.chaseBurstTimer = 0;
         this.shelterWaitTimer = 0;
         this.waitingOutsideShelter = false;
         this.prowlingPlayerHouse = false;
@@ -9857,9 +10173,9 @@
         this.windowReachTimer = 0;
         this.leanOverAmount = 0;
         this.stepAccum = 0;
-        this.trackYaw = 0;
-        this.trackPitch = 0;
+        this.lastMoveSpeed = 0;
         this.root.visible = true;
+        sirenShaderUniforms.uJumpscare.value = 0.0;
         this.placeAtPoleAmbush(0);
       }
 
@@ -9883,75 +10199,7 @@
         return [rawNx, rawNz];
       }
 
-      // Guest-side smooth network interpolation for Siren Head driven by Host 20 Hz updates
-      applyNetworkState(dt, netM, localPlayerPos) {
-        if (!netM || !netM.hasData) {
-          return Math.hypot(localPlayerPos.x - this.root.position.x, localPlayerPos.z - this.root.position.z);
-        }
-        const prevX = this.root.position.x;
-        const prevZ = this.root.position.z;
-
-        const lerpAlpha = Math.min(1, dt * 13);
-        const jumpDist = Math.hypot(netM.x - prevX, netM.z - prevZ);
-        if (jumpDist > 12) {
-          this.root.position.set(netM.x, netM.y, netM.z);
-          this.root.rotation.y = netM.ry;
-        } else {
-          this.root.position.x += (netM.x - this.root.position.x) * lerpAlpha;
-          this.root.position.y += (netM.y - this.root.position.y) * lerpAlpha;
-          this.root.position.z += (netM.z - this.root.position.z) * lerpAlpha;
-
-          let diff = netM.ry - this.root.rotation.y;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          this.root.rotation.y += diff * lerpAlpha;
-        }
-
-        this.root.visible = !!netM.vis;
-        this.state = netM.st || 'pole_disguise';
-        this.ambushZone = netM.az || 'house';
-        this.waitingOutsideShelter = !!netM.ws;
-        this.prowlingPlayerHouse = !!netM.ph;
-        this.stalkingAbandoned = !!netM.sa;
-        this.sensingPlayerNear = !!netM.sn;
-        this.rooflessStopActive = !!netM.rs;
-
-        const dist = Math.hypot(localPlayerPos.x - this.root.position.x, localPlayerPos.z - this.root.position.z);
-        const moveDist = Math.hypot(this.root.position.x - prevX, this.root.position.z - prevZ);
-        const moveSpeed = dt > 0.0001 ? moveDist / dt : 0;
-
-        if (this.state === 'pole_disguise' || this.state === 'alert_stare' || this.state === 'stunned' || this.rooflessStopActive) {
-          this.enterSlimPolePose();
-        } else if (moveSpeed > 0.25) {
-          const rate = this.stalkingAbandoned ? 0.48 : (this.prowlingPlayerHouse ? 0.62 : (this.state === 'chase' ? 1.05 : 0.82));
-          this.playContinuousWalk(rate);
-          if (this.mixer && !this.inTPose) this.mixer.update(dt);
-
-          const strideLen = this.stalkingAbandoned ? 4.4 : (this.state === 'chase' ? 3.15 : 3.85);
-          this.stepAccum += moveDist;
-          if (this.stepAccum >= strideLen) {
-            this.stepAccum -= strideLen;
-            if (dist < 25) triggerMonsterStepShake(dist, this.state === 'chase' && !this.stalkingAbandoned);
-          }
-
-          if (!this.isFBX && this.proceduralParts) {
-            this.animClock += moveDist * 1.35;
-            const s = Math.sin(this.animClock);
-            this.proceduralParts.leftLeg.rotation.x = s * 0.42;
-            this.proceduralParts.rightLeg.rotation.x = -s * 0.42;
-            this.proceduralParts.leftArm.rotation.x = -s * 0.32;
-            this.proceduralParts.rightArm.rotation.x = s * 0.32;
-          }
-        } else if (this.mixer && !this.inTPose) {
-          this.mixer.update(dt * 0.25);
-        }
-
-        this.applyProceduralSkeletonHorror(dt);
-        return dist;
-      }
-
-            update(dt, playerPos, shelterInfo, playerSprinting, flashlightOn, dayFactor, playerYawVal, playerPitchVal, playerMoving, playerCrouching, targetIsRemote = false, secondaryTarget = null) {
-        const isDay = dayFactor > 0.45;
+      update(dt, playerPos, shelterInfo, playerSprinting, flashlightOn, dayFactor, playerYawVal, playerPitchVal, playerMoving, playerCrouching, playerInBush = false) {
         const {
           inStartingHouse,
           inAbandonedIntact,
@@ -9962,7 +10210,6 @@
           nearOpenDoorway
         } = shelterInfo;
 
-        // Permanent night — Siren Head is always active (cannot kill player atop the 14.5m radio tower summit)
         const onRadioTowerDeck = (playerPos.y || 0) > 10.0 || ((playerPos.y || 0) > 5.0 && Math.hypot(playerPos.x - WATCHTOWER_POS.x, playerPos.z - WATCHTOWER_POS.z) < 4.5);
 
         const dist = Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
@@ -9972,10 +10219,15 @@
         }
 
         if (this.state === 'stunned') {
+          this.lastMoveSpeed = 0;
           this.stunTimer -= dt;
           if (this.stunTimer <= 0) {
-            this.placeAtPoleAmbush((Math.random() * this.poleAmbushSpots.length) | 0);
+            // Never respawn closer than 30m to avoid unfair ambush deaths
+            const farSpot = this.pickForestAmbushSpot(playerPos);
+            const idx = this.poleAmbushSpots.indexOf(farSpot);
+            this.placeAtPoleAmbush(idx >= 0 ? idx : 0);
           }
+          this.applyProceduralSkeletonHorror(dt);
           return dist;
         }
 
@@ -9997,10 +10249,11 @@
           }
         }
 
-        // ==================== 4 CANONICAL DETECTION CONDITIONS ====================
+        // ==================== FAIR DETECTION (20–25m RADIUS SO NO UNFAIR DEATHS!) ====================
         const evaluateCanonicalDetection = () => {
-          // During the opening sleep/curtain discovery scene inside the house, stay disguised as the eerie second pole!
           if (gameState.wakeupStage && gameState.wakeupStage !== 'done') return null;
+          if (onRadioTowerDeck) return null;
+
           if (inStartingHouse) {
             const provokingAtWindow = beamOnSirens && (nearUnboardedWindow || nearOpenDoorway) && headDist < 28;
             if (!provokingAtWindow) {
@@ -10009,7 +10262,7 @@
             }
           }
 
-          // 1) Direct flashlight into head/sirens (< 38m, hold 1.65s)
+          // 1) Direct flashlight beam held on head/sirens (< 38m, 1.65s)
           if (beamOnSirens) {
             this.lightExposureTimer += dt;
             if (this.lightExposureTimer > 0.10) this.lightSwipeAlertTimer = 2.6;
@@ -10023,38 +10276,19 @@
 
           if (inStartingHouse || inAbandonedIntact) return null;
 
-          // 2) Running noise (< 35m) or loud upright walking (< 13.5m)
-          if (playerSprinting && dist < 35) return 'sprint';
-          if (playerMoving && !playerCrouching && !playerSprinting && dist < 13.5) return 'walk_noise';
+          // 2) Sprinting loudly (< 34m)
+          if (playerSprinting && dist < 34) return 'sprint';
 
-          // 3) Point-blank approach (< 11m)
-          if (dist < 11.0) return 'proximity';
-
-          // Co-op secondary player check: if the farther player is loudly sprinting or shining light on sirens, react too!
-          if (secondaryTarget) {
-            const sd = secondaryTarget.dist;
-            const sh = secondaryTarget.shelter;
-            if (!sh.inStartingHouse && !sh.inAbandonedIntact) {
-              if (secondaryTarget.sprinting && sd < 35) return 'sprint';
-              if (secondaryTarget.moving && !secondaryTarget.crouching && !secondaryTarget.sprinting && sd < 13.5) return 'walk_noise';
-              if (sd < 11.0) return 'proximity';
-            }
-            if (secondaryTarget.flashlightOn && sd < 38 && (!sh.inStartingHouse || sh.nearUnboardedWindow || sh.nearOpenDoorway)) {
-              const hx2 = this.root.position.x - secondaryTarget.pos.x;
-              const hy2 = (this.root.position.y + 10.4) - ((secondaryTarget.pos.y || 0) + 1.68);
-              const hz2 = this.root.position.z - secondaryTarget.pos.z;
-              const hd2 = Math.hypot(hx2, hy2, hz2) || 1;
-              const cp2 = Math.cos(secondaryTarget.pitch);
-              const dot2 = (hx2 * (-Math.sin(secondaryTarget.yaw) * cp2) + hy2 * Math.sin(secondaryTarget.pitch) + hz2 * (-Math.cos(secondaryTarget.yaw) * cp2)) / hd2;
-              if (hd2 < 38 && dot2 > 0.88) {
-                this.lightExposureTimer += dt;
-                if (this.lightExposureTimer >= 1.65) {
-                  this.lightExposureTimer = 0;
-                  return 'light';
-                }
-              }
-            }
+          // 3) Fair 20-25m detection radius:
+          //    - Upright walking/standing in open: detects from 22-24m so player always has fair room to run!
+          //    - Hidden crouching in a bush: monster cannot unfairly spot you unless you bump right into him (< 9m)
+          if (playerInBush) {
+            if (dist < 9.0) return 'proximity';
+            return null;
           }
+          if (playerMoving && !playerCrouching && dist < 24.5) return 'walk_noise';
+          if (!playerCrouching && dist < 21.5) return 'proximity';
+          if (playerCrouching && dist < 15.0) return 'proximity';
 
           return null;
         };
@@ -10064,7 +10298,8 @@
           this.waitingOutsideShelter = false;
           this.prowlingPlayerHouse = false;
           this.stalkingAbandoned = false;
-          this.sensingPlayerNear = (dist < 24 && !inStartingHouse) || (dist < 18 && inStartingHouse) || this.lightSwipeAlertTimer > 0;
+          this.lastMoveSpeed = 0;
+          this.sensingPlayerNear = (dist < 26 && !inStartingHouse) || (dist < 20 && inStartingHouse) || this.lightSwipeAlertTimer > 0;
           this.leanOverAmount += (0 - this.leanOverAmount) * Math.min(1, dt * 6);
           this.enterSlimPolePose();
 
@@ -10086,7 +10321,6 @@
               if (this.stalkerStareTimer >= 1.0) {
                 this.stalkerStareTimer = 0;
                 triggerStalkerIllusionFlash();
-                if (typeof sendCoopEvent === 'function') sendCoopEvent({ kind: 'stalker_flash' });
                 this.teleportToDistantFogSpot(playerPos);
                 return Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
               }
@@ -10099,7 +10333,6 @@
 
           const detectedBy = evaluateCanonicalDetection();
           if (detectedBy) {
-            // Stand still and stare at the player for 4 seconds with sounds/usa_alarm.mp3 BEFORE chasing!
             this.beginAlertStare(detectedBy, playerPos);
           }
 
@@ -10107,13 +10340,13 @@
           return dist;
         }
 
-        // 3) 4-SECOND ALERT STARE (stands completely still staring at player, playing usa_alarm.mp3!)
+        // 3) 4-SECOND ALERT STARE -> THEN 2.0s OPENING BURST (10.5 m/s) -> MAIN CHASE (7.25 m/s)
         if (this.state === 'alert_stare') {
           this.waitingOutsideShelter = false;
           this.stalkingAbandoned = false;
+          this.lastMoveSpeed = 0;
           this.enterSlimPolePose();
 
-          // Smoothly rotate body to face the player directly while standing still
           const lookYaw = Math.atan2(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
           let diff = lookYaw - this.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -10124,11 +10357,11 @@
 
           this.alertStareTimer -= dt;
           if (this.alertStareTimer <= 0) {
-            // 4 seconds elapsed -> NOW begin walking/chasing after the player!
             this.state = 'chase';
+            this.chaseBurstTimer = 2.0; // Exact 2-second 10-11 m/s opening surge!
             this.targetPos.set(playerPos.x, 0, playerPos.z);
-            this.playContinuousWalk(0.95);
-            showSubtitle('ОН ПОШЁЛ ЗА ТОБОЙ!!', 2600, true);
+            this.playContinuousWalk(1.55);
+            showSubtitle('ОН РВАНУЛ ЗА ТОБОЙ!!', 2600, true);
           }
           return dist;
         }
@@ -10146,17 +10379,20 @@
         this.stalkingAbandoned = false;
 
         if (this.state === 'chase') {
+          if (this.chaseBurstTimer > 0) {
+            this.chaseBurstTimer = Math.max(0, this.chaseBurstTimer - dt);
+          }
+
           // ---- CASE A: ROOFLESS FLOOR 2 OF ABANDONED HOUSE ----
-          // Siren Head walks up to the abandoned house, STOPS DEAD STILL in chilling silence, then blasts a terrifying usa_alarm.mp3 jumpscare!
           if (inRooflessRuins) {
             this.targetPos.set(playerPos.x, 0, playerPos.z);
             this.shelterWaitTimer = 0;
             this.windowReachTimer = 0;
             if (dist < 10.5) {
               this.rooflessStopActive = true;
+              this.lastMoveSpeed = 0;
               this.enterSlimPolePose();
 
-              // Whole body turns toward the roofless house while standing dead still (head stays normal!)
               const lookYaw = Math.atan2(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
               let diff = lookYaw - this.root.rotation.y;
               while (diff > Math.PI) diff -= Math.PI * 2;
@@ -10171,7 +10407,7 @@
 
               if (this.rooflessTrapTimer >= 1.35 && !gameState.ended) {
                 this.rooflessStopActive = false;
-                handleMonsterCatchTarget(targetIsRemote, 'roofless');
+                triggerJumpscare('roofless');
               }
               return dist;
             } else {
@@ -10179,13 +10415,12 @@
               this.rooflessTrapTimer = Math.max(0, this.rooflessTrapTimer - dt);
             }
           }
-          // ---- CASE B: PLAYER HIDING INSIDE THE DEEP-FOREST ABANDONED HOUSE (SLOW SIEGE + USA_ALARM + MADNESS!) ----
+          // ---- CASE B: PLAYER HIDING INSIDE THE DEEP-FOREST ABANDONED HOUSE ----
           else if (inAbandonedIntact) {
             this.rooflessTrapTimer = 0;
-        this.rooflessStopActive = false;
+            this.rooflessStopActive = false;
             this.shelterWaitTimer = 0;
 
-            // Standing in front of open doorway or shining flashlight at broken window -> arm reach risk!
             const exposedAtOpenDoor = nearOpenDoorway && dist < 8.0;
             const provokingAtWindow = nearUnboardedWindow && flashlightOn && (beamOnSirens || dist < 10.5);
             if (exposedAtOpenDoor || provokingAtWindow) {
@@ -10196,27 +10431,23 @@
               }
               this.windowReachTimer += dt;
               if (this.windowReachTimer >= 1.65 && !gameState.ended) {
-                handleMonsterCatchTarget(targetIsRemote, 'window_reach');
+                triggerJumpscare('window_reach');
                 return dist;
               }
             } else {
               this.windowReachTimer = Math.max(0, this.windowReachTimer - dt * 1.5);
-              // SLOWLY CIRCLE AROUND THE ABANDONED HOUSE PLAYING usa_alarm.mp3!
-              // Player must wait until Siren Head circles behind the back/side wall, then bolt out!
               this.stalkingAbandoned = true;
               const abX = ABANDONED_POS.x;
               const abZ = ABANDONED_POS.z;
-              const rx = 8.4; // clears the 11.6m wide building cleanly
-              const rz = 6.2; // clears the 6.8m deep building cleanly
+              const rx = 8.4;
+              const rz = 6.2;
 
-              // Initialize orbit angle seamlessly from Siren Head's current side of the building
               const curAngle = Math.atan2((this.root.position.z - abZ) / rz, (this.root.position.x - abX) / rx);
               if (Math.abs(this.abandonedOrbitAngle - curAngle) > 1.2) {
                 this.abandonedOrbitAngle = curAngle;
               }
-              // Very slow angular crawl around the building (~36 seconds per full lap!)
-              this.abandonedOrbitAngle += dt * 0.175 * this.abandonedOrbitDir;
-              const leadAngle = this.abandonedOrbitAngle + 0.35 * this.abandonedOrbitDir;
+              this.abandonedOrbitAngle += dt * 0.24 * this.abandonedOrbitDir;
+              const leadAngle = this.abandonedOrbitAngle + 0.40 * this.abandonedOrbitDir;
               this.targetPos.set(
                 abX + Math.cos(leadAngle) * rx,
                 0,
@@ -10224,11 +10455,11 @@
               );
             }
           }
-          // ---- CASE C: PLAYER'S STARTING HOUSE (RELIABLE SHELTER — WAITS 6s THEN LEAVES) ----
+          // ---- CASE C: PLAYER'S STARTING HOUSE (RELIABLE SHELTER) ----
           else if (inStartingHouse) {
             this.targetPos.set(playerPos.x, 0, playerPos.z);
             this.rooflessTrapTimer = 0;
-        this.rooflessStopActive = false;
+            this.rooflessStopActive = false;
 
             const exposedAtOpenDoor = nearOpenDoorway && !doorClosed;
             const provokingAtWindow = nearUnboardedWindow && flashlightOn && (beamOnSirens || dist < 11);
@@ -10248,7 +10479,7 @@
               }
               this.windowReachTimer += dt;
               if (this.windowReachTimer >= 1.55 && !gameState.ended) {
-                handleMonsterCatchTarget(targetIsRemote, 'window_reach');
+                triggerJumpscare('window_reach');
                 return dist;
               }
             } else {
@@ -10258,14 +10489,13 @@
                 this.waitingOutsideShelter = dist < 18;
                 this.prowlingPlayerHouse = dist < 18;
 
-                // Slowly prowl/walk around the player's house (x=0, z=6) while growling!
                 const hx = 0, hz = 6, hrx = 5.6, hrz = 6.0;
                 const curAng = Math.atan2((this.root.position.z - hz) / hrz, (this.root.position.x - hx) / hrx);
                 if (Math.abs(this.houseOrbitAngle - curAng) > 1.2) {
                   this.houseOrbitAngle = curAng;
                 }
-                this.houseOrbitAngle += dt * 0.28 * this.houseOrbitDir;
-                const leadAng = this.houseOrbitAngle + 0.42 * this.houseOrbitDir;
+                this.houseOrbitAngle += dt * 0.36 * this.houseOrbitDir;
+                const leadAng = this.houseOrbitAngle + 0.45 * this.houseOrbitDir;
                 this.targetPos.set(
                   hx + Math.cos(leadAng) * hrx,
                   0,
@@ -10278,7 +10508,7 @@
                   this.waitingOutsideShelter = false;
                   this.prowlingPlayerHouse = false;
                   this.houseOrbitDir = -this.houseOrbitDir;
-                  const forestSpot = this.pickForestAmbushSpot();
+                  const forestSpot = this.pickForestAmbushSpot(playerPos);
                   this.pendingSpot = forestSpot;
                   this.state = 'patrol';
                   this.targetPos.set(forestSpot.x, 0, forestSpot.z);
@@ -10290,17 +10520,17 @@
               }
             }
           }
-          // ---- CASE D: PLAYER OUTSIDE IN THE OPEN -> RELENTLESS CHASE! ----
+          // ---- CASE D: PLAYER OUTSIDE IN THE OPEN -> BALANCED CHASE ----
           else {
             this.targetPos.set(playerPos.x, 0, playerPos.z);
             this.rooflessTrapTimer = 0;
-        this.rooflessStopActive = false;
+            this.rooflessStopActive = false;
             this.windowReachTimer = 0;
             this.shelterWaitTimer = Math.max(0, this.shelterWaitTimer - dt * 1.5);
           }
         } else if (this.state === 'patrol') {
           this.rooflessTrapTimer = 0;
-        this.rooflessStopActive = false;
+          this.rooflessStopActive = false;
           this.windowReachTimer = 0;
           const patrolTrigger = evaluateCanonicalDetection();
           if (patrolTrigger) {
@@ -10324,6 +10554,7 @@
             this.ambushZone = this.root.position.z > -20 ? 'house' : (this.root.position.z > -46 ? 'road' : 'forest');
           }
           this.state = 'pole_disguise';
+          this.lastMoveSpeed = 0;
           this.enterSlimPolePose();
           this.applyProceduralSkeletonHorror(dt);
           return dist;
@@ -10335,21 +10566,29 @@
           (dist < 25 && (this.state === 'chase' || this.state === 'patrol'))
         );
 
-        // Movement speed & animation rate
-        let speed = 1.85;
-        let animRate = 0.82;
+        // ==================== SPEEDS STRICTLY PER HORROR BALANCE TABLE ====================
+        // - Patrol / search around shelter: 2.5–3.5 m/s (slow heavy steps)
+        // - Chase opening burst (first 2.0 sec): 10.0–11.0 m/s (eats up player's head start!)
+        // - Main chase speed: 7.0–7.5 m/s (slightly faster than player's 6.0 m/s sprint — escapable via maneuvers/shelter!)
+        let speed = 3.1; // Patrol: 3.1 m/s (within 2.5-3.5 m/s)
+        let animRate = 0.84;
         if (this.stalkingAbandoned) {
-          speed = 0.95;
-          animRate = 0.48;
+          speed = 2.55; // Slow heavy stalking around abandoned house (within 2.5-3.5 m/s)
+          animRate = 0.72;
         } else if (this.prowlingPlayerHouse) {
-          // Slow heavy stalking around player's house while growling!
-          speed = 1.35;
-          animRate = 0.62;
+          speed = 2.75; // Heavy search around player's house (within 2.5-3.5 m/s)
+          animRate = 0.76;
         } else if (this.state === 'chase') {
           this.chaseClock += dt;
-          const erraticWave = 1.04 + 0.12 * Math.sin(this.chaseClock * 2.6) + 0.05 * Math.sin(this.chaseClock * 6.4);
-          animRate = Math.max(0.85, Math.min(1.22, erraticWave));
-          speed = 3.25 * animRate;
+          if (this.chaseBurstTimer > 0) {
+            // Opening 2-second surge: 10.5 m/s (10–11 m/s)
+            speed = 10.5 + 0.35 * Math.sin(this.chaseClock * 5.0);
+            animRate = 1.62;
+          } else {
+            // Sustained pursuit: 7.25 m/s (7.0–7.5 m/s)
+            speed = 7.25 + 0.22 * Math.sin(this.chaseClock * 2.8);
+            animRate = 1.24;
+          }
         }
 
         const stopDist = (!this.stalkingAbandoned && !this.prowlingPlayerHouse && this.state === 'chase' && (inStartingHouse || inRooflessRuins)) ? 5.2 : 0.85;
@@ -10364,16 +10603,17 @@
           this.root.position.z += nz * speed * dt;
           resolveMonsterCollisions(this.root.position, 1.02);
           this.root.position.y = getTerrainHeight(this.root.position.x, this.root.position.z);
+          this.lastMoveSpeed = speed;
 
           const desiredYaw = Math.atan2(nx, nz);
           let diff = desiredYaw - this.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          this.root.rotation.y += diff * Math.min(1, dt * 3.4);
+          this.root.rotation.y += diff * Math.min(1, dt * 4.2);
 
           this.playContinuousWalk(animRate);
 
-          const strideLen = this.stalkingAbandoned ? 4.4 : (this.state === 'chase' ? 3.15 : 3.85);
+          const strideLen = this.stalkingAbandoned ? 3.8 : (this.state === 'chase' ? 3.45 : 3.65);
           this.stepAccum += speed * dt;
           if (this.stepAccum >= strideLen) {
             this.stepAccum -= strideLen;
@@ -10383,14 +10623,15 @@
           }
 
           if (!this.isFBX && this.proceduralParts) {
-            this.animClock += dt * speed * 1.35;
+            this.animClock += dt * speed * 1.15;
             const s = Math.sin(this.animClock);
-            this.proceduralParts.leftLeg.rotation.x = s * 0.42;
-            this.proceduralParts.rightLeg.rotation.x = -s * 0.42;
-            this.proceduralParts.leftArm.rotation.x = -s * 0.32;
-            this.proceduralParts.rightArm.rotation.x = s * 0.32;
+            this.proceduralParts.leftLeg.rotation.x = s * 0.46;
+            this.proceduralParts.rightLeg.rotation.x = -s * 0.46;
+            this.proceduralParts.leftArm.rotation.x = 0.08 - s * 0.34;
+            this.proceduralParts.rightArm.rotation.x = 0.08 + s * 0.34;
           }
         } else if (this.state === 'chase' && (inStartingHouse || inRooflessRuins || inAbandonedIntact)) {
+          this.lastMoveSpeed = 0;
           const lookYaw = Math.atan2(dx, dz);
           let diff = lookYaw - this.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -10398,13 +10639,15 @@
           this.root.rotation.y += diff * Math.min(1, dt * 4.0);
           resolveMonsterCollisions(this.root.position, 1.02);
           this.playContinuousWalk(wantLeanOver > 0.2 ? 0.08 : 0.22);
+        } else {
+          this.lastMoveSpeed = 0;
         }
 
         this.applyProceduralSkeletonHorror(dt);
 
         // Open-air catch
         if (!onRadioTowerDeck && !inStartingHouse && !inAbandonedIntact && !inRooflessRuins && this.state === 'chase' && dist < 2.65 && !gameState.ended) {
-          handleMonsterCatchTarget(targetIsRemote, 'open');
+          triggerJumpscare('open');
         }
 
         return dist;
@@ -10412,192 +10655,6 @@
     }
 
     const sirenHead = new SirenHeadEntity();
-
-    // ==================== CO-OP PARTNER 3D MODEL (SURVIVOR SILHOUETTE + FLASHLIGHT BEAM) ====================
-    class PartnerEntity {
-      constructor() {
-        this.root = new THREE.Group();
-        this.root.visible = false;
-        scene.add(this.root);
-
-        this.targetPos = new THREE.Vector3(0.45, 0.28, 4.85);
-        this.targetYaw = 0;
-        this.targetPitch = 0;
-        this.curPitch = 0;
-        this.flashlightOn = true;
-        this.crouching = false;
-        this.sprinting = false;
-        this.moving = false;
-        this.crouchBlend = 0;
-        this.walkPhase = 0;
-
-        const coatMat = new THREE.MeshLambertMaterial({ color: 0x1a2026 });
-        const pantsMat = new THREE.MeshLambertMaterial({ color: 0x121519 });
-        const skinMat = new THREE.MeshLambertMaterial({ color: 0x8f7462 });
-        const hoodMat = new THREE.MeshLambertMaterial({ color: 0x15191f });
-        const flashBodyMat = new THREE.MeshLambertMaterial({ color: 0x2a2f35 });
-
-        this.body = new THREE.Group();
-        this.root.add(this.body);
-
-        const makeLeg = (sx) => {
-          const piv = new THREE.Group();
-          piv.position.set(sx * 0.14, 0.84, 0);
-          const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.84, 0.18), pantsMat);
-          m.position.y = -0.42;
-          piv.add(m);
-          this.body.add(piv);
-          return piv;
-        };
-        this.leftLeg = makeLeg(-1);
-        this.rightLeg = makeLeg(1);
-
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.26), coatMat);
-        torso.position.y = 1.16;
-        this.body.add(torso);
-
-        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.16), hoodMat);
-        pack.position.set(0, 1.18, 0.19);
-        this.body.add(pack);
-
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 8, 8), skinMat);
-        head.position.set(0, 1.62, -0.01);
-        this.body.add(head);
-
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.148, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.62), hoodMat);
-        cap.position.set(0, 1.64, 0.01);
-        this.body.add(cap);
-
-        this.leftArm = new THREE.Group();
-        this.leftArm.position.set(-0.30, 1.42, 0);
-        const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.58, 0.14), coatMat);
-        lArmMesh.position.y = -0.26;
-        this.leftArm.add(lArmMesh);
-        this.body.add(this.leftArm);
-
-        this.rightArm = new THREE.Group();
-        this.rightArm.position.set(0.30, 1.38, -0.04);
-        this.body.add(this.rightArm);
-
-        const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.46), coatMat);
-        rArmMesh.position.set(0, 0, -0.20);
-        this.rightArm.add(rArmMesh);
-
-        const flashCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.20, 7), flashBodyMat);
-        flashCyl.rotation.x = Math.PI / 2;
-        flashCyl.position.set(0, 0.01, -0.46);
-        this.rightArm.add(flashCyl);
-
-        this.lensMesh = new THREE.Mesh(
-          new THREE.CircleGeometry(0.036, 8),
-          new THREE.MeshBasicMaterial({ color: 0xfff3d1 })
-        );
-        this.lensMesh.position.set(0, 0.01, -0.565);
-        this.lensMesh.rotation.y = Math.PI;
-        this.rightArm.add(this.lensMesh);
-
-        const beamLen = 9.5;
-        const beamGeo = new THREE.ConeGeometry(2.15, beamLen, 14, 1, true);
-        beamGeo.translate(0, -beamLen * 0.5, 0);
-        beamGeo.rotateX(Math.PI / 2);
-        const beamMat = new THREE.ShaderMaterial({
-          transparent: true,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending,
-          vertexShader: `
-            varying vec2 vUv;
-            void main() {
-              vUv = uv;
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }
-          `,
-          fragmentShader: `
-            varying vec2 vUv;
-            void main() {
-              float fadeLen = pow(clamp(vUv.y, 0.0, 1.0), 1.65) * smoothstep(1.0, 0.92, vUv.y);
-              gl_FragColor = vec4(1.0, 0.91, 0.72, fadeLen * 0.16);
-            }
-          `
-        });
-        this.beamMesh = new THREE.Mesh(beamGeo, beamMat);
-        this.beamMesh.position.set(0, 0.01, -0.56);
-        this.rightArm.add(this.beamMesh);
-
-        this.spotLight = new THREE.SpotLight(0xffe6bd, 4.4, 34, Math.PI / 5.4, 0.58, 1.32);
-        this.spotLight.castShadow = false;
-        this.spotLight.position.set(0, 0.01, -0.54);
-        this.spotTarget = new THREE.Object3D();
-        this.spotTarget.position.set(0, 0.01, -10.5);
-        this.rightArm.add(this.spotLight);
-        this.rightArm.add(this.spotTarget);
-        this.spotLight.target = this.spotTarget;
-      }
-
-      setVisible(v) {
-        this.root.visible = !!v;
-        this.spotLight.visible = !!v && this.flashlightOn;
-      }
-
-      snapTo(x, y, z, yaw = 0) {
-        this.targetPos.set(x, y, z);
-        this.root.position.set(x, y, z);
-        this.targetYaw = yaw;
-        this.root.rotation.y = yaw;
-      }
-
-      applyNetworkPacket(p) {
-        this.targetPos.set(p.x, p.y, p.z);
-        this.targetYaw = p.ry || 0;
-        this.targetPitch = p.rx || 0;
-        this.flashlightOn = !!p.fl;
-        this.crouching = !!p.cr;
-        this.sprinting = !!p.sp;
-        this.moving = !!p.mv;
-      }
-
-      update(dt) {
-        if (!this.root.visible) return;
-        const prevX = this.root.position.x;
-        const prevZ = this.root.position.z;
-
-        const alpha = Math.min(1, dt * 14);
-        this.root.position.lerp(this.targetPos, alpha);
-
-        let dYaw = this.targetYaw - this.root.rotation.y;
-        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
-        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-        this.root.rotation.y += dYaw * alpha;
-
-        this.curPitch += (this.targetPitch - this.curPitch) * alpha;
-        this.rightArm.rotation.x = this.curPitch;
-
-        const targetCr = this.crouching ? 1 : 0;
-        this.crouchBlend += (targetCr - this.crouchBlend) * Math.min(1, dt * 10);
-        this.body.scale.y = 1.0 - this.crouchBlend * 0.28;
-        this.body.position.y = -this.crouchBlend * 0.06;
-
-        this.lensMesh.visible = this.flashlightOn;
-        this.beamMesh.visible = this.flashlightOn;
-        this.spotLight.visible = this.flashlightOn;
-
-        const speed = dt > 0.0001 ? Math.hypot(this.root.position.x - prevX, this.root.position.z - prevZ) / dt : 0;
-        if (speed > 0.18 || this.moving) {
-          this.walkPhase += dt * Math.min(13, Math.max(4.5, speed * 2.4));
-          const s = Math.sin(this.walkPhase);
-          this.leftLeg.rotation.x = s * 0.52;
-          this.rightLeg.rotation.x = -s * 0.52;
-          this.leftArm.rotation.x = -s * 0.44;
-        } else {
-          const decay = Math.min(1, dt * 10);
-          this.leftLeg.rotation.x *= (1 - decay);
-          this.rightLeg.rotation.x *= (1 - decay);
-          this.leftArm.rotation.x *= (1 - decay);
-        }
-      }
-    }
-
-    const partnerEntity = new PartnerEntity();
 
     // ==================== GAME STATE, PHONE ALERTS & UI ====================
     const gameState = {
@@ -10779,14 +10836,13 @@
       `).join('');
     }
 
-    function collectNote(id, title, body, mesh, fromNet = false) {
+    function collectNote(id, title, body, mesh) {
       if (gameState.notes.find(n => n.id === id)) {
-        if (!fromNet) showSubtitle(`Уже записано в дневник: ${title}`, 3400);
+        showSubtitle(`Уже записано в дневник: ${title}`, 3400);
         return;
       }
       gameState.notes.push({ id, title, body });
-      const targetMesh = mesh || noteMeshesById[id] || null;
-      if (targetMesh) targetMesh.visible = false;
+      if (mesh) mesh.visible = false;
       audio.playSelect();
       updateInventoryUI();
       const pane = document.getElementById('pane-notes');
@@ -10796,517 +10852,9 @@
           <p>${n.body}</p>
         </div>
       `).join('');
-      showSubtitle(
-        fromNet
-          ? `Напарник нашёл улику (${gameState.notes.length}/${TOTAL_EVIDENCE}): ${title}`
-          : `Записано в дневник (${gameState.notes.length}/${TOTAL_EVIDENCE}): ${title}`,
-        5200
-      );
+      showSubtitle(`Записано в дневник (${gameState.notes.length}/${TOTAL_EVIDENCE}): ${title}`, 5200);
       checkObjectiveUpdate();
-      if (!fromNet) {
-        sendCoopEvent({ kind: 'note', id, title, body });
-      }
     }
-
-    function applySharedFusePickup(fromNet = false) {
-      if (gameState.hasFuse) return;
-      gameState.hasFuse = true;
-      if (globalFuseMesh) globalFuseMesh.visible = false;
-      audio.playSelect();
-      updateInventoryUI();
-      showSubtitle(
-        fromNet
-          ? 'Напарник нашёл силовой предохранитель! Подайте питание в щиток у радиовышки.'
-          : 'Предохранитель найден! Подай питание в щиток у радиовышки, залезь наверх и настрой частоту эвакуации.',
-        5200
-      );
-      checkObjectiveUpdate();
-      if (!fromNet) {
-        sendCoopEvent({ kind: 'fuse' });
-      }
-    }
-
-    function applySharedTowerPower(fromNet = false) {
-      if (gameState.towerPowered) return;
-      gameState.towerPowered = true;
-      if (radioBoxLed) radioBoxLed.material.color.setHex(0x38c972);
-      audio.playToggle();
-      setObjective('Залезь на радиовышку по лестнице и настрой защищённую частоту');
-      showSubtitle(
-        fromNet
-          ? 'Напарник восстановил питание радиовышки! Залезьте наверх и настройте частоту.'
-          : 'Питание вышки восстановлено! Теперь залезь по стальной лестнице наверх и настрой частоту эвакуации.',
-        5400
-      );
-      if (!fromNet) {
-        sendCoopEvent({ kind: 'tower_power' });
-      }
-    }
-
-    function handleMonsterCatchTarget(targetIsRemote, cause) {
-      if (targetIsRemote && coop.connected && coop.isHost) {
-        if (!coop.remoteAlive) return;
-        coop.remoteAlive = false;
-        partnerEntity.setVisible(false);
-        sendCoopEvent({ kind: 'catch', cause });
-        audio.playDreadSting();
-        showSubtitle('СИРЕНОГОЛОВЫЙ ПОЙМАЛ ТВОЕГО НАПАРНИКА!! СПАСАЙСЯ!!', 5200, true);
-        sirenHead.state = 'chase';
-      } else {
-        if (coop.connected) {
-          sendCoopEvent({ kind: 'partner_dead' });
-        }
-        triggerJumpscare(cause);
-      }
-    }
-
-    // ==================== PEERJS 2-PLAYER CO-OP MULTIPLAYER (GITHUB PAGES READY) ====================
-    const PEER_ID_PREFIX = 'sh-forest-room-';
-    const NET_SYNC_INTERVAL = 0.05; // 20 updates per second!
-
-    const coop = {
-      mode: 'solo',       // 'solo' | 'host' | 'guest'
-      isHost: false,
-      isGuest: false,
-      connected: false,
-      remoteAlive: true,
-      roomId: '',
-      peer: null,
-      conn: null,
-      syncAccum: 0,
-      netMonster: {
-        hasData: false,
-        x: 0.35, y: 0, z: -15.35, ry: 0.05,
-        st: 'pole_disguise', az: 'house',
-        ws: false, ph: false, sa: false, sn: false, rs: false, vis: true
-      }
-    };
-
-    const coopModal = document.getElementById('coop-modal');
-    const coopModalTitle = document.getElementById('coop-modal-title');
-    const coopHostPane = document.getElementById('coop-host-pane');
-    const coopJoinPane = document.getElementById('coop-join-pane');
-    const coopRoomIdText = document.getElementById('coop-room-id-text');
-    const coopHostStatus = document.getElementById('coop-host-status');
-    const coopJoinInput = document.getElementById('coop-join-input');
-    const coopJoinStatus = document.getElementById('coop-join-status');
-    const btnCoopStart = document.getElementById('btn-coop-start');
-    const btnCoopCopy = document.getElementById('btn-coop-copy');
-    const btnCoopConnect = document.getElementById('btn-coop-connect');
-    const coopBadgeEl = document.getElementById('coop-badge');
-
-    function updateCoopHudBadge() {
-      if (!coopBadgeEl) return;
-      if (coop.mode === 'solo') {
-        coopBadgeEl.classList.remove('show', 'offline');
-        return;
-      }
-      coopBadgeEl.classList.add('show');
-      if (coop.connected) {
-        coopBadgeEl.classList.remove('offline');
-        coopBadgeEl.textContent = coop.isHost ? 'КООП • ХОСТ' : 'КООП • ГОСТЬ';
-      } else {
-        coopBadgeEl.classList.add('offline');
-        coopBadgeEl.textContent = 'КООП • РАЗРЫВ';
-      }
-    }
-
-    function generateReadableRoomId() {
-      const words = ['forest', 'taiga', 'siren', 'cabin', 'woods'];
-      const word = words[(Math.random() * words.length) | 0];
-      const num = 100 + ((Math.random() * 900) | 0);
-      return `${word}-${num}`;
-    }
-
-    function teardownCoop() {
-      if (coop.conn) {
-        try { coop.conn.close(); } catch (e) {}
-        coop.conn = null;
-      }
-      if (coop.peer) {
-        try { coop.peer.destroy(); } catch (e) {}
-        coop.peer = null;
-      }
-      coop.mode = 'solo';
-      coop.isHost = false;
-      coop.isGuest = false;
-      coop.connected = false;
-      coop.remoteAlive = false;
-      coop.roomId = '';
-      coop.netMonster.hasData = false;
-      partnerEntity.setVisible(false);
-      updateCoopHudBadge();
-    }
-
-    function sendCoopRaw(payload) {
-      if (!coop.connected || !coop.conn || !coop.conn.open) return;
-      try {
-        coop.conn.send(payload);
-      } catch (e) {}
-    }
-
-    function sendCoopEvent(ev) {
-      if (!coop.connected) return;
-      sendCoopRaw(Object.assign({ t: 'ev' }, ev));
-    }
-
-    function handleIncomingCoopData(data) {
-      if (!data || typeof data !== 'object') return;
-
-      if (data.t === 'p') {
-        partnerEntity.applyNetworkPacket(data);
-        if (gameState.running && coop.remoteAlive && !partnerEntity.root.visible) {
-          partnerEntity.setVisible(true);
-        }
-        return;
-      }
-
-      if (data.t === 'm' && coop.isGuest) {
-        const nm = coop.netMonster;
-        nm.hasData = true;
-        nm.x = data.x; nm.y = data.y; nm.z = data.z; nm.ry = data.ry;
-        nm.st = data.st; nm.az = data.az;
-        nm.ws = !!data.ws; nm.ph = !!data.ph; nm.sa = !!data.sa;
-        nm.sn = !!data.sn; nm.rs = !!data.rs; nm.vis = data.vis !== false;
-        return;
-      }
-
-      if (data.t === 'ev') {
-        switch (data.kind) {
-          case 'start': {
-            coop.remoteAlive = true;
-            coopModal.classList.remove('show');
-            titleScreen.classList.remove('show');
-            if (loadingScreenEl) loadingScreenEl.classList.add('hidden');
-            introScreen.classList.remove('show');
-            endingScreen.classList.remove('show');
-            dangerOverlay.style.opacity = '0';
-            staticOverlay.style.opacity = '0';
-            if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
-            if (container) container.style.filter = '';
-            jumpscareLight.intensity = 0;
-            onResize();
-            startGamePlay();
-            break;
-          }
-          case 'note': {
-            collectNote(data.id, data.title, data.body, noteMeshesById[data.id] || null, true);
-            break;
-          }
-          case 'fuse': {
-            applySharedFusePickup(true);
-            break;
-          }
-          case 'tower_power': {
-            applySharedTowerPower(true);
-            break;
-          }
-          case 'door': {
-            frontDoorOpen = !!data.open;
-            if (frontDoorInteractable) frontDoorInteractable.label = frontDoorOpen ? 'Закрыть дверь' : 'Открыть дверь';
-            if (frontDoorCollider) frontDoorCollider.enabled = !frontDoorOpen;
-            audio.playDoorCreak();
-            if (frontDoorOpen && !gameState.leftHouseOnce) {
-              gameState.leftHouseOnce = true;
-              if (gameState.wakeupStage !== 'done') gameState.wakeupStage = 'done';
-            }
-            break;
-          }
-          case 'curtain': {
-            const c = houseCurtains[data.idx];
-            if (c) {
-              c.open = !!data.open;
-              if (c.interactable) c.interactable.label = c.open ? 'Закрыть шторку' : 'Открыть шторку';
-              audio.playToggle();
-              if (typeof onHouseCurtainToggled === 'function') onHouseCurtainToggled(c);
-            }
-            break;
-          }
-          case 'alert_stare': {
-            audio.playDreadSting();
-            gameState.illusionFlashTimer = 0.14;
-            showSubtitle('СИРЕНОГОЛОВЫЙ ЗАМЕТИЛ ВАС!! ОН СМОТРИТ — БЕГИТЕ!!', 4000, true);
-            break;
-          }
-          case 'stalker_flash': {
-            triggerStalkerIllusionFlash();
-            break;
-          }
-          case 'catch': {
-            triggerJumpscare(data.cause || 'open');
-            break;
-          }
-          case 'partner_dead': {
-            coop.remoteAlive = false;
-            partnerEntity.setVisible(false);
-            audio.playDreadSting();
-            showSubtitle('ТВОЙ НАПАРНИК ПОГИБ!! ЗАКОНЧИ ЭВАКУАЦИЮ В ОДИНОЧКУ!', 5400, true);
-            break;
-          }
-          case 'ending': {
-            gameState.jammerActive = true;
-            audio.playJammerBlast();
-            if (data.isDeath) {
-              setTimeout(() => {
-                audio.playJumpscare();
-                dangerOverlay.style.opacity = '0.9';
-                staticOverlay.style.opacity = '0.38';
-              }, 900);
-            }
-            setTimeout(() => {
-              triggerEnding(data.tag, data.title, data.desc, !!data.isDeath);
-            }, data.isDeath ? 2200 : 1600);
-            break;
-          }
-        }
-      }
-    }
-
-    function bindCoopConnection(conn) {
-      coop.conn = conn;
-      conn.on('open', () => {
-        coop.connected = true;
-        coop.remoteAlive = true;
-        updateCoopHudBadge();
-        audio.playSmsChime(false);
-        if (coop.isHost) {
-          coopHostStatus.textContent = 'Напарник подключился! Нажми «Начать игру».';
-          coopHostStatus.className = 'coop-status ok';
-          btnCoopStart.disabled = false;
-          if (gameState.running) {
-            sendCoopEvent({ kind: 'start' });
-          }
-        } else {
-          coopJoinStatus.textContent = 'Подключено! Ожидание запуска от хоста...';
-          coopJoinStatus.className = 'coop-status ok';
-          btnCoopConnect.disabled = true;
-        }
-      });
-
-      conn.on('data', (payload) => {
-        handleIncomingCoopData(payload);
-      });
-
-      const handleDisconnect = () => {
-        coop.connected = false;
-        coop.remoteAlive = false;
-        partnerEntity.setVisible(false);
-        updateCoopHudBadge();
-        if (gameState.running && !gameState.ended) {
-          showSubtitle('Связь с напарником потеряна! Ты остался в лесу один.', 5200, true);
-        } else if (coopModal.classList.contains('show')) {
-          if (coop.isHost) {
-            coopHostStatus.textContent = 'Напарник отключился. Ожидание нового подключения...';
-            coopHostStatus.className = 'coop-status err';
-            btnCoopStart.disabled = true;
-          } else {
-            coopJoinStatus.textContent = 'Соединение с хостом разорвано.';
-            coopJoinStatus.className = 'coop-status err';
-            btnCoopConnect.disabled = false;
-          }
-        }
-      };
-      conn.on('close', handleDisconnect);
-      conn.on('error', handleDisconnect);
-    }
-
-    function openHostLobby(retryCount = 0) {
-      if (typeof window.Peer === 'undefined') {
-        coopModal.classList.add('show');
-        coopHostPane.classList.add('show');
-        coopJoinPane.classList.remove('show');
-        coopModalTitle.textContent = 'СОЗДАТЬ ИГРУ (ХОСТ)';
-        coopRoomIdText.textContent = 'ОФЛАЙН';
-        coopHostStatus.textContent = 'PeerJS не загрузился (проверь интернет/VPN).';
-        coopHostStatus.className = 'coop-status err';
-        btnCoopStart.disabled = true;
-        return;
-      }
-
-      teardownCoop();
-      coop.mode = 'host';
-      coop.isHost = true;
-      const shortId = retryCount === 0 ? `forest-${100 + ((Math.random() * 900) | 0)}` : generateReadableRoomId();
-      coop.roomId = shortId;
-
-      coopModalTitle.textContent = 'СОЗДАТЬ ИГРУ (ХОСТ)';
-      coopHostPane.classList.add('show');
-      coopJoinPane.classList.remove('show');
-      coopModal.classList.add('show');
-      coopRoomIdText.textContent = shortId;
-      coopHostStatus.textContent = 'Подключение к серверу PeerJS...';
-      coopHostStatus.className = 'coop-status';
-      btnCoopStart.disabled = true;
-
-      try {
-        const peer = new window.Peer(PEER_ID_PREFIX + shortId, { debug: 0 });
-        coop.peer = peer;
-
-        peer.on('open', () => {
-          coopHostStatus.textContent = 'Комната открыта! Ожидание напарника...';
-          coopHostStatus.className = 'coop-status';
-        });
-
-        peer.on('connection', (incomingConn) => {
-          if (coop.conn && coop.conn.open) {
-            try { incomingConn.close(); } catch (e) {}
-            return;
-          }
-          bindCoopConnection(incomingConn);
-        });
-
-        peer.on('error', (err) => {
-          if (err && err.type === 'unavailable-id' && retryCount < 4) {
-            openHostLobby(retryCount + 1);
-            return;
-          }
-          coopHostStatus.textContent = `Ошибка сети: ${err?.type || 'нет связи'}`;
-          coopHostStatus.className = 'coop-status err';
-        });
-      } catch (e) {
-        coopHostStatus.textContent = 'Не удалось создать комнату PeerJS.';
-        coopHostStatus.className = 'coop-status err';
-      }
-    }
-
-    function openJoinLobby() {
-      teardownCoop();
-      coop.mode = 'guest';
-      coop.isGuest = true;
-      coopModalTitle.textContent = 'ПРИСОЕДИНИТЬСЯ К ИГРЕ';
-      coopHostPane.classList.remove('show');
-      coopJoinPane.classList.add('show');
-      coopModal.classList.add('show');
-      coopJoinInput.value = '';
-      coopJoinStatus.textContent = 'Введи ID комнаты (например forest-123) и нажми «Войти»';
-      coopJoinStatus.className = 'coop-status';
-      btnCoopConnect.disabled = false;
-      setTimeout(() => { try { coopJoinInput.focus(); } catch (e) {} }, 80);
-    }
-
-    function connectToHostRoom() {
-      if (typeof window.Peer === 'undefined') {
-        coopJoinStatus.textContent = 'PeerJS не загрузился (проверь интернет/VPN).';
-        coopJoinStatus.className = 'coop-status err';
-        return;
-      }
-      const rawId = (coopJoinInput.value || '').trim().toLowerCase().replace(/\s+/g, '');
-      if (!rawId) {
-        coopJoinStatus.textContent = 'Сначала введи ID комнаты хоста!';
-        coopJoinStatus.className = 'coop-status err';
-        return;
-      }
-      const cleanId = rawId.startsWith(PEER_ID_PREFIX) ? rawId.slice(PEER_ID_PREFIX.length) : rawId;
-      const targetPeerId = PEER_ID_PREFIX + cleanId;
-
-      if (coop.peer) {
-        try { coop.peer.destroy(); } catch (e) {}
-        coop.peer = null;
-      }
-
-      btnCoopConnect.disabled = true;
-      coopJoinStatus.textContent = `Подключение к комнате ${cleanId}...`;
-      coopJoinStatus.className = 'coop-status';
-
-      try {
-        const peer = new window.Peer(undefined, { debug: 0 });
-        coop.peer = peer;
-
-        peer.on('open', () => {
-          const conn = peer.connect(targetPeerId, { reliable: true });
-          bindCoopConnection(conn);
-        });
-
-        peer.on('error', (err) => {
-          coopJoinStatus.textContent = err?.type === 'peer-unavailable'
-            ? `Комната «${cleanId}» не найдена. Проверь ID!`
-            : `Ошибка подключения: ${err?.type || 'нет связи'}`;
-          coopJoinStatus.className = 'coop-status err';
-          btnCoopConnect.disabled = false;
-        });
-      } catch (e) {
-        coopJoinStatus.textContent = 'Ошибка запуска PeerJS клиента.';
-        coopJoinStatus.className = 'coop-status err';
-        btnCoopConnect.disabled = false;
-      }
-    }
-
-    document.getElementById('btn-host-game').addEventListener('click', () => {
-      audio.unlock();
-      audio.playSelect();
-      openHostLobby(0);
-    });
-
-    document.getElementById('btn-join-game').addEventListener('click', () => {
-      audio.unlock();
-      audio.playSelect();
-      openJoinLobby();
-    });
-
-    btnCoopCopy.addEventListener('click', () => {
-      audio.playSelect();
-      const idStr = coop.roomId || coopRoomIdText.textContent;
-      const markCopied = () => {
-        btnCoopCopy.textContent = 'Скопировано!';
-        setTimeout(() => { btnCoopCopy.textContent = 'Скопировать'; }, 1800);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(idStr).then(markCopied).catch(() => {
-          const ta = document.createElement('textarea');
-          ta.value = idStr;
-          document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand('copy'); markCopied(); } catch (e) {}
-          document.body.removeChild(ta);
-        });
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = idStr;
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); markCopied(); } catch (e) {}
-        document.body.removeChild(ta);
-      }
-    });
-
-    btnCoopStart.addEventListener('click', async () => {
-      if (!coop.connected || !coop.isHost) return;
-      audio.unlock();
-      audio.playSelect();
-      gameSessionStarted = true;
-      await enforceFullscreenAndLandscape();
-      coopModal.classList.remove('show');
-      titleScreen.classList.remove('show');
-      if (loadingScreenEl) loadingScreenEl.classList.add('hidden');
-      sendCoopEvent({ kind: 'start' });
-      onResize();
-      if (coop.connected && coop.isHost) sendCoopEvent({ kind: 'start' });
-      startGamePlay();
-    });
-
-    btnCoopConnect.addEventListener('click', async () => {
-      audio.unlock();
-      audio.playSelect();
-      gameSessionStarted = true;
-      await enforceFullscreenAndLandscape();
-      connectToHostRoom();
-    });
-
-    coopJoinInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') connectToHostRoom();
-    });
-
-    document.getElementById('btn-coop-host-back').addEventListener('click', () => {
-      audio.playSelect();
-      coopModal.classList.remove('show');
-      teardownCoop();
-    });
-
-    document.getElementById('btn-coop-join-back').addEventListener('click', () => {
-      audio.playSelect();
-      coopModal.classList.remove('show');
-      teardownCoop();
-    });
 
     // ==================== RADIO TOWER LADDER CLIMB & FREQUENCY TUNER ====================
     function startTowerClimb(goingUp) {
@@ -11576,19 +11124,16 @@
       audio.playJammerBlast();
 
       if (isRightFreq && enoughEvidence) {
-        const endTag = 'СЧАСТЛИВАЯ КОНЦОВКА • ЭВАКУАЦИЯ ЗАВЕРШЕНА';
-        const endTitle = 'ВЫ СПАСЛИСЬ';
-        const endDesc = 'Вы настроили радиовышку на защищённую частоту 148.6 МГц, и Сиреноголовый так и не смог перебить сигнал. Благодаря собранным в дневнике уликам военные заранее знали об угрозе: через 3 дня бронеколонна прибыла точно по времени, быстро собрала всех жителей деревни и уехала на полной скорости, оставив 12-метровое чудовище позади в ночном лесу.';
-        sendCoopEvent({ kind: 'ending', tag: endTag, title: endTitle, desc: endDesc, isDeath: false });
         showSubtitle('Защищённый сигнал 148.6 МГц и записи дневника ушли в эфир! Сиреноголовый не смог его перебить...', 3200);
         setTimeout(() => {
-          triggerEnding(endTag, endTitle, endDesc, false);
+          triggerEnding(
+            'СЧАСТЛИВАЯ КОНЦОВКА • ЭВАКУАЦИЯ ЗАВЕРШЕНА',
+            'ВЫ СПАСЛИСЬ',
+            'Вы настроили радиовышку на защищённую частоту 148.6 МГц, и Сиреноголовый так и не смог перебить сигнал. Благодаря собранным в дневнике уликам военные заранее знали об угрозе: через 3 дня бронеколонна прибыла точно по времени, быстро собрала всех жителей деревни и уехала на полной скорости, оставив 12-метровое чудовище позади в ночном лесу.',
+            false
+          );
         }, 2800);
       } else {
-        const endTag = 'ПЛОХАЯ КОНЦОВКА • КОНВОЙ УНИЧТОЖЕН';
-        const endTitle = 'ВЫ ПОГИБЛИ';
-        const endDesc = 'Вы починили и включили радиовышку, и через 3 дня военные действительно приехали на эвакуацию... Но без точной настройки защищённой частоты (148.6 МГц) и всех улик в дневнике расчёт оказался роковым: Сиреноголовый оказался гораздо быстрее, чем ожидал конвой. Он перехватил и уничтожил всю колонну в лесу — а в самом конце добрался и съел вас.';
-        sendCoopEvent({ kind: 'ending', tag: endTag, title: endTitle, desc: endDesc, isDeath: true });
         showSubtitle('Сигнал ушёл с перебоями... Но данных не хватило, а внизу из леса уже доносится оглушительный вой!', 3200, true);
         setTimeout(() => {
           audio.playJumpscare();
@@ -11596,7 +11141,12 @@
           staticOverlay.style.opacity = '0.38';
         }, 1800);
         setTimeout(() => {
-          triggerEnding(endTag, endTitle, endDesc, true);
+          triggerEnding(
+            'ПЛОХАЯ КОНЦОВКА • КОНВОЙ УНИЧТОЖЕН',
+            'ВЫ ПОГИБЛИ',
+            'Вы починили и включили радиовышку, и через 3 дня военные действительно приехали на эвакуацию... Но без точной настройки защищённой частоты (148.6 МГц) и всех улик в дневнике расчёт оказался роковым: Сиреноголовый оказался гораздо быстрее, чем ожидал конвой. Он перехватил и уничтожил всю колонну в лесу — а в самом конце добрался и съел вас.',
+            true
+          );
         }, 3100);
       }
     });
@@ -11643,21 +11193,13 @@
     }
 
     if (btnLoadingPlay) {
-      btnLoadingPlay.addEventListener('click', async () => {
-        if (btnLoadingPlay.disabled) return;
-        audio.unlock();
-        audio.playSelect();
-        await enforceFullscreenAndLandscape();
-        if (loadingScreenEl) loadingScreenEl.classList.add('hidden');
-        titleScreen.classList.add('show');
+      btnLoadingPlay.addEventListener('click', () => {
+        if (!btnLoadingPlay.disabled) launchGameFromMenu();
       });
     }
 
     document.getElementById('btn-start-game').addEventListener('click', () => {
-      if (!btnTitleStart.disabled) {
-        teardownCoop();
-        launchGameFromMenu();
-      }
+      if (!btnTitleStart.disabled) launchGameFromMenu();
     });
 
     document.getElementById('btn-intro-next').addEventListener('click', () => {
@@ -11726,6 +11268,7 @@
       audio.listener.setMasterVolume(audio.volume);
       gameState.jumpscare = null;
       jumpscareLight.intensity = 0;
+      sirenShaderUniforms.uJumpscare.value = 0.0;
       const jsFlashEl = document.getElementById('jumpscare-flash');
       if (jsFlashEl) jsFlashEl.style.opacity = '0';
       audio.stopJumpscareAudio();
@@ -11794,33 +11337,16 @@
         true
       );
 
-      if (coop.connected) {
-        coop.remoteAlive = true;
-        coop.syncAccum = 0;
-        if (coop.isGuest) {
-          playerHolder.position.set(0.45, 0.28, 4.85);
-          partnerEntity.snapTo(-0.65, 0.28, 5.25, -0.38);
-        } else {
-          playerHolder.position.set(-0.65, 0.28, 5.25);
-          partnerEntity.snapTo(0.45, 0.28, 4.85, -0.25);
-        }
-        partnerEntity.setVisible(true);
-      } else {
-        playerHolder.position.set(-0.65, 0.28, 5.25);
-        partnerEntity.setVisible(false);
-      }
-      updateCoopHudBadge();
-
-      playerYaw = -0.38;
+      // Begin scripted opening: player sleeps peacefully -> jolts awake to usa_alarm.mp3 right outside the window!
+      playerHolder.position.set(-0.65, 0.28, 5.25);
+      playerYaw = -0.38; // Facing toward the front-right window
       playerPitch = 0.0;
       gameState.wakeupStage = 'sleeping';
       gameState.wakeupTimer = 3.0;
       gameState.panicBreathTimer = 0;
 
       if (sleepOverlayEl) {
-        sleepCaptionEl.textContent = coop.connected
-          ? 'Тихая ночь... Вы с напарником мирно спите в доме...'
-          : 'Тихая ночь... Ты мирно спишь в своём доме...';
+        sleepCaptionEl.textContent = 'Тихая ночь... Ты мирно спишь в своём доме...';
         sleepOverlayEl.classList.add('show');
       }
       hudEl.classList.remove('visible');
@@ -11889,7 +11415,7 @@
       const deathTexts = {
         roofless: 'Заброшка оказалась смертельной ловушкой: Сиреноголовый остановился прямо у пролома крыши, и в следующий миг оглушительная сирена разорвала тишину, а его рупоры нависли прямо над тобой. Укрывайся под целой частью крыши или в своём доме!',
         window_reach: 'Длинные костлявые руки Сиреноголового достают на пять метров! Ты стоял слишком близко к окну или открытой двери. В следующий раз закрой дверь, отойди вглубь комнаты и выключи фонарик.',
-        open: 'Оглушительный рёв двух металлических рупоров разорвал ночную тишину. Совет: не держи свет фонаря на его рупорах, не бегай ближе 35 м и не подходи к «столбам» ближе 11 м — при погоне беги в свой дом и закрой дверь!'
+        open: 'Оглушительный рёв двух металлических рупоров разорвал ночную тишину. Совет: не держи свет фонаря на его рупорах, не бегай ближе 34 м и не подходи в открытую к «столбам» ближе 22–25 м (прячься в кустах в присяде) — при погоне маневрируй и беги в свой дом!'
       };
 
       // Place Siren Head right in front of the player's camera so his rusted sirens lunge straight into the lens!
@@ -11910,6 +11436,7 @@
       flashlight.visible = true;
       flashlight.intensity = 9.0;
       jumpscareLight.intensity = 16.0;
+      sirenShaderUniforms.uJumpscare.value = 1.0;
 
       gameState.jumpscare = {
         cause,
@@ -12536,65 +12063,6 @@
       nearUnboardedWindow: false,
       nearOpenDoorway: false
     };
-    const remoteShelterInfo = {
-      inStartingHouse: false,
-      inAbandonedIntact: false,
-      inRooflessRuins: false,
-      doorClosed: false,
-      inDeepSafeZone: false,
-      nearUnboardedWindow: false,
-      nearOpenDoorway: false
-    };
-    const secondaryTargetScratch = {
-      pos: partnerEntity.root.position,
-      shelter: remoteShelterInfo,
-      dist: 999,
-      sprinting: false,
-      flashlightOn: false,
-      yaw: 0,
-      pitch: 0,
-      moving: false,
-      crouching: false
-    };
-
-    function computeShelterInfoForPos(px, py, pz, out) {
-      const inPH = Math.abs(px) < 2.85 && Math.abs(pz - 6) < 3.25;
-      const inAB = Math.abs(px - ABANDONED_POS.x) < 5.75 && Math.abs(pz - ABANDONED_POS.z) < 3.35;
-      const abX = px - ABANDONED_POS.x;
-      const onAB2 = inAB && py > 2.4;
-      const inBreach = onAB2 && (abX < 0.35);
-      const inABIntact = inAB && !inBreach;
-
-      let doorClosed = false;
-      let inDeepSafeZone = false;
-      let nearUnboardedWindow = false;
-      let nearOpenDoorway = false;
-
-      if (inPH) {
-        doorClosed = !frontDoorOpen || py > 2.3;
-        const distFromFront = pz - 2.8;
-        const distFromDoor = Math.hypot(px + 0.6, pz - 2.8);
-        nearOpenDoorway = frontDoorOpen && py < 2.0 && distFromDoor < 2.2;
-        const f1FrontOpen = houseCurtains.some((c) => c.isFront && c.floor === 1 && c.open);
-        nearUnboardedWindow = f1FrontOpen && distFromFront < 2.0 && Math.abs(px - 1.35) < 1.5;
-        inDeepSafeZone = distFromFront >= 2.0 || py > 2.3;
-      } else if (inABIntact) {
-        doorClosed = false;
-        const distFromFront = pz - (ABANDONED_POS.z - 3.4);
-        const distFromOpenDoor = Math.hypot(abX, distFromFront);
-        nearOpenDoorway = !onAB2 && distFromOpenDoor < 2.3;
-        nearUnboardedWindow = distFromFront < 2.0 && (Math.abs(abX - 3.4) < 1.4 || Math.abs(abX + 3.4) < 1.4);
-        inDeepSafeZone = distFromFront >= 2.1 && !nearOpenDoorway;
-      }
-
-      out.inStartingHouse = inPH;
-      out.inAbandonedIntact = inABIntact;
-      out.inRooflessRuins = inBreach;
-      out.doorClosed = doorClosed;
-      out.inDeepSafeZone = inDeepSafeZone;
-      out.nearUnboardedWindow = nearUnboardedWindow;
-      out.nearOpenDoorway = nearOpenDoorway;
-    }
 
     let audioTimer = 0;
     let interactTimer = 0;
@@ -12863,20 +12331,45 @@
         // 3) Massive 2-story Abandoned House (-22, 4), w=11.6, d=6.8:
         //    - West half (local x < +0.35) has ROOF BREACH (DEATH TRAP if Siren Head catches you there!)
         //    - East half (local x >= +0.35) has INTACT ROOF (safe cover if away from windows & light OFF!)
-        computeShelterInfoForPos(curPx, curPy, curPz, shelterInfo);
-        const inPlayerHouse = shelterInfo.inStartingHouse;
+        const inPlayerHouse = Math.abs(curPx) < 2.85 && Math.abs(curPz - 6) < 3.25;
         const inPlayerAttic = inPlayerHouse && curPy > 5.0;
         const inPlayerFloor2 = inPlayerHouse && curPy > 2.3 && curPy <= 5.0;
 
-        const inAbandonedIntact = shelterInfo.inAbandonedIntact;
-        const inAbandonedBreach = shelterInfo.inRooflessRuins;
-        const inAbandonedHouse = inAbandonedIntact || inAbandonedBreach;
+        const inAbandonedHouse = Math.abs(curPx - ABANDONED_POS.x) < 5.75 && Math.abs(curPz - ABANDONED_POS.z) < 3.35;
+        const abLocalX = curPx - ABANDONED_POS.x;
         const onAbandonedFloor2 = inAbandonedHouse && curPy > 2.4;
+        const inAbandonedBreach = onAbandonedFloor2 && (abLocalX < 0.35);
+        const inAbandonedIntact = inAbandonedHouse && !inAbandonedBreach;
 
-        const doorClosed = shelterInfo.doorClosed;
-        const inDeepSafeZone = shelterInfo.inDeepSafeZone;
-        const nearUnboardedWindow = shelterInfo.nearUnboardedWindow;
-        const nearOpenDoorway = shelterInfo.nearOpenDoorway;
+        let doorClosed = false;
+        let inDeepSafeZone = false;
+        let nearUnboardedWindow = false;
+        let nearOpenDoorway = false;
+
+        if (inPlayerHouse) {
+          doorClosed = !frontDoorOpen || curPy > 2.3;
+          const distFromFront = curPz - 2.8;
+          const distFromDoor = Math.hypot(curPx + 0.6, curPz - 2.8);
+          nearOpenDoorway = frontDoorOpen && curPy < 2.0 && distFromDoor < 2.2;
+          const f1FrontOpen = houseCurtains.some((c) => c.isFront && c.floor === 1 && c.open);
+          nearUnboardedWindow = f1FrontOpen && distFromFront < 2.0 && Math.abs(curPx - 1.35) < 1.5;
+          inDeepSafeZone = distFromFront >= 2.0 || curPy > 2.3;
+        } else if (inAbandonedIntact) {
+          doorClosed = false;
+          const distFromFront = curPz - (ABANDONED_POS.z - 3.4);
+          const distFromOpenDoor = Math.hypot(abLocalX, distFromFront);
+          nearOpenDoorway = !onAbandonedFloor2 && distFromOpenDoor < 2.3;
+          nearUnboardedWindow = distFromFront < 2.0 && (Math.abs(abLocalX - 3.4) < 1.4 || Math.abs(abLocalX + 3.4) < 1.4);
+          inDeepSafeZone = distFromFront >= 2.1 && !nearOpenDoorway;
+        }
+
+        shelterInfo.inStartingHouse = inPlayerHouse;
+        shelterInfo.inAbandonedIntact = inAbandonedIntact;
+        shelterInfo.inRooflessRuins = inAbandonedBreach;
+        shelterInfo.doorClosed = doorClosed;
+        shelterInfo.inDeepSafeZone = inDeepSafeZone;
+        shelterInfo.nearUnboardedWindow = nearUnboardedWindow;
+        shelterInfo.nearOpenDoorway = nearOpenDoorway;
 
         const inVillage = curPz > -25;
         const inMeadow = curPz <= -25 && curPz > -46;
@@ -12893,123 +12386,19 @@
           }
         }
 
-        if (coop.connected && coop.remoteAlive) {
-          partnerEntity.update(dt);
-        }
-
-        let sirenDist;
-        if (coop.connected && coop.isGuest) {
-          sirenDist = sirenHead.applyNetworkState(dt, coop.netMonster, playerHolder.position);
-        } else if (coop.connected && coop.isHost && coop.remoteAlive) {
-          const rp = partnerEntity.root.position;
-          computeShelterInfoForPos(rp.x, rp.y, rp.z, remoteShelterInfo);
-          const dLocal = Math.hypot(curPx - sirenHead.root.position.x, curPz - sirenHead.root.position.z);
-          const dRemote = Math.hypot(rp.x - sirenHead.root.position.x, rp.z - sirenHead.root.position.z);
-
-          if (dRemote < dLocal) {
-            secondaryTargetScratch.pos = playerHolder.position;
-            secondaryTargetScratch.shelter = shelterInfo;
-            secondaryTargetScratch.dist = dLocal;
-            secondaryTargetScratch.sprinting = wantSprint;
-            secondaryTargetScratch.flashlightOn = gameState.flashlightOn;
-            secondaryTargetScratch.yaw = playerYaw;
-            secondaryTargetScratch.pitch = playerPitch;
-            secondaryTargetScratch.moving = moving;
-            secondaryTargetScratch.crouching = gameState.crouching;
-
-            sirenHead.update(
-              dt,
-              rp,
-              remoteShelterInfo,
-              partnerEntity.sprinting,
-              partnerEntity.flashlightOn,
-              currentDayFactor,
-              partnerEntity.root.rotation.y,
-              partnerEntity.curPitch,
-              partnerEntity.moving,
-              partnerEntity.crouching,
-              true,
-              secondaryTargetScratch
-            );
-          } else {
-            secondaryTargetScratch.pos = rp;
-            secondaryTargetScratch.shelter = remoteShelterInfo;
-            secondaryTargetScratch.dist = dRemote;
-            secondaryTargetScratch.sprinting = partnerEntity.sprinting;
-            secondaryTargetScratch.flashlightOn = partnerEntity.flashlightOn;
-            secondaryTargetScratch.yaw = partnerEntity.root.rotation.y;
-            secondaryTargetScratch.pitch = partnerEntity.curPitch;
-            secondaryTargetScratch.moving = partnerEntity.moving;
-            secondaryTargetScratch.crouching = partnerEntity.crouching;
-
-            sirenHead.update(
-              dt,
-              playerHolder.position,
-              shelterInfo,
-              wantSprint,
-              gameState.flashlightOn,
-              currentDayFactor,
-              playerYaw,
-              playerPitch,
-              moving,
-              gameState.crouching,
-              false,
-              secondaryTargetScratch
-            );
-          }
-          sirenDist = Math.hypot(curPx - sirenHead.root.position.x, curPz - sirenHead.root.position.z);
-        } else {
-          sirenDist = sirenHead.update(
-            dt,
-            playerHolder.position,
-            shelterInfo,
-            wantSprint,
-            gameState.flashlightOn,
-            currentDayFactor,
-            playerYaw,
-            playerPitch,
-            moving,
-            gameState.crouching,
-            false,
-            null
-          );
-        }
-
-        if (coop.connected) {
-          coop.syncAccum += dt;
-          if (coop.syncAccum >= NET_SYNC_INTERVAL) {
-            coop.syncAccum = 0;
-            sendCoopRaw({
-              t: 'p',
-              x: +curPx.toFixed(3),
-              y: +curPy.toFixed(3),
-              z: +curPz.toFixed(3),
-              ry: +playerYaw.toFixed(3),
-              rx: +playerPitch.toFixed(3),
-              fl: !!gameState.flashlightOn,
-              cr: !!gameState.crouching,
-              sp: !!wantSprint,
-              mv: !!moving
-            });
-            if (coop.isHost) {
-              sendCoopRaw({
-                t: 'm',
-                x: +sirenHead.root.position.x.toFixed(3),
-                y: +sirenHead.root.position.y.toFixed(3),
-                z: +sirenHead.root.position.z.toFixed(3),
-                ry: +sirenHead.root.rotation.y.toFixed(3),
-                st: sirenHead.state,
-                az: sirenHead.ambushZone,
-                ws: !!sirenHead.waitingOutsideShelter,
-                ph: !!sirenHead.prowlingPlayerHouse,
-                sa: !!sirenHead.stalkingAbandoned,
-                sn: !!sirenHead.sensingPlayerNear,
-                rs: !!sirenHead.rooflessStopActive,
-                vis: !!sirenHead.root.visible
-              });
-            }
-          }
-        }
+        const sirenDist = sirenHead.update(
+          dt,
+          playerHolder.position,
+          shelterInfo,
+          wantSprint,
+          gameState.flashlightOn,
+          currentDayFactor,
+          playerYaw,
+          playerPitch,
+          moving,
+          gameState.crouching,
+          inBush
+        );
 
         // ==================== ABANDONED HOUSE SIEGE SANITY / MADNESS SYSTEM ====================
         if (sirenHead.stalkingAbandoned && inAbandonedIntact) {
@@ -13436,6 +12825,7 @@
           const textOut = js.deathText;
           gameState.jumpscare = null;
           jumpscareLight.intensity = 0;
+          sirenShaderUniforms.uJumpscare.value = 0.0;
           container.style.filter = '';
           if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
           camera.fov = BASE_FOV;

@@ -183,7 +183,7 @@
       pointer-events: none;
       opacity: 0;
       z-index: 6;
-      background: radial-gradient(circle at center, transparent 58%, rgba(158, 24, 24, 0.52) 100%);
+      background: radial-gradient(ellipse at center, transparent 42%, rgba(128, 12, 12, 0.42) 72%, rgba(172, 14, 14, 0.90) 100%);
       will-change: opacity;
     }
 
@@ -270,7 +270,7 @@
       left: 50%;
       top: calc(10px + var(--safe-t));
       transform: translate3d(-50%, -155%, 0);
-      width: min(350px, 52vw);
+      width: min(460px, 64vw);
       background: var(--panel-solid);
       border: 1px solid var(--border);
       border-left: 4px solid var(--paper-muted);
@@ -335,10 +335,13 @@
     #sms-toast .sms-preview {
       font-family: 'HorrorHand', cursive;
       font-size: 14px;
+      line-height: 1.28;
       color: var(--paper);
-      white-space: nowrap;
+      white-space: normal;
       overflow: hidden;
-      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
     }
 
     /* ==================== HUD ==================== */
@@ -1329,6 +1332,118 @@
       gap: 6px;
     }
 
+    
+    /* ==================== CHEATS / PREVIEW MODE PANEL & HIDDEN HUD ==================== */
+    .cheats-box {
+      background: rgba(14, 7, 8, 0.86);
+      border: 1px solid rgba(158, 24, 24, 0.45);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cheats-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: 'HorrorUI', monospace;
+      font-size: 12px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--paper);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .cheats-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      color: var(--paper-muted);
+      letter-spacing: 0.8px;
+    }
+
+    .cheats-badge.unlocked {
+      border-color: var(--blood);
+      background: var(--blood-bg);
+      color: var(--paper);
+    }
+
+    .cheats-locked-note {
+      font-family: 'HorrorHand', cursive, serif;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--paper-muted);
+    }
+
+    .cheats-controls {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cheats-controls.unlocked {
+      display: flex;
+    }
+
+    #restore-hud-zone {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 76px;
+      height: 76px;
+      z-index: 26;
+      display: none;
+      pointer-events: auto;
+      background: transparent;
+    }
+
+    body.hud-hidden #restore-hud-zone {
+      display: block;
+    }
+
+    /* Hide ALL gameplay UI clutter for clean thumbnails/previews while keeping invisible joystick & look controls active! */
+    body.hud-hidden .hud-top-left,
+    body.hud-hidden .hud-top-right,
+    body.hud-hidden #action-cluster,
+    body.hud-hidden #btn-interact,
+    body.hud-hidden #joystick-base,
+    body.hud-hidden #vhs-rec,
+    body.hud-hidden #crosshair,
+    body.hud-hidden #subtitle-box,
+    body.hud-hidden #sms-toast {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+
+    #hud-hidden-hint {
+      position: fixed;
+      bottom: calc(16px + var(--safe-b));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 28;
+      padding: 7px 14px;
+      background: rgba(7, 8, 10, 0.88);
+      border: 1px solid var(--border-strong);
+      color: var(--paper);
+      font-family: 'HorrorUI', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    #hud-hidden-hint.show {
+      opacity: 1;
+    }
+
     /* ==================== COUNTDOWN TIMER URGENT + VICTORY STATS + CUTSCENE SKIP ==================== */
     #time-badge.urgent {
       border-color: var(--blood);
@@ -1844,6 +1959,8 @@
     <div class="sleep-caption" id="sleep-caption">Ты мирно спишь в тихом деревенском доме...</div>
   </div>
   <button id="btn-skip-cutscene"><span>Пропустить</span><svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+  <div id="restore-hud-zone" aria-label="Открыть меню"></div>
+  <div id="hud-hidden-hint">Кнопки скрыты • Нажми 2 раза в правый верхний угол (или Esc), чтобы открыть меню</div>
   <div id="fade-screen"></div>
   <div id="crosshair"></div>
 
@@ -1916,7 +2033,6 @@
       <div class="loading-bar-track">
         <div id="loading-bar-fill"></div>
       </div>
-      <button class="btn-primary" id="btn-loading-play" disabled style="max-width:280px;">Загрузка...</button>
     </div>
   </div>
 
@@ -1929,7 +2045,7 @@
         <p class="title-sub">
           После экстренного сообщения МЧС все жители срочно уехали, и ты остался в деревне один. Собери все 6 улик и успей добраться до выезда за пределы деревни, пока таймер 09:00 не дошёл до нуля.
         </p>
-        <div class="asset-status">
+        <div class="asset-status" style="display:none;">
           <span class="asset-dot" id="asset-dot"></span>
           <span id="asset-status-text">Проверка моделей ./models/ ...</span><span id="tex-status-text"></span>
         </div>
@@ -2053,6 +2169,42 @@
           <button class="seg-btn active" id="fps-off">Скрыть</button>
         </div>
       </div>
+      <!-- Cheats / Free Camera & Preview Panel (Unlocks after completing the game!) -->
+      <div class="cheats-box" id="cheats-panel">
+        <div class="cheats-header" id="cheats-header">
+          <span class="inline-ico">
+            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <span>ЧИТЫ • РЕЖИМ ПРЕВЬЮ</span>
+          </span>
+          <span class="cheats-badge" id="cheats-status-badge">ЗАКРЫТО</span>
+        </div>
+        <div class="cheats-locked-note" id="cheats-locked-note">
+          Откроется после полного прохождения игры: свободный полёт по карте, неуязвимость вокруг Сиреноголового и скрытие всех кнопок для превью.
+        </div>
+        <div class="cheats-controls" id="cheats-controls">
+          <div class="setting-row">
+            <span>Свободный полёт</span>
+            <div class="seg-group">
+              <button class="seg-btn" id="cheat-fly-on">Вкл</button>
+              <button class="seg-btn active" id="cheat-fly-off">Выкл</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span>Убрать кнопки (HUD)</span>
+            <div class="seg-group">
+              <button class="seg-btn" id="cheat-hud-hide">Скрыть</button>
+              <button class="seg-btn active" id="cheat-hud-show">Показать</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span>Заморозить монстра</span>
+            <div class="seg-group">
+              <button class="seg-btn" id="cheat-freeze-on">Вкл</button>
+              <button class="seg-btn active" id="cheat-freeze-off">Выкл</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <button class="btn-primary" id="btn-resume">Продолжить</button>
       <button class="btn-secondary" id="btn-restart-pause">Заново</button>
     </div>
@@ -2116,7 +2268,8 @@
       <div class="ending-desc" id="ending-desc"></div>
       <div class="ending-stats" id="ending-stats"></div>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:6px;">
-        <button class="btn-primary" id="btn-play-again" style="max-width:240px;">Заново</button>
+        <button class="btn-primary" id="btn-play-again" style="max-width:210px;">Заново</button>
+        <button class="btn-secondary" id="btn-ending-menu" style="max-width:210px;">В меню</button>
       </div>
     </div>
   </div>
@@ -2158,7 +2311,6 @@
     // ==================== CENTRAL THREE.LoadingManager (0% -> 100%) ====================
     const loadingScreenEl = document.getElementById('loading-screen');
     const loadingBarFill = document.getElementById('loading-bar-fill');
-    const btnLoadingPlay = document.getElementById('btn-loading-play');
     const btnTitleStart = document.getElementById('btn-start-game');
 
     let loadingCompleted = false;
@@ -2169,14 +2321,16 @@
       loadingCompleted = true;
       loadingMaxPct = 100;
       if (loadingBarFill) loadingBarFill.style.width = '100%';
-      if (btnLoadingPlay) {
-        btnLoadingPlay.disabled = false;
-        btnLoadingPlay.textContent = 'Играть';
-      }
       if (btnTitleStart) {
         btnTitleStart.disabled = false;
         btnTitleStart.textContent = 'Играть';
       }
+      // Smoothly transition from loading bar straight into the Main Menu (player chooses Play or Settings!)
+      setTimeout(() => {
+        if (loadingScreenEl) loadingScreenEl.classList.add('hidden');
+        const ts = document.getElementById('title-screen');
+        if (ts && !gameSessionStarted) ts.classList.add('show');
+      }, 360);
     }
 
     const gameLoadingManager = new THREE.LoadingManager();
@@ -3382,25 +3536,13 @@
     }, 34, 34);
 
     const texGroundRough = makeCanvasTex(512, (ctx, s) => {
-      // Dry grass is matte (~0.92 roughness = rgb(235))
-      ctx.fillStyle = 'rgb(235,235,235)';
+      // Matte natural night earth & grass (0.88..0.97 roughness -> ZERO fake repeated puddle glares!)
+      ctx.fillStyle = 'rgb(240,240,240)';
       ctx.fillRect(0, 0, s, s);
-      // Matching damp mud patches are noticeably glossier (~0.26..0.45 roughness = rgb(66..115))
-      for (let i = 0; i < groundMudPatches.length; i++) {
-        const p = groundMudPatches[i];
-        const gr = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, Math.max(p.rx, p.ry));
-        gr.addColorStop(0, 'rgba(62, 62, 62, 0.95)');
-        gr.addColorStop(0.65, 'rgba(135, 135, 135, 0.72)');
-        gr.addColorStop(1, 'rgba(235, 235, 235, 0)');
-        ctx.fillStyle = gr;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, p.rx, p.ry, p.ang, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      for (let i = 0; i < 1800; i++) {
-        const v = 160 + Math.floor(Math.random() * 90);
-        ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
-        ctx.fillRect(Math.random() * s, Math.random() * s, 2 + Math.random() * 6, 2 + Math.random() * 6);
+      for (let i = 0; i < 1200; i++) {
+        const v = 216 + Math.floor(Math.random() * 34);
+        ctx.fillStyle = `rgba(${v},${v},${v},0.42)`;
+        ctx.fillRect(Math.random() * s, Math.random() * s, 3 + Math.random() * 8, 3 + Math.random() * 8);
       }
     }, 34, 34);
     texGroundRough.colorSpace = THREE.NoColorSpace;
@@ -4531,15 +4673,17 @@
     const groundMat = new THREE.MeshStandardMaterial({
       map: texGround,
       roughnessMap: texGroundRough,
-      roughness: 1.0,
-      metalness: 0.05,
+      roughness: 0.96,
+      metalness: 0.01,
+      envMapIntensity: 0.14,
       vertexColors: true
     });
     const roadMat = new THREE.MeshStandardMaterial({
       map: texRoad,
       roughnessMap: texGroundRough,
-      roughness: 0.92,
-      metalness: 0.06,
+      roughness: 0.94,
+      metalness: 0.02,
+      envMapIntensity: 0.16,
       polygonOffset: true,
       polygonOffsetFactor: -1
     });
@@ -5077,11 +5221,16 @@
       polygonOffsetFactor: -3
     });
 
+    // Strictly 8 realistic reflective rain puddles across the entire map (village + outskirts + forest!)
     [
-      { x: -0.6,  z: -3.4,  w: 3.1, d: 2.2, ry: 0.35 },  // Right on the lane in front of player's house!
-      { x: 1.4,   z: -11.4, w: 4.2, d: 2.5, ry: -0.25 }, // On the main street in front of player's house!
-      { x: -12.5, z: -12.3, w: 3.6, d: 2.1, ry: 0.6 },   // Between player house & abandoned house
-      { x: 14.2,  z: -11.8, w: 3.4, d: 2.0, ry: -0.45 }  // Near Viktor's turnoff
+      { x: -0.6,  z: -3.4,   w: 2.9, d: 2.0, ry:  0.35 }, // 1. Lane in front of player's house
+      { x:  1.4,  z: -11.4,  w: 3.8, d: 2.3, ry: -0.25 }, // 2. Main village street
+      { x: -14.5, z: -12.2,  w: 3.2, d: 2.0, ry:  0.55 }, // 3. West village street
+      { x:  16.2, z: -11.9,  w: 3.1, d: 1.9, ry: -0.42 }, // 4. East village street
+      { x: -1.6,  z: -31.5,  w: 3.3, d: 2.1, ry:  0.18 }, // 5. Outskirts road toward forest
+      { x: -4.2,  z: -62.5,  w: 3.0, d: 2.0, ry: -0.30 }, // 6. Deep forest main trail
+      { x: -19.5, z: -80.2,  w: 2.8, d: 1.9, ry:  0.48 }, // 7. Trail toward watchtower
+      { x: -22.8, z: -99.5,  w: 3.2, d: 2.1, ry: -0.52 }  // 8. Approach to forest abandoned house
     ].forEach((pd) => {
       const pm = new THREE.Mesh(new THREE.PlaneGeometry(pd.w, pd.d), puddleMat);
       pm.rotation.x = -Math.PI / 2;
@@ -7514,8 +7663,8 @@
       addInteractable(note1Mesh, 'Записать улику: Записка «День 3»', 3.4, () => {
         collectNote(
           1,
-          'Улика #1 — Единственная целая записка (День 3)',
-          '«День 3: Я еле как оторвался от этой 12-ти метровой неизвестной мне твари, сейчас она стоит возле столба, притворяясь им и издавая пугающие звуки. Делать мне тут нечего. На стене я нарисовал иллюстрацию того, что видел пару дней назад в соседнем селе. Я должен выбраться отсюда.» — По состоянию бумаги записке всего около недели.',
+          'Улика #1 — Вырванная страница дневника (День 3)',
+          '«День 3. Руки до сих пор трясутся — чудом ушёл от этой двенадцатиметровой твари. Сейчас она замерла у дороги рядом со столбом, вытянулась в струну и притворяется опорой ЛЭП, только из рупоров наверху тянет хриплым радио. Оставаться здесь больше нельзя: костёр прогорел, припасов нет. На стене я углём набросал то, что увидел три дня назад в соседнем селе — пусть хоть кто-то узнает правду, если я не дойду. Сегодня ночью попробую вырваться.» — Бумага ещё не успела отсыреть: записи от силы неделя.',
           note1Mesh
         );
       });
@@ -9249,12 +9398,12 @@
         { x: -14,  z: -108, r: 2.4 }
       ];
 
-      // Exact trail/road segments kept 100% clear of trees & dead trunks!
+      // Generous wide trail corridors (trunk + full spruce branch clearance!) so ZERO trees block any forest trail!
       const trailSegments = [
-        { x1: 0,  z1: -12, x2: -6,  z2: -84,  w: 3.8 }, // Main field & forest road -> Camp
-        { x1: -6, z1: -84, x2: 34,  z2: -90,  w: 3.4 }, // Trail -> Radio Tower
-        { x1: -6, z1: -84, x2: -38, z2: -74,  w: 3.4 }, // Trail -> Watchtower / Hunting Cabin
-        { x1: -6, z1: -84, x2: -26, z2: -101, w: 3.4 }  // Trail -> Deep-forest Abandoned House
+        { x1: 0,  z1: -12, x2: -6,  z2: -84,  w: 6.2 }, // Main field & forest road -> Camp
+        { x1: -6, z1: -84, x2: 34,  z2: -90,  w: 5.8 }, // Trail -> Radio Tower
+        { x1: -6, z1: -84, x2: -38, z2: -74,  w: 5.8 }, // Trail -> Watchtower / Hunting Cabin
+        { x1: -6, z1: -84, x2: -26, z2: -106, w: 5.8 }  // Trail -> Deep-forest Abandoned House (all the way to porch!)
       ];
 
       function distToSegmentSq(px, pz, x1, z1, x2, z2) {
@@ -9659,7 +9808,7 @@
       for (let tries = 0; tries < 2400 && underBushes.length < TARGET_DARK_BUSHES; tries++) {
         const x = (rand() - 0.5) * 164;
         const z = -142 + rand() * 102;
-        if (!isClearForest(x, z, -0.4)) continue;
+        if (!isClearForest(x, z, -1.8)) continue;
 
         const scaleXZ = 0.72 + rand() * 0.78;
         const scaleY  = 0.55 + rand() * 0.55;
@@ -9697,7 +9846,7 @@
       for (let tries = 0; tries < 1800 && deadwoodLogs.length < TARGET_DEADWOOD; tries++) {
         const x = (rand() - 0.5) * 164;
         const z = -142 + rand() * 102;
-        if (!isClearForest(x, z, 0.1)) continue;
+        if (!isClearForest(x, z, -1.2)) continue;
 
         const scaleXZ = 0.70 + rand() * 0.65;
         const scaleY  = 0.75 + rand() * 0.55;
@@ -9808,9 +9957,12 @@
         const td = treeData[i];
         const ang1 = rand() * Math.PI * 2;
         const r1 = 1.15 + rand() * 1.55;
+        const fx = td.x + Math.cos(ang1) * r1;
+        const fz = td.z + Math.sin(ang1) * r1;
+        if (!isClearForest(fx, fz, -2.0)) continue;
         fernPlacements.push({
-          x: td.x + Math.cos(ang1) * r1,
-          z: td.z + Math.sin(ang1) * r1,
+          x: fx,
+          z: fz,
           ry: rand() * Math.PI * 2,
           s: 0.8 + rand() * 0.48
         });
@@ -9876,9 +10028,8 @@
       for (let tries = 0; tries < 200 && placedRocks < 24; tries++) {
         const rx = (rand() - 0.5) * 125;
         const rz = -132 + rand() * 94;
-        if (!isClearForest(rx, rz) && rz < -46) continue;
-        // Keep main roads & abandoned house clearing unobstructed
-        if (Math.abs(rx) < 3.5 && rz > -86) continue;
+        if (!isClearForest(rx, rz, -1.2)) continue;
+        if (Math.abs(rx) < 4.5 && rz > -86) continue;
         if (Math.hypot(rx - ABANDONED_POS.x, rz - ABANDONED_POS.z) < 12.5) continue;
 
         const sx = 0.78 + rand() * 1.05;
@@ -10118,12 +10269,11 @@
           .replace(
             '#include <lights_fragment_end>',
             `#include <lights_fragment_end>
-            // Strictly 100% matte body: zero specular sheen, zero rim reflection — clearly readable during grab/lift!
+            // Strictly 100% matte body: keep his exact dark natural color even during grab/lift (zero overexposure!)
             reflectedLight.directSpecular = vec3(0.0);
             reflectedLight.indirectSpecular = vec3(0.0);
-            reflectedLight.directDiffuse *= mix(0.24, 1.45, uJumpscare);
-            reflectedLight.indirectDiffuse *= mix(0.46, 1.45, uJumpscare);
-            totalEmissiveRadiance += vec3(0.09, 0.065, 0.055) * uJumpscare;`
+            reflectedLight.directDiffuse *= mix(0.24, 0.38, uJumpscare);
+            reflectedLight.indirectDiffuse *= mix(0.46, 0.58, uJumpscare);`
           );
       };
       return mat;
@@ -10152,12 +10302,11 @@
           .replace(
             '#include <lights_fragment_end>',
             `#include <lights_fragment_end>
-            // Subtle dull rusted metal sheen on sirens only — crisp & clearly visible during grab/lift!
-            reflectedLight.directDiffuse *= mix(0.14, 1.55, uJumpscare);
-            reflectedLight.directSpecular *= mix(0.18, 0.95, uJumpscare);
-            reflectedLight.indirectDiffuse *= mix(0.32, 1.45, uJumpscare);
-            reflectedLight.indirectSpecular *= mix(0.18, 0.65, uJumpscare);
-            totalEmissiveRadiance += vec3(0.16, 0.12, 0.10) * uJumpscare;`
+            // Subtle dull rusted metal sheen on sirens only — preserves dark rusted iron color during grab/lift!
+            reflectedLight.directDiffuse *= mix(0.14, 0.36, uJumpscare);
+            reflectedLight.directSpecular *= mix(0.18, 0.38, uJumpscare);
+            reflectedLight.indirectDiffuse *= mix(0.32, 0.52, uJumpscare);
+            reflectedLight.indirectSpecular *= mix(0.18, 0.32, uJumpscare);`
           );
       };
       return mat;
@@ -11081,6 +11230,11 @@
       }
 
       update(dt, playerPos, shelterInfo, playerSprinting, flashlightOn, dayFactor, playerYawVal, playerPitchVal, playerMoving, playerCrouching, playerInBush = false) {
+        if (gameState.cheatFreezeMonster) {
+          this.lastMoveSpeed = 0;
+          this.applyProceduralSkeletonHorror(dt);
+          return Math.hypot(playerPos.x - this.root.position.x, playerPos.z - this.root.position.z);
+        }
         const {
           inStartingHouse,
           inAbandonedIntact,
@@ -11132,6 +11286,7 @@
 
         // ==================== FAIR DETECTION (20–25m RADIUS SO NO UNFAIR DEATHS!) ====================
         const evaluateCanonicalDetection = () => {
+          if (gameState.cheatFly) return null;
           if (gameState.wakeupStage && gameState.wakeupStage !== 'done') return null;
           if (onRadioTowerDeck) return null;
 
@@ -11525,7 +11680,7 @@
         this.applyProceduralSkeletonHorror(dt);
 
         // Open-air catch
-        if (!onRadioTowerDeck && !inStartingHouse && !inAbandonedIntact && !inRooflessRuins && this.state === 'chase' && dist < 2.65 && !gameState.ended) {
+        if (!gameState.cheatFly && !onRadioTowerDeck && !inStartingHouse && !inAbandonedIntact && !inRooflessRuins && this.state === 'chase' && dist < 2.65 && !gameState.ended) {
           triggerJumpscare('open');
         }
 
@@ -11650,6 +11805,10 @@
       abandonedScareCooldown: 0,
       sprintExhaustSec: 0,
       postSprintBreathTimer: 0,
+      cheatsUnlocked: false,
+      cheatFly: false,
+      cheatHideHud: false,
+      cheatFreezeMonster: false,
       climbing: null,
       jumpscare: null,
       flashlightOn: true,
@@ -11754,13 +11913,15 @@
 
     function showBanner(sender, text, isAlert = false) {
       audio.playSmsChime(isAlert);
+      subtitleBox.classList.remove('show');
+      clearTimeout(subtitleTimeout);
       smsToast.classList.toggle('alert-type', isAlert);
       document.getElementById('sms-toast-icon').innerHTML = isAlert ? ICON_SVG_ALERT : ICON_SVG_CHAT;
       document.getElementById('sms-toast-sender').textContent = sender;
       document.getElementById('sms-toast-text').textContent = text;
       smsToast.classList.add('show');
       clearTimeout(smsToastTimer);
-      smsToastTimer = setTimeout(() => smsToast.classList.remove('show'), 5200);
+      smsToastTimer = setTimeout(() => smsToast.classList.remove('show'), 6200);
     }
 
     function updatePhoneBadges() {
@@ -12084,12 +12245,6 @@
       startGamePlay();
     }
 
-    if (btnLoadingPlay) {
-      btnLoadingPlay.addEventListener('click', () => {
-        if (!btnLoadingPlay.disabled) launchGameFromMenu();
-      });
-    }
-
     document.getElementById('btn-start-game').addEventListener('click', () => {
       if (!btnTitleStart.disabled) launchGameFromMenu();
     });
@@ -12140,16 +12295,15 @@
       document.getElementById('phone-clock').textContent = '09:00';
       setObjective('Собери все улики (0/6) и добеги до выезда из деревни до 00:00');
 
-      // SMS #1: МЧС — срочное предупреждение (все уже уехали, игрок остался один)
+      // SMS #1: МЧС — только верхнее уведомление (без дублирующей плашки снизу!)
       pushAlert(
         'mchs_evac_now',
         'МЧС • ЭКСТРЕННО',
         'Всем жителям срочно покинуть деревню!',
         false
       );
-      showSubtitle('Все жители уже уехали... Ты остался в деревне совершенно один.', 4200);
 
-      // SMS #2: Неизвестный номер (приходит сразу следом!)
+      // SMS #2: Неизвестный номер — только верхнее уведомление (через 3.2 сек после первого)
       setTimeout(() => {
         if (gameState.ended || !gameState.running) return;
         pushSms(
@@ -12157,8 +12311,7 @@
           'Собери все улики в деревне, иначе не уйдёшь. Это не обсуждается.',
           false
         );
-        showSubtitle('Неизвестный номер: «Собери все улики в деревне, иначе не уйдёшь. Это не обсуждается.» Запущен отсчёт 09:00!', 6200, true);
-      }, 2400);
+      }, 3200);
     }
 
     if (btnSkipCutscene) {
@@ -12301,6 +12454,10 @@
       gameState.abandonedScareCooldown = 0;
       gameState.sprintExhaustSec = 0;
       gameState.postSprintBreathTimer = 0;
+      gameState.cheatFly = false;
+      gameState.cheatHideHud = false;
+      gameState.cheatFreezeMonster = false;
+      syncCheatsUI();
       gameState.introCutscene = {
         t: 0,
         radioStarted: false,
@@ -12377,6 +12534,7 @@
     function triggerVictoryEnding() {
       if (gameState.ended) return;
       audio.playSelect();
+      unlockCheatsPermanent();
       const timeUsed = formatRealDuration(gameState.realElapsedSec);
       const timeLeft = formatRealDuration(gameState.countdownGameSec);
       const distMeters = Math.round(gameState.distanceWalked);
@@ -12515,7 +12673,7 @@
       audio.playDreadSting();
       audio.playTvNoise(2200, 0.72);
       flashlight.visible = true;
-      flashlight.intensity = 9.5;
+      flashlight.intensity = 5.6;
       sirenShaderUniforms.uJumpscare.value = 1.0;
 
       const lookDx = winX - px;
@@ -12594,9 +12752,9 @@
       sirenHead.root.rotation.set(0, Math.atan2(-fx, -fz), 0);
 
       flashlight.visible = true;
-      flashlight.intensity = 10.5;
-      jumpscareLight.color.setHex(0xffe4cc);
-      jumpscareLight.intensity = 18.0;
+      flashlight.intensity = 5.8;
+      jumpscareLight.color.setHex(0xd8d2c8);
+      jumpscareLight.intensity = 3.8;
       sirenShaderUniforms.uJumpscare.value = 1.0;
 
       windowSmashRig.root.visible = true;
@@ -12647,6 +12805,7 @@
           statsEl.classList.remove('show');
         }
       }
+      document.body.classList.remove('hud-hidden');
       endingScreen.classList.add('show');
     }
 
@@ -12662,6 +12821,21 @@
       windowSmashRig.root.visible = false;
       enforceFullscreenAndLandscape();
       startGamePlay();
+    });
+
+    document.getElementById('btn-ending-menu').addEventListener('click', () => {
+      audio.playSelect();
+      endingScreen.classList.remove('show');
+      dangerOverlay.style.opacity = '0';
+      staticOverlay.style.opacity = '0';
+      if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
+      if (container) container.style.filter = '';
+      jumpscareLight.intensity = 0;
+      sirenShaderUniforms.uJumpscare.value = 0.0;
+      windowSmashRig.root.visible = false;
+      gameState.running = false;
+      gameState.ended = false;
+      titleScreen.classList.add('show');
     });
 
     // ==================== ZERO-REFLOW MOBILE TOUCH CONTROLS ====================
@@ -12815,6 +12989,7 @@
       if (!gameState.running) return;
       if (e.code === 'KeyF') toggleFlashlight();
       if (e.code === 'KeyC') toggleCrouch();
+      if (e.code === 'KeyH' && gameState.cheatsUnlocked) setCheatHideHud(!gameState.cheatHideHud);
       if (e.code === 'KeyE' && currentTargetInteractable) currentTargetInteractable.onInteract();
       if (e.code === 'Tab') { e.preventDefault(); togglePhone(); }
       if (e.code === 'Escape') { if (gameState.videoOpen || gameState.evidenceOpen) closeCamcorderOverlay(); else togglePause(); }
@@ -13009,6 +13184,129 @@
       fpsBadge.classList.add('hidden');
       fpsOff.classList.add('active'); fpsOn.classList.remove('active');
     });
+
+    // ==================== CHEATS / FREE-FLY & PREVIEW MODE CONTROLLER ====================
+    const cheatsStatusBadge = document.getElementById('cheats-status-badge');
+    const cheatsLockedNote = document.getElementById('cheats-locked-note');
+    const cheatsControls = document.getElementById('cheats-controls');
+    const cheatFlyOn = document.getElementById('cheat-fly-on');
+    const cheatFlyOff = document.getElementById('cheat-fly-off');
+    const cheatHudHide = document.getElementById('cheat-hud-hide');
+    const cheatHudShow = document.getElementById('cheat-hud-show');
+    const cheatFreezeOn = document.getElementById('cheat-freeze-on');
+    const cheatFreezeOff = document.getElementById('cheat-freeze-off');
+    const restoreHudZone = document.getElementById('restore-hud-zone');
+    const hudHiddenHint = document.getElementById('hud-hidden-hint');
+    let hudHintTimer = null;
+
+    function syncCheatsUI() {
+      const u = !!gameState.cheatsUnlocked;
+      if (cheatsStatusBadge) {
+        cheatsStatusBadge.textContent = u ? 'ОТКРЫТО' : 'ЗАКРЫТО';
+        cheatsStatusBadge.classList.toggle('unlocked', u);
+      }
+      if (cheatsLockedNote) cheatsLockedNote.style.display = u ? 'none' : 'block';
+      if (cheatsControls) cheatsControls.classList.toggle('unlocked', u);
+
+      if (cheatFlyOn) cheatFlyOn.classList.toggle('active', gameState.cheatFly);
+      if (cheatFlyOff) cheatFlyOff.classList.toggle('active', !gameState.cheatFly);
+      if (cheatHudHide) cheatHudHide.classList.toggle('active', gameState.cheatHideHud);
+      if (cheatHudShow) cheatHudShow.classList.toggle('active', !gameState.cheatHideHud);
+      if (cheatFreezeOn) cheatFreezeOn.classList.toggle('active', gameState.cheatFreezeMonster);
+      if (cheatFreezeOff) cheatFreezeOff.classList.toggle('active', !gameState.cheatFreezeMonster);
+
+      document.body.classList.toggle('hud-hidden', !!(gameState.cheatsUnlocked && gameState.cheatHideHud));
+    }
+
+    function unlockCheatsPermanent() {
+      gameState.cheatsUnlocked = true;
+      try { localStorage.setItem('sh_game_completed', '1'); } catch (e) {}
+      syncCheatsUI();
+    }
+
+    // Restore unlock state if player already completed the game previously
+    try {
+      if (localStorage.getItem('sh_game_completed') === '1') {
+        gameState.cheatsUnlocked = true;
+      }
+    } catch (e) {}
+    syncCheatsUI();
+
+    // Discreet 5-tap unlock on the Cheats header for quick preview testing
+    let cheatHeaderTaps = 0;
+    let cheatHeaderTapTs = 0;
+    const cheatsHeaderEl = document.getElementById('cheats-header');
+    if (cheatsHeaderEl) {
+      cheatsHeaderEl.addEventListener('click', () => {
+        if (gameState.cheatsUnlocked) return;
+        const nowTs = performance.now();
+        if (nowTs - cheatHeaderTapTs > 1400) cheatHeaderTaps = 0;
+        cheatHeaderTapTs = nowTs;
+        cheatHeaderTaps++;
+        if (cheatHeaderTaps >= 5) {
+          audio.playSelect();
+          unlockCheatsPermanent();
+        }
+      });
+    }
+
+    function setCheatFly(enabled) {
+      if (!gameState.cheatsUnlocked) return;
+      gameState.cheatFly = !!enabled;
+      if (gameState.cheatFly) {
+        gameState.crouching = false;
+        gameState.climbing = null;
+        // Stop any active chase so player can peacefully inspect Siren Head & the map
+        if (sirenHead.state === 'chase' || sirenHead.state === 'alert_stare') {
+          sirenHead.state = 'pole_disguise';
+          sirenHead.enterSlimPolePose();
+        }
+        syncActionButtons();
+      }
+      syncCheatsUI();
+    }
+
+    function setCheatHideHud(hidden) {
+      if (!gameState.cheatsUnlocked) return;
+      gameState.cheatHideHud = !!hidden;
+      syncCheatsUI();
+      if (gameState.cheatHideHud && hudHiddenHint) {
+        hudHiddenHint.classList.add('show');
+        clearTimeout(hudHintTimer);
+        hudHintTimer = setTimeout(() => hudHiddenHint.classList.remove('show'), 3200);
+      }
+    }
+
+    function setCheatFreezeMonster(frozen) {
+      if (!gameState.cheatsUnlocked) return;
+      gameState.cheatFreezeMonster = !!frozen;
+      syncCheatsUI();
+    }
+
+    if (cheatFlyOn) cheatFlyOn.addEventListener('click', () => { audio.playToggle(); setCheatFly(true); });
+    if (cheatFlyOff) cheatFlyOff.addEventListener('click', () => { audio.playToggle(); setCheatFly(false); });
+    if (cheatHudHide) cheatHudHide.addEventListener('click', () => { audio.playToggle(); setCheatHideHud(true); });
+    if (cheatHudShow) cheatHudShow.addEventListener('click', () => { audio.playToggle(); setCheatHideHud(false); });
+    if (cheatFreezeOn) cheatFreezeOn.addEventListener('click', () => { audio.playToggle(); setCheatFreezeMonster(true); });
+    if (cheatFreezeOff) cheatFreezeOff.addEventListener('click', () => { audio.playToggle(); setCheatFreezeMonster(false); });
+
+    // Double-tap top-right corner when HUD buttons are hidden to reopen Menu cleanly!
+    let lastRestoreTap = 0;
+    function handleRestoreHudTap(e) {
+      if (!gameState.cheatHideHud || !gameState.running) return;
+      e.stopPropagation();
+      const nowTs = performance.now();
+      if (nowTs - lastRestoreTap < 460) {
+        lastRestoreTap = 0;
+        togglePause(true);
+      } else {
+        lastRestoreTap = nowTs;
+      }
+    }
+    if (restoreHudZone) {
+      restoreHudZone.addEventListener('touchstart', (e) => { e.preventDefault(); handleRestoreHudTap(e); }, { passive: false });
+      restoreHudZone.addEventListener('click', handleRestoreHudTap);
+    }
 
     // ==================== COLLISION RESOLUTION ====================
     function resolveCollisions(pos, radius = 0.45) {
@@ -13665,37 +13963,68 @@
         cameraPitchHolder.rotation.x = playerPitch + (totalShake ? Math.cos(t * 62) * totalShake : 0) + (panicHeave ? Math.sin(t * 4.9) * panicHeave : 0);
         camera.rotation.z = stepShake ? Math.sin(t * 44) * stepShake * 0.85 : 0;
 
-        if (moving) {
+        if (gameState.cheatFly && !isPlayerStunned) {
+          // 3D Free-Fly Camera Mode: moves cleanly along camera look pitch + yaw (passes through walls & trees!)
+          const flySpeed = wantSprint ? 17.5 : 8.8;
           const sinY = Math.sin(playerYaw);
           const cosY = Math.cos(playerYaw);
-          const dmx = (moveX * cosY + moveZ * sinY) * speed * dt;
-          const dmz = (-moveX * sinY + moveZ * cosY) * speed * dt;
-          playerHolder.position.x += dmx;
-          playerHolder.position.z += dmz;
-          if (gameState.countdownActive) gameState.distanceWalked += Math.hypot(dmx, dmz);
-          resolveCollisions(playerHolder.position, 0.45);
+          const sinP = Math.sin(playerPitch);
+          const cosP = Math.cos(playerPitch);
+          const fwdAmt = -moveZ; // forward = +1
+          const rightAmt = moveX; // right = +1
+          const vertKey = (keys['Space'] ? 1 : 0) - (keys['ControlLeft'] || keys['KeyQ'] ? 1 : 0);
 
-          bobPhase += dt * (wantSprint ? 13 : (gameState.crouching ? 5.5 : 8.5));
-          stepDist += speed * dt;
-          if (stepDist > (wantSprint ? 2.05 : 1.8)) {
-            stepDist = 0;
+          if (moving || vertKey !== 0) {
+            const fx = -sinY * cosP;
+            const fy = sinP;
+            const fz = -cosY * cosP;
+            const rx = cosY;
+            const rz = -sinY;
+
+            playerHolder.position.x += (fx * fwdAmt + rx * rightAmt) * flySpeed * dt;
+            playerHolder.position.y += (fy * fwdAmt + vertKey) * flySpeed * dt;
+            playerHolder.position.z += (fz * fwdAmt + rz * rightAmt) * flySpeed * dt;
+
+            // Keep inside world bounds & above underground void
+            playerHolder.position.x = Math.max(-95, Math.min(95, playerHolder.position.x));
+            playerHolder.position.z = Math.max(-150, Math.min(55, playerHolder.position.z));
+            const minFlyY = getTerrainHeight(playerHolder.position.x, playerHolder.position.z) - 0.1;
+            playerHolder.position.y = Math.max(minFlyY, Math.min(34, playerHolder.position.y));
           }
-        }
+          gameState.stamina = 100;
+        } else {
+          if (moving) {
+            const sinY = Math.sin(playerYaw);
+            const cosY = Math.cos(playerYaw);
+            const dmx = (moveX * cosY + moveZ * sinY) * speed * dt;
+            const dmz = (-moveX * sinY + moveZ * cosY) * speed * dt;
+            playerHolder.position.x += dmx;
+            playerHolder.position.z += dmz;
+            if (gameState.countdownActive) gameState.distanceWalked += Math.hypot(dmx, dmz);
+            resolveCollisions(playerHolder.position, 0.45);
 
-        if (!isClimbingTower) {
-          const targetFloorY = getWalkableFloorHeight(playerHolder.position.x, playerHolder.position.z, playerHolder.position.y);
-          const dyFloor = targetFloorY - playerHolder.position.y;
-          const elevRate = dyFloor >= 0 ? 15 : 18;
-          playerHolder.position.y += dyFloor * Math.min(1, dt * elevRate);
-          if (Math.abs(targetFloorY - playerHolder.position.y) < 0.005) {
-            playerHolder.position.y = targetFloorY;
+            bobPhase += dt * (wantSprint ? 13 : (gameState.crouching ? 5.5 : 8.5));
+            stepDist += speed * dt;
+            if (stepDist > (wantSprint ? 2.05 : 1.8)) {
+              stepDist = 0;
+            }
+          }
+
+          if (!isClimbingTower) {
+            const targetFloorY = getWalkableFloorHeight(playerHolder.position.x, playerHolder.position.z, playerHolder.position.y);
+            const dyFloor = targetFloorY - playerHolder.position.y;
+            const elevRate = dyFloor >= 0 ? 15 : 18;
+            playerHolder.position.y += dyFloor * Math.min(1, dt * elevRate);
+            if (Math.abs(targetFloorY - playerHolder.position.y) < 0.005) {
+              playerHolder.position.y = targetFloorY;
+            }
           }
         }
 
         const targetH = gameState.crouching ? 0.98 : 1.68;
         camHeight += (targetH - camHeight) * Math.min(1, dt * 8);
         const stepDrop = stepShake ? -Math.sin((gameState.stepShakeTimer / 0.26) * Math.PI) * stepShake * 1.45 : 0;
-        cameraPitchHolder.position.y = camHeight + (moving ? Math.sin(bobPhase) * (wantSprint ? 0.08 : 0.04) : 0) + stepDrop;
+        cameraPitchHolder.position.y = camHeight + (!gameState.cheatFly && moving ? Math.sin(bobPhase) * (wantSprint ? 0.08 : 0.04) : 0) + stepDrop;
 
         const curPx = playerHolder.position.x;
         const curPy = playerHolder.position.y;
@@ -13932,7 +14261,7 @@
         }
 
         // ==================== 09:00 COUNTDOWN TIMER (EXACT 9 REAL MINUTES, 1:1!) ====================
-        if (gameState.countdownActive && !gameState.ended) {
+        if (gameState.countdownActive && !gameState.ended && !gameState.cheatFly) {
           gameState.realElapsedSec += dt;
           gameState.countdownGameSec = Math.max(0, gameState.countdownGameSec - dt);
 
@@ -14085,7 +14414,7 @@
 
         audio.updateEnvironmentAndPlayer(
           dt,
-          moving && !isPlayerStunned,
+          moving && !isPlayerStunned && !gameState.cheatFly,
           inPlayerHouse || inAbandonedHouse,
           wantSprint,
           gameState.crouching,
@@ -14316,10 +14645,11 @@
           cameraPitchHolder.rotation.x = ws.targetPitch + (Math.random() - 0.5) * shake;
           camera.rotation.z = (Math.random() - 0.5) * 0.06;
 
-          jumpscareLight.color.setHex(0xffe0c4);
-          jumpscareLight.intensity = 16.0;
-          dangerOverlay.style.opacity = '0.32';
-          staticOverlay.style.opacity = '0.07';
+          jumpscareLight.color.setHex(0xd8d2c8);
+          jumpscareLight.intensity = 3.4;
+          flashlight.intensity = 5.6;
+          dangerOverlay.style.opacity = '0.78';
+          staticOverlay.style.opacity = '0.06';
           if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = `${Math.max(0, 0.16 * (1 - grabU * 2.5)).toFixed(2)}`;
         }
         // Phase 3 & 4 (1.25..3.35s): PHYSICALLY DRAG PLAYER OUT OF THE HOUSE & HOIST HIGH UP TO SIREN HEAD'S SIRENS!
@@ -14370,13 +14700,13 @@
           camera.fov = BASE_FOV - 14 * liftProg;
           camera.updateProjectionMatrix();
 
-          const pulse = 0.5 + 0.5 * Math.sin(ws.t * 22);
-          jumpscareLight.color.setHex(pulse > 0.45 ? 0xffe4cc : 0xff4234);
-          jumpscareLight.intensity = 18.0 + pulse * 8.0;
-          flashlight.intensity = 11.0;
-          container.style.filter = 'contrast(1.18) saturate(1.12)';
-          dangerOverlay.style.opacity = '0.42';
-          staticOverlay.style.opacity = '0.10';
+          const pulse = 0.5 + 0.5 * Math.sin(ws.t * 16);
+          jumpscareLight.color.setHex(0xdcd6cc);
+          jumpscareLight.intensity = 3.6 + pulse * 1.4;
+          flashlight.intensity = 5.8;
+          container.style.filter = '';
+          dangerOverlay.style.opacity = `${(0.78 + pulse * 0.20).toFixed(2)}`;
+          staticOverlay.style.opacity = '0.07';
           staticOverlay.style.backgroundPosition = `${(Math.random() * 160) | 0}px ${(Math.random() * 160) | 0}px`;
           if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
           if (vhsScanlinesEl) {
@@ -14447,13 +14777,13 @@
         camera.fov = targetJsFov;
         camera.updateProjectionMatrix();
 
-        const pulse = 0.5 + 0.5 * Math.sin(js.t * 24);
-        jumpscareLight.color.setHex(pulse > 0.42 ? 0xffe4cc : 0xff3b2f);
-        jumpscareLight.intensity = 18.0 + pulse * 9.0;
-        flashlight.intensity = 11.5;
-        container.style.filter = 'contrast(1.18) saturate(1.12)';
-        dangerOverlay.style.opacity = '0.44';
-        staticOverlay.style.opacity = '0.11';
+        const pulse = 0.5 + 0.5 * Math.sin(js.t * 18);
+        jumpscareLight.color.setHex(0xdcd6cc);
+        jumpscareLight.intensity = 3.8 + pulse * 1.4;
+        flashlight.intensity = 5.8;
+        container.style.filter = '';
+        dangerOverlay.style.opacity = `${(0.80 + pulse * 0.18).toFixed(2)}`;
+        staticOverlay.style.opacity = '0.07';
         staticOverlay.style.backgroundPosition = `${(Math.random() * 160) | 0}px ${(Math.random() * 160) | 0}px`;
         if (jumpscareFlashEl) jumpscareFlashEl.style.opacity = '0';
         if (vhsScanlinesEl) {
